@@ -46,12 +46,14 @@ try {
       const errors = [];
       tab.on('pageerror', error => errors.push(error.message));
       let quoteRequests = [];
+      let failNextQuote = false;
       await tab.route('https://portal.prunusmedia.com/api/website-sales/**', async route => {
         const url = new URL(route.request().url());
         let data;
         if (url.pathname.endsWith('/quote')) {
           quoteRequests.push(url.searchParams.get('concept'));
-          data = {ok:true, enabled:true, enabled_plans:['starter','growth','pm-launch'], agreement_version:'website-packages-2026-11-18-v3', server_time:Date.now(), plans:[], prospect:{name:'Checkout test',brand:'prunus',preview_url:'https://example.com/'}};
+          if(failNextQuote){failNextQuote=false;return route.fulfill({status:404,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({ok:false,error:'Prospect not found'})});}
+          data = {ok:true, enabled:true, enabled_plans:['starter','growth','seo','uk-financed','pm-launch'], agreement_version:'website-packages-2026-11-18-v3', server_time:Date.now(), plans:[], prospect:{name:'Checkout test',brand:'prunus',preview_url:'https://example.com/'}};
         } else if (url.pathname.endsWith('/currency')) {
           data = {ok:true,currency:'MXN',rate:25.72,date:'2026-11-30'};
         } else if (url.pathname.endsWith('/extras')) {
@@ -70,6 +72,14 @@ try {
       if (await tab.locator('input[name="package"]:checked').inputValue()!=='starter') failures.push('Checkout '+width+': cheaper option did not select starter');
       if (await tab.locator('#summary-brand').textContent()!=='UK Trade Websites') failures.push('Checkout '+width+': summary brand did not switch');
       if (!(await tab.locator('#today .gbp-amount').textContent())?.includes('74.50')) failures.push('Checkout '+width+': wrong starter deposit');
+      if (await tab.locator('.minimum').isVisible() || (await tab.locator('#minimum').textContent())?.trim()) failures.push('Checkout '+width+': starter incorrectly displays commitment');
+      for(const [plan,total,months] of [['seo','1,170.00',6],['uk-financed','780.00',12]]){
+        await tab.locator('input[name="package"][value="'+plan+'"]').check();
+        if(!await tab.locator('.minimum').isVisible() || !(await tab.locator('#minimum .gbp-amount').textContent())?.includes(total) || !(await tab.locator('#minimum-label').textContent())?.includes(String(months))) failures.push('Checkout '+width+': incorrect '+plan+' minimum');
+      }
+      await tab.locator('input[name="package"][value="growth"]').check();
+      if(await tab.locator('.minimum').isVisible() || (await tab.locator('#minimum').textContent())?.trim()) failures.push('Checkout '+width+': stale commitment after growth selection');
+      await tab.locator('input[name="package"][value="starter"]').check();
       if (!quoteRequests.includes('checkout-test')) failures.push('Checkout '+width+': concept reference lost');
       if (await tab.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2)) failures.push('Checkout '+width+': horizontal overflow');
       await tab.screenshot({path:path.join(output,'checkout-uk-trades-'+width+'.png'),fullPage:true});
@@ -80,6 +90,13 @@ try {
       await tab.goto(local+'/buy-now/?brand=uk-trades&concept=checkout-test',{waitUntil:'domcontentloaded'});
       await tab.locator('#prospect').waitFor({state:'visible',timeout:10000});
       if (await tab.locator('#summary-brand').textContent()!=='UK Trade Websites') failures.push('Checkout '+width+': explicit brand override ignored');
+      failNextQuote=true;
+      await tab.goto(local+'/buy-now/?concept=checkout-test',{waitUntil:'domcontentloaded'});
+      await tab.locator('#retry-quote').waitFor({state:'visible',timeout:10000});
+      if(await tab.locator('#prospect').isVisible() || !await tab.locator('#pay').isDisabled()) failures.push('Checkout '+width+': failed lookup not safely blocked');
+      await tab.locator('#retry-quote').click();
+      await tab.locator('#prospect').waitFor({state:'visible',timeout:10000});
+      if((await tab.locator('#prospect-name').textContent())!=='Checkout test' || await tab.locator('#retry-quote').isVisible()) failures.push('Checkout '+width+': retry did not restore prospect');
       if (errors.length) failures.push('Checkout '+width+': '+errors.join('; '));
     } catch (error) {
       failures.push('Checkout '+width+': '+String(error));
