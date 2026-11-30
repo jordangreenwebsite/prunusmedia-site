@@ -17,7 +17,8 @@ import { websiteSalesPublic, websiteSalesAdmin, repairWebsiteSales } from './web
 // Prunus Media shared website-client portal.
 // Deploy independently from the marketing site using client-portal/wrangler.jsonc.
 // Cloudflare Worker: D1 (tenant-scoped records), private R2 (PDFs), Resend (OTP + notices).
-const OWNED_DOMAINS=['prunusmedia.com','www.prunusmedia.com','uktradewebsites.co.uk','www.uktradewebsites.co.uk'];
+const OWNED_DOMAINS=['prunusmedia.com','uktradewebsites.co.uk','jpipercleaning.com','windowcleaningcalculator.co.uk','michalrebekahart.com'].flatMap(domain=>[domain,'www.'+domain]);
+const OWNED_PLACEHOLDERS=OWNED_DOMAINS.map(()=>'?').join(',');
 const isOwnedDomain=domain=>OWNED_DOMAINS.includes(String(domain||'').toLowerCase());
 const COOKIE = '__Host-prunus_session';
 const WEEK = 7 * 86400;
@@ -201,9 +202,9 @@ async function ownedEnquiries(env,user,url){
   if(!user.admin)return error('Forbidden.',403);
   const business=clean(url.searchParams.get('client'),100),filter=clean(url.searchParams.get('filter'),30)||'all',page=Number(url.searchParams.get('page')||'1');
   if(!Number.isSafeInteger(page)||page<1||page>10000||!['all','new','contacted','dealt-with','customers'].includes(filter))return error('Invalid filter.');
-  const businesses=(await env.DB.prepare("SELECT id,name,domain FROM clients WHERE active=1 AND lower(domain) IN (?,?,?,?) ORDER BY name").bind(...OWNED_DOMAINS).all()).results;
+  const businesses=(await env.DB.prepare("SELECT id,name,domain FROM clients WHERE active=1 AND lower(domain) IN ("+OWNED_PLACEHOLDERS+") ORDER BY name").bind(...OWNED_DOMAINS).all()).results;
   if(business&&!businesses.some(c=>c.id===business))return error('Not found.',404);
-  const conditions=["c.active=1","lower(c.domain) IN (?,?,?,?)"],args=[...OWNED_DOMAINS];
+  const conditions=["c.active=1","lower(c.domain) IN ("+OWNED_PLACEHOLDERS+")"],args=[...OWNED_DOMAINS];
   if(business){conditions.push('c.id=?');args.push(business);}
   if(filter==='customers')conditions.push('lc.id IS NOT NULL');
   else if(filter!=='all'){conditions.push('l.status=?');args.push(filter);}
