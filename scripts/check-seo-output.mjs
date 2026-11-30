@@ -23,7 +23,7 @@ const checkoutRoutes=new Set(['/buy-now/','/buy-now/success/']);
 const checkoutSitemap=readFileSync(path.join(root,'page-sitemap.xml'),'utf8');
 const isEnigmaConcept=route=>/^\/concept-websites\/enigma-electrical\//.test(route);
 const enigmaPages=pages.filter(p=>isEnigmaConcept(p.name));
-if(enigmaPages.length && enigmaPages.length!==14) failures.push('Enigma concept expected fourteen rendered routes');
+if(enigmaPages.length && enigmaPages.length!==15) failures.push('Enigma concept expected fifteen rendered routes');
 for(const {name,source} of enigmaPages){
  if(!/<meta\s+name="robots"\s+content="noindex,nofollow,noarchive"/i.test(source)) failures.push(name+' concept missing noindex,nofollow,noarchive');
  if(checkoutSitemap.includes('https://prunusmedia.com'+name+'</loc>')) failures.push(name+' concept included in sitemap');
