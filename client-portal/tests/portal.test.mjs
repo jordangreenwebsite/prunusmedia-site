@@ -503,3 +503,19 @@ test('shared public intake routes only the two approved websites, verifies hostn
   const dashboard=await h.call('/api/dashboard?client='+jpc.client_id,{cookie:admin.cookie});
   assert.equal(dashboard.json.leads.length,1);assert.match(dashboard.json.leads[0].message,/Estimate £60/);
 });
+
+test('Caring Companions public form preserves tenant privacy and fixed client recipient',async()=>{
+ const env=environment(),h=harness(env),admin=await h.login('admin@prunusmedia.com');
+ const created=(await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name:'Caring Companions',slug:'caring-companions',domain:'caringcompanionspetcare.co.uk',owner_email:'client@example.com'}})).json;
+ const previous=globalThis.fetch;
+ globalThis.fetch=async(url,options)=>url.includes('siteverify')?new Response(JSON.stringify({success:true,hostname:'caringcompanionspetcare.co.uk',action:'caring-contact'})):previous(url,options);
+ const data=new URLSearchParams({name:'Test Visitor',email:'visitor@example.com',phone:'07700900123',postcode:'NP22 1AA',cancellation_policy_accepted:'Yes',external_id:crypto.randomUUID(),'cf-turnstile-response':'valid','services[]':'Pet sitting',message:'Please send details',recipient:'attacker@example.com'});
+ const result=await h.call('/api/public/owned-enquiry',{method:'POST',origin:'https://caringcompanionspetcare.co.uk',headers:{accept:'application/json','content-type':'application/x-www-form-urlencoded'},body:data});
+ assert.equal(result.res.status,200);
+ assert.equal(h.outbound.at(-1).to[0],'caringcompanionspetsitting@outlook.com');
+ assert.equal((await h.call('/api/dashboard?client='+created.client_id,{cookie:admin.cookie})).json.leads.length,0);
+ const client=await h.login('client@example.com');
+ const leads=(await h.call('/api/dashboard?client='+created.client_id,{cookie:client.cookie})).json.leads;
+ assert.equal(leads.length,1);assert.match(leads[0].message,/Pet sitting/);
+ assert.ok(!(await h.call('/api/admin/owned-enquiries',{cookie:admin.cookie})).json.businesses.some(x=>x.id===created.client_id));
+});
