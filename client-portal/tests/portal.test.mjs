@@ -315,3 +315,43 @@ test('agency owner can safely correct a client sign-in email without moving the 
   assert.equal(audit.actor_email,'admin@prunusmedia.com');
   assert.match(audit.resource_id,/artist@old.example.com\|artist@new.example.com/);
 });
+
+
+test('native Prunus enquiry saves once, sends to existing Gmail and exposes only owned leads',async()=>{
+  const env=environment(),h=harness(env);
+  // Simulate the production provisioning migration in the existing test D1.
+  await env.DB.prepare('INSERT INTO clients(id,slug,name,domain,contact_email) VALUES (?,?,?,?,?)').bind('own','prunus-media','Prunus Media','prunusmedia.com','contactprunusmedia@gmail.com').run();
+  await env.DB.prepare('INSERT INTO sites(id,client_id,domain) VALUES (?,?,?)').bind('own-site','own','prunusmedia.com').run();
+  const admin=await h.login('admin@prunusmedia.com');
+  const other=await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name:'Other',slug:'other',domain:'other.example.com',owner_email:'other@example.com'}});
+  const data=new URLSearchParams({external_id:'550e8400-e29b-41d4-a716-446655440000',name:'Test Person',email:'person@example.com',service:'SEO',message:'Please help',business:'Test business',website:'https://example.com',stage:'Not getting found',client_id:other.json.client_id});
+  const send=(origin,body=data)=>h.call('/api/public/prunus-enquiry',{method:'POST',origin,body,headers:{'accept':'application/json','cf-connecting-ip':'192.0.2.1'}});
+  assert.equal((await send('https://evil.example.com')).res.status,403);
+  const before=h.outbound.length;
+  const result=await send('https://prunusmedia.com');
+  assert.equal(result.res.status,200);
+  assert.equal(result.res.headers.get('access-control-allow-origin'),'https://prunusmedia.com');
+  assert.equal(h.outbound.length,before+1);
+  assert.equal(h.outbound.at(-1).to[0],'contactprunusmedia@gmail.com');
+  assert.equal(h.outbound.at(-1).reply_to,'person@example.com');
+  assert.match(h.outbound.at(-1).text,/Test business/);
+  assert.equal((await send('https://prunusmedia.com')).res.status,200);
+  assert.equal(h.outbound.length,before+1);
+  const owned=await h.call('/api/dashboard?client=own',{cookie:admin.cookie});
+  assert.equal(owned.json.leads.length,1);
+  assert.equal(owned.json.can_manage_enquiries,true);
+  const external=await h.call('/api/dashboard?client='+other.json.client_id,{cookie:admin.cookie});
+  assert.equal(external.json.leads.length,0);
+  assert.equal(external.json.can_manage_enquiries,false);
+  const outsider=await h.login('other@example.com');
+  assert.equal((await h.call('/api/dashboard?client=own',{cookie:outsider.cookie})).res.status,404);
+  assert.equal((await h.call('/api/leads/'+owned.json.leads[0].id+'/status',{method:'PATCH',cookie:admin.cookie,data:{status:'contacted'}})).res.status,200);
+  const spam=new URLSearchParams(data);spam.set('company_fax','bot');spam.set('external_id',crypto.randomUUID());
+  assert.equal((await send('https://prunusmedia.com',spam)).res.status,200);
+  assert.equal((await h.call('/api/dashboard?client=own',{cookie:admin.cookie})).json.leads.length,1);
+  globalThis.fetch=async()=>new Response('',{status:503});
+  const failed=new URLSearchParams(data);failed.set('external_id',crypto.randomUUID());
+  assert.equal((await send('https://prunusmedia.com',failed)).res.status,200);
+  assert.equal((await h.call('/api/dashboard?client=own',{cookie:admin.cookie})).json.leads.length,2);
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) AS total FROM notifications WHERE event='website.enquiry' AND status='failed'").first()).total,1);
+});

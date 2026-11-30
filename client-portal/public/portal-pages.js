@@ -111,8 +111,12 @@ function showFileNames(){
   const names=Array.from($('content-request-files').files||[]).map(x=>x.name);
   $('content-file-summary').textContent=names.length?names.length+' attached: '+names.join(', '):'No files attached yet.';
 }
-function allowedView(view,admin){
-  return admin ? agencyViews.has(view)||businessViews.has(view)&&view!=='enquiries'&&view!=='change'
+function ownEnquiryWorkspace(id=state.clientId){
+  const client=state.session?.clients?.find(c=>c.id===id);
+  return String(client?.domain||'').toLowerCase().replace(/^www\\./,'')==='prunusmedia.com';
+}
+function allowedView(view,admin,id=state.clientId){
+  return admin ? agencyViews.has(view)||businessViews.has(view)&&view!=='change'&&(!['enquiries','customers'].includes(view)||ownEnquiryWorkspace(id))
     :clientViews.has(view);
 }
 function portalSyncFromUrl(fromHistory=false){
@@ -123,10 +127,10 @@ function portalSyncFromUrl(fromHistory=false){
   let target=portalId();
   const known=entries.some(e=>e.id===target);
   if(agencyViews.has(view)&&!admin)view='overview';
-  if(businessViews.has(view)&&(!known||!allowedView(view,admin))){
+  if(businessViews.has(view)&&(!known||!allowedView(view,admin,target))){
     view=admin?'dashboard':'overview';
   }
-  if(!allowedView(view,admin))view=admin?'dashboard':'overview';
+  if(!allowedView(view,admin,target))view=admin?'dashboard':'overview';
   if(businessViews.has(view)){
     const client=entries.find(x=>x.id===target)||(!admin?entries[0]:null);
     if(!client){view=admin?'dashboard':'overview';}
@@ -156,7 +160,7 @@ function portalClearScreens(){
 async function portalNavigate(view,requestedClient){
   if(!state.session)return;
   const admin=state.session.admin;
-  const next=allowedView(view,admin)?view:(admin?'dashboard':'overview');
+  const next=allowedView(view,admin,requestedClient||state.clientId)?view:(admin?'dashboard':'overview');
   const id=agencyViews.has(next)?'':requestedClient||state.clientId||state.session.clients[0]?.id;
   if(businessViews.has(next)&&!state.session.clients.some(x=>x.id===id))return;
   const url=new URL(location.href);
@@ -199,7 +203,7 @@ function portalRender(){
   for(const item of document.querySelectorAll('[data-portal-route]')){
     const permission=item.dataset.permission;
     const context=item.dataset.context;
-    const permitted=(permission==='both'||(admin&&permission==='admin')||(!admin&&permission==='client')) &&
+    const permitted=(permission==='both'||(admin&&permission==='admin')||(!admin&&permission==='client')||(permission==='own-enquiries'&&(!admin||ownEnquiryWorkspace()))) &&
       (context==='agency'?admin:true);
     const isCurrent=context===(agency?'agency':'business');
     item.hidden=!(permitted&&isCurrent);
@@ -315,6 +319,7 @@ function renderBusinessHome(){
   businessShortcut(links,'calendar','Calendar','See what is coming up');
   businessShortcut(links,admin?'editorial':'content',admin?'Blog planner':'Request content',admin?'Manage articles and approvals':'Ideas, words and files in one form');
   businessShortcut(links,'submissions','Submissions','Follow the progress of requests');
+  if(admin&&ownEnquiryWorkspace())businessShortcut(links,'enquiries','Website enquiries','View and manage Prunus Media enquiries');
   businessShortcut(links,admin?'settings':'change',admin?'Business settings':'Request a change',admin?'Website and Google connections':'Ask for a website update');
   const next=$('business-next-items');next.replaceChildren();
   const items=(calendarState.posts||[]).filter(x=>x.client_id===state.clientId&&x.status!=='published'&&x.day>=new Date().toISOString().slice(0,10))

@@ -1,3 +1,4 @@
+import { prunusEnquiry, isPrunusDomain } from './prunus-enquiries.js';
 import { marketingSchedule } from './marketing-schedule.js';
 import { marketingCalendar } from './marketing-calendar.js';
 import { marketingQueue } from './marketing-queue.js';
@@ -180,8 +181,9 @@ async function getDashboard(env, user, url) {
   const client = await env.DB.prepare('SELECT id,slug,name,domain,contact_email FROM clients WHERE id=?').bind(clientId).first();
   // Agency admin reporting does not need individual customer contact information.
   // Clients still receive full authorised lead details and contact actions.
-  const leads = user.admin ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,l.message,l.source_page,l.status,l.created_at,CASE WHEN lc.id IS NULL THEN 0 ELSE 1 END AS is_customer FROM leads l LEFT JOIN lead_customers lc ON lc.lead_id=l.id AND lc.client_id=l.client_id WHERE l.client_id=? ORDER BY l.created_at DESC LIMIT 100').bind(clientId).all()).results;
-  const customers = user.admin ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,lc.created_at AS customer_since FROM lead_customers lc JOIN leads l ON l.id=lc.lead_id AND l.client_id=lc.client_id WHERE lc.client_id=? ORDER BY lc.created_at DESC LIMIT 200').bind(clientId).all()).results;
+  const canManageEnquiries = !user.admin || isPrunusDomain(client.domain);
+  const leads = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,l.message,l.source_page,l.status,l.created_at,CASE WHEN lc.id IS NULL THEN 0 ELSE 1 END AS is_customer FROM leads l LEFT JOIN lead_customers lc ON lc.lead_id=l.id AND lc.client_id=l.client_id WHERE l.client_id=? ORDER BY l.created_at DESC LIMIT 100').bind(clientId).all()).results;
+  const customers = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,lc.created_at AS customer_since FROM lead_customers lc JOIN leads l ON l.id=lc.lead_id AND l.client_id=lc.client_id WHERE lc.client_id=? ORDER BY lc.created_at DESC LIMIT 200').bind(clientId).all()).results;
   const requests = (await env.DB.prepare('SELECT id,type,title,page_url,body,status,staff_note,file_name,file_size,created_at,updated_at FROM work_requests WHERE client_id=? ORDER BY created_at DESC LIMIT 100').bind(clientId).all()).results;
   const attachments = (await env.DB.prepare('SELECT id,request_id,file_name,file_type,file_size FROM request_attachments WHERE client_id=? ORDER BY created_at DESC LIMIT 400').bind(clientId).all()).results;
   for(const item of requests)item.attachments=attachments.filter(f=>f.request_id===item.id);
@@ -191,7 +193,7 @@ async function getDashboard(env, user, url) {
     const rows=(await env.DB.prepare("SELECT event_type,COUNT(*) AS total,SUM(CASE WHEN created_at>=datetime('now','-30 days') THEN 1 ELSE 0 END) AS last30,MAX(created_at) AS latest FROM calculator_activity WHERE client_id=? GROUP BY event_type").bind(clientId).all()).results;
     calculator_activity=rows;
   }
-  return response({ ok: true, client, leads, customers, requests, sites, calculator_activity });
+  return response({ ok: true, client, leads, customers, requests, sites, calculator_activity, can_manage_enquiries:canManageEnquiries });
 }
 async function createRequest(request, env, user, context, isBlog) {
   if (Number(request.headers.get('content-length') || 0) > 6200000) return error('Upload too large.', 413);
@@ -324,6 +326,7 @@ async function updateLeadStatus(request, env, user, leadId) {
   const lead = await env.DB.prepare('SELECT id, client_id FROM leads WHERE id=?').bind(leadId).first();
   // Return the same result for missing and unauthorised leads to avoid revealing another tenant's IDs.
   if (!lead || !(await access(env, user, lead.client_id))) return error('Not found.', 404);
+  if(user.admin && !isPrunusDomain((await env.DB.prepare('SELECT domain FROM clients WHERE id=?').bind(lead.client_id).first())?.domain))return error('Not found.',404);
   await env.DB.prepare('UPDATE leads SET status=? WHERE id=? AND client_id=?')
     .bind(status, leadId, lead.client_id).run();
   await audit(env, user.email, 'lead.status_changed', lead.client_id, leadId);
@@ -332,9 +335,9 @@ async function updateLeadStatus(request, env, user, leadId) {
 
 async function convertLeadToCustomer(env,user,leadId,method){
   // Admin sees aggregate stats only; personal lead management belongs to an invited business member.
-  if(user.admin)return error('Forbidden.',403);
   const lead=await env.DB.prepare('SELECT id,client_id FROM leads WHERE id=?').bind(leadId).first();
   if(!lead||!(await access(env,user,lead.client_id)))return error('Not found.',404);
+  if(user.admin && !isPrunusDomain((await env.DB.prepare('SELECT domain FROM clients WHERE id=?').bind(lead.client_id).first())?.domain))return error('Forbidden.',403);
   if(method==='POST'){
     await env.DB.prepare('INSERT INTO lead_customers(id,client_id,lead_id) VALUES(?,?,?) ON CONFLICT(lead_id) DO NOTHING').bind(crypto.randomUUID(),lead.client_id,lead.id).run();
     await audit(env,user.email,'lead.customer_added',lead.client_id,lead.id);
@@ -376,6 +379,10 @@ async function ingest(request, env) {
 export default {
   async fetch(request,env,context) {
     const url=new URL(request.url), path=url.pathname;
+    if (path==='/api/public/prunus-enquiry') {
+      try { return await prunusEnquiry(request,env); }
+      catch { return error('Enquiries are temporarily unavailable. Please email us.',503); }
+    }
     if (path==='/mcp') return mcpHandler(request,env);
     if (path==='/marketing-studio/schedule') {
       try { return await marketingSchedule(request,env,await actor(request,env)); }

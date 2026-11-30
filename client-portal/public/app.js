@@ -111,6 +111,7 @@ async function loadDashboard() {
     const validDomain=/^(?=.{4,200}$)[a-z0-9]+(?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$/.test(domain) && !domain.includes('..');
     back.hidden=!validDomain;
     if(validDomain) back.href='https://'+domain+'/';
+    $('enquiries').hidden=!data.can_manage_enquiries;
     renderLeads(data.leads);
     renderCustomers(data.customers||[]);
     renderRequests(data.requests);
