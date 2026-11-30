@@ -3,6 +3,7 @@
 import { spamReason } from './enquiry-spam.js';
 import { notifyOwnedEnquiry } from './owned-enquiry-mail.js';
 const configs={
+  'caringcompanionspetcare.co.uk':{action:'caring-contact',success:'/contact/?enquiry=sent',fallback:'caringcompanionspetsitting@outlook.com',clientRecipient:'caringcompanionspetsitting@outlook.com',defaultService:'Pet care enquiry',extras:{'services[]':'Services selected',selected_services_summary:'Service summary',guide_price_summary:'Guide price',number_of_pets:'Number of pets',pet_type:'Pet type',pet_names_breeds_ages:'Pet names, breeds and ages',about_pets:'About the pets',frequency:'Frequency',preferred_start_date:'Preferred start date',dates_times:'Dates and times',cancellation_policy_accepted:'Cancellation policy accepted'}},
   'uktradewebsites.co.uk':{action:'utw-contact',success:'/thank-you/',fallback:'uktradewebsites@gmail.com',defaultService:'Website enquiry',extras:{business:'Business',package:'Selected package'}},
   'jpipercleaning.com':{action:'jpc-contact',success:'/request-a-quote/?enquiry=sent',fallback:'jordanjpiper@aol.com',defaultService:'Cleaning enquiry',extras:{company:'Company',property_type:'Property type',location:'Location',number_of_sites:'Number of sites',frequency:'Frequency',storeys:'Storeys',selected_service_windows:'Window cleaning',selected_service_gutters:'Gutter cleaning',selected_service_fascia:'Fascia cleaning',selected_service_pressure:'Pressure washing',small_windows:'Small windows',standard_windows:'Standard windows',large_windows_doors:'Large windows and doors',bay_windows:'Bay windows',velux_windows:'Velux windows',window_clean_type:'Window clean type',window_frequency:'Window frequency',last_professional_window_clean:'Last professional clean',window_condition:'Window condition',window_access:'Window access',conservatory_roof:'Conservatory roof',gutter_metres:'Gutter metres',fascia_soffit_metres:'Fascia/soffit metres',pressure_washing_sq_m:'Pressure washing area',pressure_washing_condition:'Pressure washing condition',property_address:'Property address',customer_notes:'Customer notes',pricing_region:'Pricing region',quote_status:'Quote status',estimated_first_visit:'Estimated first visit',estimated_regular_window_clean:'Estimated regular clean',quote_breakdown:'Quote breakdown',source_page_title:'Page title',form_type:'Form type'}}
 };
@@ -32,6 +33,7 @@ export async function ownedPublicEnquiry(request,env){
   if(clean(data.get('_gotcha'),100)||clean(data.get('company_fax'),100))return reply(200);
   const name=clean(data.get('name'),120),email=clean(data.get('email'),254),phone=clean(data.get('phone'),50),postcode=clean(data.get('postcode'),20);
   if(name.length<2||!emailValid(email)||domain==='jpipercleaning.com'&&!/^[+()\d .-]{7,50}$/.test(phone))return reply(400,'Please enter your name and valid contact details.');
+  if(cfg.clientRecipient&&(!/^[+()\d .-]{7,50}$/.test(phone)||!postcode||!data.getAll('services[]').some(v=>clean(v,100))||data.get('cancellation_policy_accepted')!=='Yes'))return reply(400,'Please check your contact details, selected services and cancellation policy.');
   const id=clean(data.get('external_id'),100)||crypto.randomUUID();
   if(!/^[a-f0-9-]{36}$/i.test(id))return reply(400,'Invalid submission reference.');
   const rows=(await env.DB.prepare("SELECT s.id,s.client_id,c.domain,c.name FROM sites s JOIN clients c ON c.id=s.client_id WHERE c.active=1 AND s.active=1 AND lower(c.domain) IN (?,?) AND lower(s.domain) IN (?,?)").bind(domain,'www.'+domain,domain,'www.'+domain).all()).results;
@@ -62,6 +64,6 @@ export async function ownedPublicEnquiry(request,env){
   const message=[rawMessage,...extras].filter(Boolean).join('\n').slice(0,5000);
   const reason=await spamReason(env,site.client_id,email,[rawMessage,clean(data.get('customer_notes'),4000)].join('\n'));
   const lead=await env.DB.prepare('INSERT INTO leads (id,client_id,site_id,external_id,full_name,email,phone,postcode,service,message,source_page,triage,spam_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(site_id,external_id) DO NOTHING RETURNING id').bind(crypto.randomUUID(),site.client_id,site.id,id,name,email,phone,postcode,service,message,source,reason?'spam':'active',reason).first();
-  if(lead&&!reason)await notifyOwnedEnquiry(env,site,{id:lead.id,name,email,phone,postcode,service,message,source});
+  if(lead&&!reason)await notifyOwnedEnquiry(env,site,{id:lead.id,name,email,phone,postcode,service,message,source},cfg.clientRecipient);
   return reply(200);
 }

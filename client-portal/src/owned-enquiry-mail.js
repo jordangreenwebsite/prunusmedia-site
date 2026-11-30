@@ -5,10 +5,10 @@ export async function recipientFor(env,domain){
   return row?.email||'';
 }
 // Called only after a new lead has been committed. No visitor-controlled destination.
-export async function notifyOwnedEnquiry(env,site,lead){
+export async function notifyOwnedEnquiry(env,site,lead,serverRecipient){
   let status='sent',failure=null;
   try{
-    const recipient=await recipientFor(env,site.domain),sender=String(env.OTP_FROM_EMAIL||'').trim();
+    const recipient=serverRecipient||await recipientFor(env,site.domain),sender=String(env.OTP_FROM_EMAIL||'').trim();
     if(!validNotificationEmail(recipient)||!env.RESEND_API_KEY||!/^[^@<>\s]+@([a-z0-9-]+\.)*prunusmedia\.com$/i.test(sender))throw Error('Enquiry email not configured');
     const name=String(site.name||'Website').replace(/[\r\n]/g,' ').slice(0,150);
     const payload={from:'Prunus Media <'+sender+'>',to:[recipient],subject:'New '+name+' website enquiry',text:[
