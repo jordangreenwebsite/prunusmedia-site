@@ -254,10 +254,10 @@
       <section id="screen-change" class="portal-screen" hidden><p class="eyebrow">WEBSITE SUPPORT</p><h1>Request a website change</h1><div id="business-change-slot"></div></section>
       <section id="screen-submissions" class="portal-screen" hidden><p class="eyebrow">REQUEST HISTORY</p><h1>Submissions</h1><p class="subtle">Content requests, website changes, files and progress updates, all in one place.</p><div id="business-submissions-slot"></div><div id="client-approval-slot"></div></section>
       <section id="screen-my-enquiries" class="portal-screen" hidden>
-        <p class="eyebrow">OWNER WORKSPACE</p><h1>My enquiries</h1><p>Enquiries and customers from your own websites only. Client submissions remain private.</p>
+        <p class="eyebrow">OWNER WORKSPACE</p><h1>My enquiries</h1><p>Enquiries and customers from your own websites only. Client submissions remain private. Deleted and spam enquiries can be restored using the Show filter.</p>
         <div class="panel"><div class="row">
           <label>Website <select id="my-enquiry-business"><option value="">All my websites</option></select></label>
-          <label>Show <select id="my-enquiry-filter"><option value="all">All enquiries</option><option value="new">New</option><option value="contacted">Contacted</option><option value="dealt-with">Dealt with</option><option value="customers">Customers</option></select></label>
+          <label>Show <select id="my-enquiry-filter"><option value="all">All enquiries</option><option value="new">New</option><option value="contacted">Contacted</option><option value="dealt-with">Dealt with</option><option value="customers">Customers</option><option value="spam">Spam</option><option value="deleted">Deleted</option></select></label>
           <button type="button" class="secondary" id="my-enquiry-refresh">Refresh</button>
         </div><div id="my-enquiry-list" class="item-list" aria-live="polite"></div><div class="row"><button id="my-enquiry-prev" type="button" class="secondary" disabled>Previous</button><span id="my-enquiry-page">Page 1</span><button id="my-enquiry-next" type="button" class="secondary" disabled>Next</button></div></div>
       </section>
@@ -275,6 +275,12 @@
         <p class="eyebrow">AGENCY / BUSINESS</p><h1>Business settings</h1>
         <p class="subtle">Only the agency can manage publishing destinations and external connections. A saved repository is not automatically authorised for uploads.</p>
         <div id="business-settings-slot"></div>
+        <section class="panel" id="owned-recipient-panel" hidden>
+          <h2>Website enquiry email</h2>
+          <p class="subtle">Change where new website enquiries are emailed. This does not change your sign-in email. Applies to forms connected to the central notification service.</p>
+          <form id="owned-recipient-form" class="form-stack"><label>Notification email<input type="email" name="email" required maxlength="254" autocomplete="off"></label><button type="submit" disabled>Save notification email</button></form>
+          <p id="owned-recipient-message" class="message" role="status" aria-live="polite"></p>
+        </section>
         <section class="panel" aria-labelledby="client-signin-heading">
           <h2 id="client-signin-heading">Client sign-in emails</h2>
           <p class="subtle">Edit the address a client uses to receive their secure sign-in code. Their website, requests and account permissions stay in place. This does not change the business contact address or website enquiry emails.</p>

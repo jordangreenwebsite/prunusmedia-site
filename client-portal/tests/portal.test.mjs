@@ -8,7 +8,7 @@ import { normalizeWebsiteDomain } from '../src/website-domain.js';
 const base = 'https://portal.prunusmedia.com';
 function environment() {
   const sqlite = new DatabaseSync(':memory:');
-  for(const file of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql'])
+  for(const file of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0017_owned_enquiry_recipients.sql','0018_enquiry_triage.sql'])
     sqlite.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
   const db = {
     prepare(sql) {
@@ -41,11 +41,12 @@ function environment() {
   return { DB:db,UPLOADS:uploads,__files:files,ASSETS:{fetch:async()=>new Response('portal')},
     ADMIN_EMAILS:'admin@prunusmedia.com',ADMIN_NOTIFY_EMAIL:'admin@prunusmedia.com',
     AUTH_PEPPER:'test pepper must be securely generated in production',
-    RESEND_API_KEY:'fake',OTP_FROM_EMAIL:'portal@contact.prunusmedia.com' };
+    PRUNUS_TURNSTILE_SECRET:'test-only-secret',RESEND_API_KEY:'fake',OTP_FROM_EMAIL:'portal@contact.prunusmedia.com' };
 }
 function harness(env) {
   const outbound = [],pending = [];
   globalThis.fetch = async (url, options) => {
+    if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify')return new Response(JSON.stringify({success:options.body.get('response')==='valid-test-token',hostname:'prunusmedia.com',action:'prunus-contact'}),{status:200});
     assert.equal(url,'https://api.resend.com/emails');
     outbound.push(JSON.parse(options.body));
     return new Response(JSON.stringify({id:'message-id'}),{status:200});
@@ -324,10 +325,15 @@ test('native Prunus enquiry saves once, sends to existing Gmail and exposes only
   await env.DB.prepare('INSERT INTO sites(id,client_id,domain) VALUES (?,?,?)').bind('own-site','own','prunusmedia.com').run();
   const admin=await h.login('admin@prunusmedia.com');
   const other=await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name:'Other',slug:'other',domain:'other.example.com',owner_email:'other@example.com'}});
-  const data=new URLSearchParams({external_id:'550e8400-e29b-41d4-a716-446655440000',name:'Test Person',email:'person@example.com',service:'SEO',message:'Please help',business:'Test business',website:'https://example.com',stage:'Not getting found',client_id:other.json.client_id});
+  const data=new URLSearchParams({external_id:'550e8400-e29b-41d4-a716-446655440000','cf-turnstile-response':'valid-test-token',name:'Test Person',email:'person@example.com',service:'SEO',message:'Please help',business:'Test business',website:'https://example.com',stage:'Not getting found',client_id:other.json.client_id});
   const send=(origin,body=data)=>h.call('/api/public/prunus-enquiry',{method:'POST',origin,body,headers:{'accept':'application/json','cf-connecting-ip':'192.0.2.1'}});
   assert.equal((await send('https://evil.example.com')).res.status,403);
   const before=h.outbound.length;
+  const missing=new URLSearchParams(data);missing.delete('cf-turnstile-response');
+  assert.equal((await send('https://prunusmedia.com',missing)).res.status,400);
+  const invalid=new URLSearchParams(data);invalid.set('cf-turnstile-response','bad-token');
+  assert.equal((await send('https://prunusmedia.com',invalid)).res.status,400);
+  assert.equal(h.outbound.length,before);
   const result=await send('https://prunusmedia.com');
   assert.equal(result.res.status,200);
   assert.equal(result.res.headers.get('access-control-allow-origin'),'https://prunusmedia.com');
@@ -349,7 +355,8 @@ test('native Prunus enquiry saves once, sends to existing Gmail and exposes only
   const spam=new URLSearchParams(data);spam.set('company_fax','bot');spam.set('external_id',crypto.randomUUID());
   assert.equal((await send('https://prunusmedia.com',spam)).res.status,200);
   assert.equal((await h.call('/api/dashboard?client=own',{cookie:admin.cookie})).json.leads.length,1);
-  globalThis.fetch=async()=>new Response('',{status:503});
+  const previousFetch=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>url==='https://challenges.cloudflare.com/turnstile/v0/siteverify'?previousFetch(url,options):new Response('',{status:503});
   const failed=new URLSearchParams(data);failed.set('external_id',crypto.randomUUID());
   assert.equal((await send('https://prunusmedia.com',failed)).res.status,200);
   assert.equal((await h.call('/api/dashboard?client=own',{cookie:admin.cookie})).json.leads.length,2);
@@ -401,4 +408,68 @@ test('owned workspace migrations preserve existing records and are idempotent',(
   assert.equal(sqlite.prepare("SELECT client_id FROM sites WHERE id='existing-site'").get().client_id,'existing-art');
   for(const site of sqlite.prepare("SELECT id FROM sites WHERE id!='existing-site'").all())assert.match(site.id,/^[a-f0-9-]{36}$/);
   sqlite.close();
+});
+
+test('owned notification settings and explicit email intake preserve client privacy and existing storage-only route',async()=>{
+  const env=environment(),h=harness(env),admin=await h.login('admin@prunusmedia.com');
+  const add=async(name,slug,domain,email)=>(await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name,slug,domain,owner_email:email}})).json;
+  const uk=await add('UK Trade Websites','uk-trade-websites','www.uktradewebsites.co.uk','owner@example.com');
+  const art=await add('Art','art','michalrebekahart.com','owner@example.com');
+  const other=await add('Private','private','private.example.com','private@example.com');
+  const route=id=>'/api/admin/owned-enquiry-recipient/'+id;
+  assert.equal((await h.call(route(uk.client_id),{cookie:admin.cookie})).json.email,'uktradewebsites@gmail.com');
+  assert.equal((await h.call(route(art.client_id),{cookie:admin.cookie})).json.email,'michalrebekahart@hotmail.com');
+  assert.equal((await h.call(route(other.client_id),{cookie:admin.cookie})).res.status,404);
+  const privateUser=await h.login('private@example.com');
+  assert.equal((await h.call(route(uk.client_id),{cookie:privateUser.cookie})).res.status,403);
+  assert.equal((await h.call(route(uk.client_id),{method:'PATCH',cookie:admin.cookie,data:{email:'bad'}})).res.status,400);
+  assert.equal((await h.call(route(uk.client_id),{method:'PATCH',cookie:admin.cookie,data:{email:'new@example.com'}})).res.status,200);
+  const payload={external_id:crypto.randomUUID(),name:'Test lead',email:'reply@example.com',source_page:'/contact/',message:'test',recipient:'evil@example.com'};
+  const send=(item,path,data=payload)=>h.call(path,{method:'POST',origin:null,headers:{authorization:'Bearer '+item.ingest_token},data});
+  const before=h.outbound.length;
+  assert.equal((await send(uk,'/api/ingest/owned-lead')).res.status,201);
+  assert.equal(h.outbound.length,before+1);assert.equal(h.outbound.at(-1).to[0],'new@example.com');assert.equal(h.outbound.at(-1).reply_to,'reply@example.com');
+  assert.equal((await send(uk,'/api/ingest/owned-lead')).res.status,201);assert.equal(h.outbound.length,before+1);
+  assert.equal((await send(other,'/api/ingest/owned-lead')).res.status,401);
+  assert.equal((await send(art,'/api/ingest/lead')).res.status,201);assert.equal(h.outbound.length,before+1);
+  assert.equal((await send(art,'/api/ingest/owned-lead',{...payload,external_id:crypto.randomUUID()})).res.status,201);
+  assert.equal(h.outbound.at(-1).to[0],'michalrebekahart@hotmail.com');
+  assert.equal((await h.call('/api/dashboard?client='+uk.client_id,{cookie:admin.cookie})).json.client.contact_email,'owner@example.com');
+});
+
+test('owner can delete, mark spam, quarantine repeat senders and restore without exposing clients',async()=>{
+  const env=environment(),h=harness(env),admin=await h.login('admin@prunusmedia.com');
+  const add=async(name,slug,domain,email)=>(await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name,slug,domain,owner_email:email}})).json;
+  const uk=await add('Trades','trades','uktradewebsites.co.uk','owner@example.com'),privateClient=await add('Private','private','private.example.com','client@example.com');
+  const send=(item,email,message,path='/api/ingest/owned-lead')=>h.call(path,{method:'POST',origin:null,headers:{authorization:'Bearer '+item.ingest_token},data:{external_id:crypto.randomUUID(),name:'Example Person',email,source_page:'/contact/',message}});
+  const inbox=filter=>h.call('/api/admin/owned-enquiries?filter='+filter,{cookie:admin.cookie});
+  const triage=(id,action,cookie=admin.cookie)=>h.call('/api/leads/'+id+'/triage',{method:'PATCH',cookie,data:{action}});
+  assert.equal((await send(uk,'junk@example.com','Hello')).res.status,201);
+  const first=(await inbox('all')).json.leads[0];
+  assert.equal((await triage(first.id,'spam')).res.status,200);
+  assert.equal((await inbox('all')).json.leads.length,0);
+  assert.equal((await inbox('spam')).json.leads.length,1);
+  const before=h.outbound.length;
+  assert.equal((await send(uk,'junk@example.com','Another message')).res.status,201);
+  assert.equal(h.outbound.length,before);assert.equal((await inbox('spam')).json.leads.length,2);
+  assert.equal((await send(uk,'other@example.com','https://a.test https://b.test https://c.test https://d.test')).res.status,201);
+  assert.equal(h.outbound.length,before);assert.equal((await inbox('spam')).json.leads.length,3);
+  assert.equal((await send(uk,'real@example.com','I need help with SEO for my website https://example.com')).res.status,201);
+  assert.equal(h.outbound.length,before+1);
+  const real=(await inbox('all')).json.leads[0];
+  assert.equal((await triage(real.id,'delete')).res.status,200);
+  assert.equal((await inbox('all')).json.leads.length,0);
+  assert.equal((await inbox('deleted')).json.leads.length,1);
+  assert.equal((await triage(real.id,'restore')).res.status,200);
+  assert.equal((await inbox('all')).json.leads.length,1);
+  assert.equal((await triage(first.id,'restore')).res.status,200);
+  assert.equal((await send(uk,'junk@example.com','Genuine follow up')).res.status,201);
+  assert.equal(h.outbound.length,before+2);
+  assert.equal((await send(privateClient,'junk@example.com','Private message','/api/ingest/lead')).res.status,201);
+  const client=await h.login('client@example.com'),privateView=await h.call('/api/dashboard?client='+privateClient.client_id,{cookie:client.cookie});
+  assert.equal(privateView.json.leads.length,1);
+  assert.equal((await triage(privateView.json.leads[0].id,'delete')).res.status,404);
+  assert.equal((await triage(real.id,'spam',client.cookie)).res.status,403);
+  assert.equal((await h.call('/api/leads/'+real.id+'/customer',{method:'POST',cookie:admin.cookie})).res.status,200);
+  assert.equal((await triage(real.id,'delete')).res.status,409);
 });
