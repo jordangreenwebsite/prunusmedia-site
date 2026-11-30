@@ -508,6 +508,13 @@ export function cleanPageHtml(originalHtml, filename) {
     html=html.replace('</body>', '<script defer src="/assets/prunus-scripts/pricing-contact.js"></script>\n</body>');
   }
 
+  // Explicit rollout gate: deploy and verify the separate portal Worker first.
+  if(filename==='contact/index.html' && process.env.PUBLIC_PRUNUS_NATIVE_ENQUIRIES==='true'){
+    html=html.replace('action="https://formspree.io/f/mpqenpep"','action="https://portal.prunusmedia.com/api/public/prunus-enquiry"');
+    html=html.replace('<input type="hidden" name="_subject" value="New Prunus Media enquiry">','<div hidden aria-hidden="true"><label>Leave empty<input type="text" name="company_fax" tabindex="-1" autocomplete="off"></label></div><p id="prunus-enquiry-status" role="status" aria-live="polite" class="prunus-full" hidden></p>');
+    html=html.replace('</body>','<script defer src="/assets/prunus-scripts/native-enquiry.js"></script>\n</body>');
+  }
+
   // Search semantics, non-fabricated structured data, and image accessibility.
   html = improveLegacySeo(html, filename);
 

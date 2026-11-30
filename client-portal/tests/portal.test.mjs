@@ -315,3 +315,90 @@ test('agency owner can safely correct a client sign-in email without moving the 
   assert.equal(audit.actor_email,'admin@prunusmedia.com');
   assert.match(audit.resource_id,/artist@old.example.com\|artist@new.example.com/);
 });
+
+
+test('native Prunus enquiry saves once, sends to existing Gmail and exposes only owned leads',async()=>{
+  const env=environment(),h=harness(env);
+  // Simulate the production provisioning migration in the existing test D1.
+  await env.DB.prepare('INSERT INTO clients(id,slug,name,domain,contact_email) VALUES (?,?,?,?,?)').bind('own','prunus-media','Prunus Media','prunusmedia.com','contactprunusmedia@gmail.com').run();
+  await env.DB.prepare('INSERT INTO sites(id,client_id,domain) VALUES (?,?,?)').bind('own-site','own','prunusmedia.com').run();
+  const admin=await h.login('admin@prunusmedia.com');
+  const other=await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name:'Other',slug:'other',domain:'other.example.com',owner_email:'other@example.com'}});
+  const data=new URLSearchParams({external_id:'550e8400-e29b-41d4-a716-446655440000',name:'Test Person',email:'person@example.com',service:'SEO',message:'Please help',business:'Test business',website:'https://example.com',stage:'Not getting found',client_id:other.json.client_id});
+  const send=(origin,body=data)=>h.call('/api/public/prunus-enquiry',{method:'POST',origin,body,headers:{'accept':'application/json','cf-connecting-ip':'192.0.2.1'}});
+  assert.equal((await send('https://evil.example.com')).res.status,403);
+  const before=h.outbound.length;
+  const result=await send('https://prunusmedia.com');
+  assert.equal(result.res.status,200);
+  assert.equal(result.res.headers.get('access-control-allow-origin'),'https://prunusmedia.com');
+  assert.equal(h.outbound.length,before+1);
+  assert.equal(h.outbound.at(-1).to[0],'contactprunusmedia@gmail.com');
+  assert.equal(h.outbound.at(-1).reply_to,'person@example.com');
+  assert.match(h.outbound.at(-1).text,/Test business/);
+  assert.equal((await send('https://prunusmedia.com')).res.status,200);
+  assert.equal(h.outbound.length,before+1);
+  const owned=await h.call('/api/dashboard?client=own',{cookie:admin.cookie});
+  assert.equal(owned.json.leads.length,1);
+  assert.equal(owned.json.can_manage_enquiries,true);
+  const external=await h.call('/api/dashboard?client='+other.json.client_id,{cookie:admin.cookie});
+  assert.equal(external.json.leads.length,0);
+  assert.equal(external.json.can_manage_enquiries,false);
+  const outsider=await h.login('other@example.com');
+  assert.equal((await h.call('/api/dashboard?client=own',{cookie:outsider.cookie})).res.status,404);
+  assert.equal((await h.call('/api/leads/'+owned.json.leads[0].id+'/status',{method:'PATCH',cookie:admin.cookie,data:{status:'contacted'}})).res.status,200);
+  const spam=new URLSearchParams(data);spam.set('company_fax','bot');spam.set('external_id',crypto.randomUUID());
+  assert.equal((await send('https://prunusmedia.com',spam)).res.status,200);
+  assert.equal((await h.call('/api/dashboard?client=own',{cookie:admin.cookie})).json.leads.length,1);
+  globalThis.fetch=async()=>new Response('',{status:503});
+  const failed=new URLSearchParams(data);failed.set('external_id',crypto.randomUUID());
+  assert.equal((await send('https://prunusmedia.com',failed)).res.status,200);
+  assert.equal((await h.call('/api/dashboard?client=own',{cookie:admin.cookie})).json.leads.length,2);
+  assert.equal((await env.DB.prepare("SELECT COUNT(*) AS total FROM notifications WHERE event='website.enquiry' AND status='failed'").first()).total,1);
+});
+
+test('owner inbox includes all five approved businesses and excludes private clients',async()=>{
+  const env=environment(),h=harness(env),admin=await h.login('admin@prunusmedia.com');
+  const add=async(name,slug,domain,email)=>(await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name,slug,domain,owner_email:email}})).json;
+  const pm=await add('Prunus Media','prunus-media','prunusmedia.com','owner@example.com'),uk=await add('UK Trade Websites','uk-trade-websites','www.uktradewebsites.co.uk','owner@example.com'),other=await add('Private client','private-client','client.example.com','private@example.com');
+  const jpc=await add('J Piper Cleaning','jpiper-cleaning','jpipercleaning.com','owner@example.com');
+  const wcc=await add('Window Cleaning Calculator','window-cleaning-calculator','windowcleaningcalculator.co.uk','owner@example.com');
+  const art=await add('Michal Rebekah Art','michal-rebekah-art','www.michalrebekahart.com','owner@example.com');
+  for(const [item,name] of [[pm,'Prunus lead'],[uk,'Trades lead'],[jpc,'Cleaning lead'],[wcc,'Calculator lead'],[art,'Art lead'],[other,'Private lead']]){
+    const r=await h.call('/api/ingest/lead',{method:'POST',origin:null,headers:{authorization:'Bearer '+item.ingest_token},data:{external_id:crypto.randomUUID(),name,email:'lead@example.com',source_page:'/contact/'}});
+    assert.equal(r.res.status,201);
+  }
+  const all=await h.call('/api/admin/owned-enquiries',{cookie:admin.cookie});
+  assert.equal(all.res.status,200);assert.deepEqual(all.json.leads.map(l=>l.full_name).sort(),['Art lead','Calculator lead','Cleaning lead','Prunus lead','Trades lead']);
+  const session=await h.call('/api/session',{cookie:admin.cookie});assert.equal(session.json.clients.filter(c=>c.owned).length,5);
+  assert.equal(all.json.businesses.length,5);
+  for(const item of [jpc,wcc,art]){
+    const own=await h.call('/api/admin/owned-enquiries?client='+item.client_id,{cookie:admin.cookie});
+    assert.equal(own.res.status,200);assert.equal(own.json.leads.length,1);
+  }
+  const trades=await h.call('/api/dashboard?client='+uk.client_id,{cookie:admin.cookie});assert.equal(trades.json.leads.length,1);assert.equal(trades.json.can_manage_enquiries,true);
+  const privateAdmin=await h.call('/api/dashboard?client='+other.client_id,{cookie:admin.cookie});assert.equal(privateAdmin.json.leads.length,0);
+  assert.equal((await h.call('/api/admin/owned-enquiries?client='+other.client_id,{cookie:admin.cookie})).res.status,404);
+  const person=await h.login('private@example.com');assert.equal((await h.call('/api/admin/owned-enquiries',{cookie:person.cookie})).res.status,403);
+  const privateView=await h.call('/api/dashboard?client='+other.client_id,{cookie:person.cookie});assert.equal(privateView.json.leads.length,1);
+  const privateId=privateView.json.leads[0].id,tradeId=trades.json.leads[0].id;
+  assert.equal((await h.call('/api/leads/'+privateId+'/status',{method:'PATCH',cookie:admin.cookie,data:{status:'contacted'}})).res.status,404);
+  assert.equal((await h.call('/api/leads/'+privateId+'/customer',{method:'POST',cookie:admin.cookie})).res.status,403);
+  assert.equal((await h.call('/api/leads/'+tradeId+'/status',{method:'PATCH',cookie:admin.cookie,data:{status:'contacted'}})).res.status,200);
+  assert.equal((await h.call('/api/leads/'+tradeId+'/customer',{method:'POST',cookie:admin.cookie})).res.status,200);
+  const customers=await h.call('/api/admin/owned-enquiries?filter=customers',{cookie:admin.cookie});assert.deepEqual(customers.json.leads.map(l=>l.full_name),['Trades lead']);
+  const filtered=await h.call('/api/admin/owned-enquiries?client='+pm.client_id,{cookie:admin.cookie});assert.deepEqual(filtered.json.leads.map(l=>l.full_name),['Prunus lead']);
+});
+
+test('owned workspace migrations preserve existing records and are idempotent',()=>{
+  const sqlite=new DatabaseSync(':memory:');
+  for(const file of ['0001_initial.sql','0002_editorial.sql'])sqlite.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+  sqlite.exec("INSERT INTO clients(id,slug,name,domain,contact_email) VALUES ('existing-art','art-existing','My existing art workspace','www.michalrebekahart.com','art@example.com'); INSERT INTO sites(id,client_id,domain) VALUES ('existing-site','existing-art','www.michalrebekahart.com'); INSERT INTO clients(id,slug,name,domain,contact_email) VALUES ('client','client','Private client','example.com','private@example.com');");
+  for(let i=0;i<2;i++)for(const file of ['0014_prunus_own_enquiries.sql','0015_uk_trades_owned_workspace.sql','0016_additional_owned_workspaces.sql'])sqlite.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS total FROM clients').get().total,6);
+  assert.equal(sqlite.prepare('SELECT COUNT(*) AS total FROM sites').get().total,5);
+  assert.equal(sqlite.prepare("SELECT contact_email FROM clients WHERE id='existing-art'").get().contact_email,'art@example.com');
+  assert.equal(sqlite.prepare("SELECT name FROM clients WHERE id='existing-art'").get().name,'My existing art workspace');
+  assert.equal(sqlite.prepare("SELECT client_id FROM sites WHERE id='existing-site'").get().client_id,'existing-art');
+  for(const site of sqlite.prepare("SELECT id FROM sites WHERE id!='existing-site'").all())assert.match(site.id,/^[a-f0-9-]{36}$/);
+  sqlite.close();
+});
