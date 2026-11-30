@@ -1,0 +1,2 @@
+-- Standalone full-site proposal. Use registered ref; preserve existing terms.
+INSERT OR IGNORE INTO website_sales_prospects(token,name,brand,preview_url,created_ms) SELECT lower(hex(randomblob(32))),'Route 8 Barbers','prunus','https://route8-barber-shop.pages.dev/',CAST(strftime('%s','now') AS INTEGER)*1000 WHERE NOT EXISTS (SELECT 1 FROM website_sales_prospects WHERE preview_url='https://route8-barber-shop.pages.dev/');
