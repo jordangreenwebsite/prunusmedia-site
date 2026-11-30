@@ -16,3 +16,6 @@ Fifteen noindexed routes. Add homepage CTA, proposal comparison page with eviden
 
 ## Original premises image revision
 Use four desktop screenshot-derived original warehouse images supplied 30 November. Crop navigation and old thumbnail strip at build time using Sharp, convert to WebP. Exterior hero retains pointer/touch lighting; static responsive gallery and central aisle supporting image. Reintroduce original six strengths. Favicon uses versioned PNG, ICO and Apple touch PNG generated from original traced bulb mark, and updated HTML references. No stock warehouse network dependency. Source screenshots stored outside public directory. No existing domain or production merge.
+
+## Owner-approved SEO-led visual refinement, 30 November 2026
+All 15 pages use descriptive primary headings and distinct titles/descriptions. Main H1: Electrical and Lighting Suppliers in Swindon. Replace generic H2 slogans with service, product, company and purchasing topics. Consistent heading font and colour; no split words or repeating eyebrow labels. Retain necessary fictional/demo disclosures, original warehouse gallery, existing motion and interactive features. Proposed isolated root URL https://enigma-demo.prunusmedia.com/; preserve noindex and existing preview. No metered browser QA until billing guard confirmed.

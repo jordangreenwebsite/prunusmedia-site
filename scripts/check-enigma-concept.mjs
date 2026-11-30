@@ -27,7 +27,7 @@ try{
    if(width===390){const m=page.locator('#menu');await m.click();assert.equal(await m.getAttribute('aria-expanded'),'true');await page.keyboard.press('Escape');assert.equal(await m.getAttribute('aria-expanded'),'false');}
   }
   if(width===390){
-   await page.goto(url);await page.locator('.hero a[href="./why-this-website/"]').click();assert.match(await page.locator('h1').textContent(),/Why choose this website/);assert.match(await page.locator('.audit-box').textContent(),/526/);
+   await page.goto(url);await page.locator('.hero a[href="./why-this-website/"]').click();assert.match(await page.locator('h1').textContent(),/Why choose this website/i);assert.match(await page.locator('.audit-box').textContent(),/526/);
    await page.goto(url+'products/?family=LED%20lighting');assert.equal(await page.locator('#count').textContent(),'1 product family');
    await page.goto(url+'sourcing/');await page.locator('#example').click();assert.equal(await page.locator('#reference').inputValue(),'DEMO-01');await page.locator('#source-form button[type=submit]').click();assert.match(await page.locator('#source-result').textContent(),/No request has been sent/);
    await page.goto(url+'bulk-enquiry/');await page.locator('#bulk-example').click();await page.locator('#bulk-form button[type=submit],#bulk-form button.button.accent').click();assert.match(await page.locator('#bulk-result').textContent(),/3 product lines, 42 units/);
