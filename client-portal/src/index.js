@@ -1,5 +1,6 @@
 import { spamReason } from './enquiry-spam.js';
 import { recipientFor, canonicalDomain, validNotificationEmail, notifyOwnedEnquiry } from './owned-enquiry-mail.js';
+import { ownedPublicEnquiry } from './owned-public-enquiries.js';
 import { prunusEnquiry } from './prunus-enquiries.js';
 import { marketingSchedule } from './marketing-schedule.js';
 import { marketingCalendar } from './marketing-calendar.js';
@@ -429,6 +430,9 @@ async function ingest(request, env, sendNotification=false) {
 export default {
   async fetch(request,env,context) {
     const url=new URL(request.url), path=url.pathname;
+    if(path==='/api/public/owned-enquiry'){
+      try{return await ownedPublicEnquiry(request,env);}catch{return error('Enquiries are temporarily unavailable.',503);}
+    }
     if (path==='/api/public/prunus-enquiry') {
       try { return await prunusEnquiry(request,env); }
       catch { return error('Enquiries are temporarily unavailable. Please email us.',503); }

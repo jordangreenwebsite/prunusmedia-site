@@ -473,3 +473,33 @@ test('owner can delete, mark spam, quarantine repeat senders and restore without
   assert.equal((await h.call('/api/leads/'+real.id+'/customer',{method:'POST',cookie:admin.cookie})).res.status,200);
   assert.equal((await triage(real.id,'delete')).res.status,409);
 });
+
+test('shared public intake routes only the two approved websites, verifies hostname/action and preserves quote details',async()=>{
+  const env=environment(),h=harness(env),admin=await h.login('admin@prunusmedia.com');
+  const add=async(name,slug,domain)=>(await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name,slug,domain,owner_email:'owner@example.com'}})).json;
+  const uk=await add('Trades','trades','uktradewebsites.co.uk'),jpc=await add('Cleaning','cleaning','jpipercleaning.com');
+  const previousFetch=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>{
+    if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify'){
+      const token=options.body.get('response');
+      const values={'uk-valid':['uktradewebsites.co.uk','utw-contact'],'jpc-valid':['jpipercleaning.com','jpc-contact'],'bad-action':['jpipercleaning.com','utw-contact']};
+      const pair=values[token];
+      return new Response(JSON.stringify({success:!!pair,hostname:pair?.[0],action:pair?.[1]}),{status:200});
+    }
+    return previousFetch(url,options);
+  };
+  const id=crypto.randomUUID();
+  const send=(origin,token,extra={})=>h.call('/api/public/owned-enquiry',{method:'POST',origin,body:new URLSearchParams({name:'Test Customer',email:'reply@example.com',phone:'07700900123',external_id:id,'cf-turnstile-response':token,message:'Please quote',...extra}),headers:{accept:'application/json','content-type':'application/x-www-form-urlencoded'}});
+  const before=h.outbound.length;
+  assert.equal((await send('https://invalid.example.com','uk-valid')).res.status,403);
+  assert.equal((await send('https://jpipercleaning.com','uk-valid')).res.status,400);
+  assert.equal((await send('https://jpipercleaning.com','bad-action')).res.status,400);
+  assert.equal((await send('https://uktradewebsites.co.uk','uk-valid',{package:'Website and SEO'})).res.status,200);
+  assert.equal(h.outbound.at(-1).to[0],'uktradewebsites@gmail.com');
+  assert.equal((await send('https://uktradewebsites.co.uk','uk-valid')).res.status,200);
+  assert.equal(h.outbound.length,before+1);
+  assert.equal((await send('https://jpipercleaning.com','jpc-valid',{quote_breakdown:'Estimate £60',source_page:'/request-a-quote/'})).res.status,200);
+  assert.equal(h.outbound.at(-1).to[0],'jordanjpiper@aol.com');
+  const dashboard=await h.call('/api/dashboard?client='+jpc.client_id,{cookie:admin.cookie});
+  assert.equal(dashboard.json.leads.length,1);assert.match(dashboard.json.leads[0].message,/Estimate £60/);
+});
