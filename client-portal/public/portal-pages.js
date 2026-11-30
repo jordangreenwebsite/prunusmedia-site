@@ -334,6 +334,11 @@ async function loadMyEnquiries(){
       if(/^\+?\d{9,15}$/.test(phone))contactAction(contacts,'Call','tel:'+phone,'call');
       if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))contactAction(contacts,'Email','mailto:'+encodeURIComponent(email).replace(/%40/g,'@'),'email');
       const wa=ukWhatsApp(lead.phone);if(wa)contactAction(contacts,'WhatsApp','https://wa.me/'+wa,'whatsapp',true);
+      if(lead.triage&&lead.triage!=='active'){
+        if(lead.spam_reason)add(card,'p',lead.spam_reason==='manual'?'Marked spam by owner':lead.spam_reason,'meta');
+        addEnquiryTriage(card,lead,loadMyEnquiries);continue;
+      }
+      addEnquiryTriage(card,lead,loadMyEnquiries);
       const actions=add(card,'div',null,'lead-workflow'),label=add(actions,'label','Progress'),select=add(label,'select');
       for(const status of ['new','contacted','dealt-with']){const o=add(select,'option',status.replaceAll('-',' '));o.value=status;}
       select.value=lead.status;

@@ -134,6 +134,24 @@ function contactAction(parent, title, href, className, newWindow = false) {
   if(newWindow) {a.target='_blank';a.rel='noopener noreferrer';}
   return a;
 }
+// Owner-only actions. Both the per-website and combined inbox use the same API.
+function addEnquiryTriage(parent,lead,refresh){
+  if(!state.session?.admin)return;
+  const controls=add(parent,'div',null,'contact-actions');
+  const message=add(controls,'span','','meta');
+  const actions=lead.triage&&lead.triage!=='active'?[['Restore','restore']]:[['Delete','delete'],['Mark spam','spam']];
+  for(const [label,action] of actions){
+    const button=add(controls,'button',label,'secondary enquiry-triage-action');button.type='button';
+    button.disabled=!!lead.is_customer&&action!=='restore';
+    if(button.disabled)button.title='Remove from Customers first';
+    button.addEventListener('click',async()=>{
+      if(action==='spam'&&!confirm('Mark as spam? Future submissions from this exact email to this website will go to Spam.'))return;
+      for(const b of controls.querySelectorAll('button'))b.disabled=true;
+      try{await jsonPost('/api/leads/'+encodeURIComponent(lead.id)+'/triage',{action},'PATCH');await refresh();}
+      catch(e){message.textContent=e.message;for(const b of controls.querySelectorAll('button'))b.disabled=false;}
+    });
+  }
+}
 function renderLeads(leads) {
   const statuses=['new','contacted','dealt-with'];
   const totals=Object.fromEntries(statuses.map(s=>[s,leads.filter(l=>l.status===s).length]));
@@ -191,6 +209,7 @@ function renderLeads(leads) {
         renderCustomers(customers);
       }catch(e){asCustomer.disabled=false;asCustomer.textContent=e.message;}
     });
+    if(state.session?.admin&&state.dashboard?.can_manage_enquiries)addEnquiryTriage(box,lead,loadDashboard);
     const message=add(workflow,'span','','meta');
     select.addEventListener('change',async()=>{
       const previous=lead.status;

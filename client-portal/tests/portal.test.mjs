@@ -8,7 +8,7 @@ import { normalizeWebsiteDomain } from '../src/website-domain.js';
 const base = 'https://portal.prunusmedia.com';
 function environment() {
   const sqlite = new DatabaseSync(':memory:');
-  for(const file of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0017_owned_enquiry_recipients.sql'])
+  for(const file of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0017_owned_enquiry_recipients.sql','0018_enquiry_triage.sql'])
     sqlite.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
   const db = {
     prepare(sql) {
@@ -428,4 +428,41 @@ test('owned notification settings and explicit email intake preserve client priv
   assert.equal((await send(art,'/api/ingest/owned-lead',{...payload,external_id:crypto.randomUUID()})).res.status,201);
   assert.equal(h.outbound.at(-1).to[0],'michalrebekahart@hotmail.com');
   assert.equal((await h.call('/api/dashboard?client='+uk.client_id,{cookie:admin.cookie})).json.client.contact_email,'owner@example.com');
+});
+
+test('owner can delete, mark spam, quarantine repeat senders and restore without exposing clients',async()=>{
+  const env=environment(),h=harness(env),admin=await h.login('admin@prunusmedia.com');
+  const add=async(name,slug,domain,email)=>(await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name,slug,domain,owner_email:email}})).json;
+  const uk=await add('Trades','trades','uktradewebsites.co.uk','owner@example.com'),privateClient=await add('Private','private','private.example.com','client@example.com');
+  const send=(item,email,message,path='/api/ingest/owned-lead')=>h.call(path,{method:'POST',origin:null,headers:{authorization:'Bearer '+item.ingest_token},data:{external_id:crypto.randomUUID(),name:'Example Person',email,source_page:'/contact/',message}});
+  const inbox=filter=>h.call('/api/admin/owned-enquiries?filter='+filter,{cookie:admin.cookie});
+  const triage=(id,action,cookie=admin.cookie)=>h.call('/api/leads/'+id+'/triage',{method:'PATCH',cookie,data:{action}});
+  assert.equal((await send(uk,'junk@example.com','Hello')).res.status,201);
+  const first=(await inbox('all')).json.leads[0];
+  assert.equal((await triage(first.id,'spam')).res.status,200);
+  assert.equal((await inbox('all')).json.leads.length,0);
+  assert.equal((await inbox('spam')).json.leads.length,1);
+  const before=h.outbound.length;
+  assert.equal((await send(uk,'junk@example.com','Another message')).res.status,201);
+  assert.equal(h.outbound.length,before);assert.equal((await inbox('spam')).json.leads.length,2);
+  assert.equal((await send(uk,'other@example.com','https://a.test https://b.test https://c.test https://d.test')).res.status,201);
+  assert.equal(h.outbound.length,before);assert.equal((await inbox('spam')).json.leads.length,3);
+  assert.equal((await send(uk,'real@example.com','I need help with SEO for my website https://example.com')).res.status,201);
+  assert.equal(h.outbound.length,before+1);
+  const real=(await inbox('all')).json.leads[0];
+  assert.equal((await triage(real.id,'delete')).res.status,200);
+  assert.equal((await inbox('all')).json.leads.length,0);
+  assert.equal((await inbox('deleted')).json.leads.length,1);
+  assert.equal((await triage(real.id,'restore')).res.status,200);
+  assert.equal((await inbox('all')).json.leads.length,1);
+  assert.equal((await triage(first.id,'restore')).res.status,200);
+  assert.equal((await send(uk,'junk@example.com','Genuine follow up')).res.status,201);
+  assert.equal(h.outbound.length,before+2);
+  assert.equal((await send(privateClient,'junk@example.com','Private message','/api/ingest/lead')).res.status,201);
+  const client=await h.login('client@example.com'),privateView=await h.call('/api/dashboard?client='+privateClient.client_id,{cookie:client.cookie});
+  assert.equal(privateView.json.leads.length,1);
+  assert.equal((await triage(privateView.json.leads[0].id,'delete')).res.status,404);
+  assert.equal((await triage(real.id,'spam',client.cookie)).res.status,403);
+  assert.equal((await h.call('/api/leads/'+real.id+'/customer',{method:'POST',cookie:admin.cookie})).res.status,200);
+  assert.equal((await triage(real.id,'delete')).res.status,409);
 });

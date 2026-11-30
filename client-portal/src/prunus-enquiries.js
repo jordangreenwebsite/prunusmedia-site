@@ -1,6 +1,7 @@
 // Public intake is limited to the agency's own website; other sites retain their
 // authenticated server-to-server token integration. No browser receives a secret.
 const origins = new Set(['https://prunusmedia.com','https://www.prunusmedia.com']);
+import { spamReason } from './enquiry-spam.js';
 import { notifyOwnedEnquiry } from './owned-enquiry-mail.js';
 const encoder = new TextEncoder();
 export const isPrunusDomain = domain => String(domain||'').toLowerCase().replace(/^www\./,'') === 'prunusmedia.com';
@@ -58,9 +59,10 @@ export async function prunusEnquiry(request,env) {
   const rate=await env.DB.prepare('SELECT requests FROM otp_ip_limits WHERE ip_hash=? AND window_start=?').bind(key,window).first();
   if(rate.requests>8)return fail(429,'Too many enquiries. Please try again later or email us.');
   const details=[business&&'Business: '+business,website&&'Website: '+website,stage&&'Project stage: '+stage,message].filter(Boolean).join('\n\n');
-  const lead=await env.DB.prepare('INSERT INTO leads (id,client_id,site_id,external_id,full_name,email,phone,postcode,service,message,source_page) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(site_id,external_id) DO NOTHING RETURNING id')
-    .bind(crypto.randomUUID(),site.client_id,site.id,id,name,email,'','',service,details,'/contact/').first();
-  if(!lead)return ok();
+  const reason=await spamReason(env,site.client_id,email,message);
+  const lead=await env.DB.prepare('INSERT INTO leads (id,client_id,site_id,external_id,full_name,email,phone,postcode,service,message,source_page,triage,spam_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(site_id,external_id) DO NOTHING RETURNING id')
+    .bind(crypto.randomUUID(),site.client_id,site.id,id,name,email,'','',service,details,'/contact/',reason?'spam':'active',reason).first();
+  if(!lead||reason)return ok();
   await notifyOwnedEnquiry(env,site,{id:lead.id,name,email,service,message:details,source:'/contact/'});
   return ok();
 }

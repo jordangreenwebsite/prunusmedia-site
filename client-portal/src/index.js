@@ -1,3 +1,4 @@
+import { spamReason } from './enquiry-spam.js';
 import { recipientFor, canonicalDomain, validNotificationEmail, notifyOwnedEnquiry } from './owned-enquiry-mail.js';
 import { prunusEnquiry } from './prunus-enquiries.js';
 import { marketingSchedule } from './marketing-schedule.js';
@@ -186,8 +187,8 @@ async function getDashboard(env, user, url) {
   // Agency admin reporting does not need individual customer contact information.
   // Clients still receive full authorised lead details and contact actions.
   const canManageEnquiries = !user.admin || isOwnedDomain(client.domain);
-  const leads = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,l.message,l.source_page,l.status,l.created_at,CASE WHEN lc.id IS NULL THEN 0 ELSE 1 END AS is_customer FROM leads l LEFT JOIN lead_customers lc ON lc.lead_id=l.id AND lc.client_id=l.client_id WHERE l.client_id=? ORDER BY l.created_at DESC LIMIT 100').bind(clientId).all()).results;
-  const customers = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,lc.created_at AS customer_since FROM lead_customers lc JOIN leads l ON l.id=lc.lead_id AND l.client_id=lc.client_id WHERE lc.client_id=? ORDER BY lc.created_at DESC LIMIT 200').bind(clientId).all()).results;
+  const leads = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,l.message,l.source_page,l.status,l.created_at,CASE WHEN lc.id IS NULL THEN 0 ELSE 1 END AS is_customer FROM leads l LEFT JOIN lead_customers lc ON lc.lead_id=l.id AND lc.client_id=l.client_id WHERE l.client_id=? AND l.triage='active' ORDER BY l.created_at DESC LIMIT 100').bind(clientId).all()).results;
+  const customers = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,lc.created_at AS customer_since FROM lead_customers lc JOIN leads l ON l.id=lc.lead_id AND l.client_id=lc.client_id WHERE lc.client_id=? AND l.triage='active' ORDER BY lc.created_at DESC LIMIT 200').bind(clientId).all()).results;
   const requests = (await env.DB.prepare('SELECT id,type,title,page_url,body,status,staff_note,file_name,file_size,created_at,updated_at FROM work_requests WHERE client_id=? ORDER BY created_at DESC LIMIT 100').bind(clientId).all()).results;
   const attachments = (await env.DB.prepare('SELECT id,request_id,file_name,file_type,file_size FROM request_attachments WHERE client_id=? ORDER BY created_at DESC LIMIT 400').bind(clientId).all()).results;
   for(const item of requests)item.attachments=attachments.filter(f=>f.request_id===item.id);
@@ -216,15 +217,15 @@ async function ownedRecipient(request,env,user,id){
 async function ownedEnquiries(env,user,url){
   if(!user.admin)return error('Forbidden.',403);
   const business=clean(url.searchParams.get('client'),100),filter=clean(url.searchParams.get('filter'),30)||'all',page=Number(url.searchParams.get('page')||'1');
-  if(!Number.isSafeInteger(page)||page<1||page>10000||!['all','new','contacted','dealt-with','customers'].includes(filter))return error('Invalid filter.');
+  if(!Number.isSafeInteger(page)||page<1||page>10000||!['all','new','contacted','dealt-with','customers','spam','deleted'].includes(filter))return error('Invalid filter.');
   const businesses=(await env.DB.prepare("SELECT id,name,domain FROM clients WHERE active=1 AND lower(domain) IN ("+OWNED_PLACEHOLDERS+") ORDER BY name").bind(...OWNED_DOMAINS).all()).results;
   if(business&&!businesses.some(c=>c.id===business))return error('Not found.',404);
   const conditions=["c.active=1","lower(c.domain) IN ("+OWNED_PLACEHOLDERS+")"],args=[...OWNED_DOMAINS];
   if(business){conditions.push('c.id=?');args.push(business);}
-  if(filter==='customers')conditions.push('lc.id IS NOT NULL');
-  else if(filter!=='all'){conditions.push('l.status=?');args.push(filter);}
+  if(['spam','deleted'].includes(filter)){conditions.push('l.triage=?');args.push(filter);}
+  else {conditions.push("l.triage='active'");if(filter==='customers')conditions.push('lc.id IS NOT NULL');else if(filter!=='all'){conditions.push('l.status=?');args.push(filter);}}
   const from=' FROM leads l JOIN clients c ON c.id=l.client_id LEFT JOIN lead_customers lc ON lc.lead_id=l.id AND lc.client_id=l.client_id WHERE '+conditions.join(' AND ');
-  const leads=(await env.DB.prepare('SELECT l.id,l.client_id,c.name AS business_name,l.full_name,l.email,l.phone,l.service,l.message,l.source_page,l.status,l.created_at,CASE WHEN lc.id IS NULL THEN 0 ELSE 1 END AS is_customer'+from+' ORDER BY l.created_at DESC,l.id DESC LIMIT 51 OFFSET ?').bind(...args,(page-1)*50).all()).results;
+  const leads=(await env.DB.prepare('SELECT l.id,l.client_id,c.name AS business_name,l.full_name,l.email,l.phone,l.service,l.message,l.source_page,l.status,l.created_at,l.triage,l.spam_reason,CASE WHEN lc.id IS NULL THEN 0 ELSE 1 END AS is_customer'+from+' ORDER BY l.created_at DESC,l.id DESC LIMIT 51 OFFSET ?').bind(...args,(page-1)*50).all()).results;
   return response({ok:true,businesses,leads:leads.slice(0,50),page,has_more:leads.length>50});
 }
 async function createRequest(request, env, user, context, isBlog) {
@@ -349,13 +350,29 @@ async function updateTicket(request,env,user,id) {
   await audit(env,user.email,'request.status_changed',row.client_id,id);
   return response({ok:true});
 }
+async function triageLead(request,env,user,id){
+  if(!user.admin)return error('Forbidden.',403);
+  let data;try{data=await parseJson(request,500);}catch{return error('Invalid update.');}
+  const action=data.action;
+  if(!['delete','spam','restore'].includes(action))return error('Invalid action.');
+  const lead=await env.DB.prepare('SELECT l.id,l.client_id,l.triage,l.spam_reason,c.domain FROM leads l JOIN clients c ON c.id=l.client_id WHERE l.id=? AND c.active=1').bind(id).first();
+  if(!lead||!isOwnedDomain(lead.domain))return error('Not found.',404);
+  // Keep customer records safe: remove customer designation explicitly first.
+  if(action!=='restore'&&await env.DB.prepare('SELECT 1 FROM lead_customers WHERE lead_id=? AND client_id=?').bind(id,lead.client_id).first())return error('Remove this enquiry from Customers before moving it.',409);
+  const next=action==='restore'?'active':action==='spam'?'spam':'deleted';
+  await env.DB.batch([
+    env.DB.prepare('UPDATE leads SET triage=?,spam_reason=? WHERE id=? AND client_id=?').bind(next,action==='spam'?'manual':'',id,lead.client_id),
+    env.DB.prepare('INSERT INTO audit_log(id,actor_email,event,client_id,resource_id) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),user.email,'lead.'+action,lead.client_id,id)
+  ]);
+  return response({ok:true,id,triage:next});
+}
 async function updateLeadStatus(request, env, user, leadId) {
   let data;
   try { data = await parseJson(request, 500); }
   catch { return error('Invalid update.'); }
   const status = clean(data.status, 30);
   if (!['new', 'contacted', 'dealt-with'].includes(status)) return error('Invalid lead status.');
-  const lead = await env.DB.prepare('SELECT id, client_id FROM leads WHERE id=?').bind(leadId).first();
+  const lead = await env.DB.prepare('SELECT id, client_id FROM leads WHERE id=? AND triage='active'').bind(leadId).first();
   // Return the same result for missing and unauthorised leads to avoid revealing another tenant's IDs.
   if (!lead || !(await access(env, user, lead.client_id))) return error('Not found.', 404);
   if(user.admin && !isOwnedDomain((await env.DB.prepare('SELECT domain FROM clients WHERE id=?').bind(lead.client_id).first())?.domain))return error('Not found.',404);
@@ -367,7 +384,7 @@ async function updateLeadStatus(request, env, user, leadId) {
 
 async function convertLeadToCustomer(env,user,leadId,method){
   // Admin sees aggregate stats only; personal lead management belongs to an invited business member.
-  const lead=await env.DB.prepare('SELECT id,client_id FROM leads WHERE id=?').bind(leadId).first();
+  const lead=await env.DB.prepare('SELECT id,client_id FROM leads WHERE id=? AND triage='active'').bind(leadId).first();
   if(!lead||!(await access(env,user,lead.client_id)))return error('Not found.',404);
   if(user.admin && !isOwnedDomain((await env.DB.prepare('SELECT domain FROM clients WHERE id=?').bind(lead.client_id).first())?.domain))return error('Forbidden.',403);
   if(method==='POST'){
@@ -403,14 +420,10 @@ async function ingest(request, env, sendNotification=false) {
     phone=clean(d.phone,50),postcode=clean(d.postcode,20),service=clean(d.service,160),
     message=clean(d.message,5000),source=clean(d.source_page,300);
   if (!/^[a-zA-Z0-9._:-]{8,100}$/.test(externalId) || name.length<2 || (!phone&&!email) || !source.startsWith('/')) return error('Invalid lead data.');
-  const id = crypto.randomUUID();
-  if(sendNotification){
-    const inserted=await env.DB.prepare('INSERT INTO leads (id,client_id,site_id,external_id,full_name,email,phone,postcode,service,message,source_page) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(site_id,external_id) DO NOTHING RETURNING id').bind(id,site.client_id,site.id,externalId,name,email||null,phone,postcode,service,message,source).first();
-    if(inserted)await notifyOwnedEnquiry(env,site,{id,name,email,phone,postcode,service,message,source});
-    return response({ok:true},201);
-  }
-  await env.DB.prepare('INSERT INTO leads (id,client_id,site_id,external_id,full_name,email,phone,postcode,service,message,source_page) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(site_id,external_id) DO NOTHING')
-    .bind(id,site.client_id,site.id,externalId,name,email||null,phone,postcode,service,message,source).run();
+  const id=crypto.randomUUID();
+  const reason=isOwnedDomain(site.domain)?await spamReason(env,site.client_id,email,message):'';
+  const inserted=await env.DB.prepare('INSERT INTO leads (id,client_id,site_id,external_id,full_name,email,phone,postcode,service,message,source_page,triage,spam_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(site_id,external_id) DO NOTHING RETURNING id').bind(id,site.client_id,site.id,externalId,name,email||null,phone,postcode,service,message,source,reason?'spam':'active',reason).first();
+  if(inserted&&sendNotification&&!reason)await notifyOwnedEnquiry(env,site,{id,name,email,phone,postcode,service,message,source});
   return response({ok:true},201);
 }
 export default {
@@ -481,6 +494,8 @@ export default {
       if(path==='/api/admin/owned-enquiries'&&method==='GET')return await ownedEnquiries(env,user,url);
       const recipientRoute=path.match(/^\/api\/admin\/owned-enquiry-recipient\/([a-zA-Z0-9_-]{1,100})$/);
       if(recipientRoute&&['GET','PATCH'].includes(method))return await ownedRecipient(request,env,user,recipientRoute[1]);
+      const triageRoute=path.match(/^\/api\/leads\/([a-f0-9-]{36})\/triage$/);
+      if(triageRoute&&method==='PATCH')return await triageLead(request,env,user,triageRoute[1]);
       const leadStatus=path.match(/^\/api\/leads\/([a-f0-9-]{36})\/status$/);
       if (leadStatus && method==='PATCH') return await updateLeadStatus(request,env,user,leadStatus[1]);
        const customerLead=path.match(/^\/api\/leads\/([a-f0-9-]{36})\/customer$/);
