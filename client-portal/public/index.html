@@ -103,6 +103,7 @@
         <div id="sidebar-agency-heading" class="sidebar-label">AGENCY</div>
         <a href="/?view=dashboard" data-portal-route="dashboard" data-context="agency" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-home"></use></svg><span>Dashboard</span></a>
         <a href="/?view=businesses" data-portal-route="businesses" data-context="agency" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Businesses</span></a>
+        <a href="/?view=my-enquiries" data-portal-route="my-enquiries" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>My enquiries</span></a>
         <a href="/?view=ai" data-portal-route="ai" data-context="agency" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>AI & MCP</span></a>
         <a href="/?view=team" data-portal-route="team" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Team & alerts</span></a>
         <a href="/?view=sales" data-portal-route="sales" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>Website sales</span></a>
@@ -126,6 +127,7 @@
       <nav id="workspace-mobile-nav" class="workspace-mobile-nav" aria-label="Mobile workspace pages">
         <a href="/?view=dashboard" data-portal-route="dashboard" data-context="agency" data-permission="admin" data-mobile-tab="1" class="mobile-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-home"></use></svg><span>Dashboard</span></a>
         <a href="/?view=businesses" data-portal-route="businesses" data-context="agency" data-permission="admin" data-mobile-tab="1" class="mobile-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Businesses</span></a>
+        <a href="/?view=my-enquiries" data-portal-route="my-enquiries" data-context="agency" data-permission="admin" class="mobile-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>My enquiries</span></a>
         <a href="/?view=ai" data-portal-route="ai" data-context="agency" data-permission="admin" data-mobile-tab="1" class="mobile-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>AI & MCP</span></a>
         <a href="/?view=overview" data-portal-route="overview" data-context="business" data-permission="both" data-mobile-tab="1" class="mobile-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-home"></use></svg><span>Business overview</span></a>
         <a href="/?view=calendar" data-portal-route="calendar" data-context="business" data-permission="both" data-mobile-tab="1" class="mobile-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-calendar"></use></svg><span>Calendar</span></a>
@@ -140,6 +142,7 @@
         <nav aria-label="Additional pages">
           <a href="/?view=dashboard" data-portal-route="dashboard" data-context="agency" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-home"></use></svg><span>Dashboard</span></a>
           <a href="/?view=businesses" data-portal-route="businesses" data-context="agency" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Businesses</span></a>
+        <a href="/?view=my-enquiries" data-portal-route="my-enquiries" data-context="agency" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>My enquiries</span></a>
           <a href="/?view=ai" data-portal-route="ai" data-context="agency" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>AI & MCP</span></a>
           <a href="/?view=team" data-portal-route="team" data-context="agency" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Team & alerts</span></a>
           <a href="/?view=overview" data-portal-route="overview" data-context="business" data-permission="both" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-home"></use></svg><span>Business overview</span></a>
@@ -171,7 +174,7 @@
         <p class="eyebrow">AGENCY DASHBOARD</p><h1>Your businesses</h1>
         <p class="subtle">Choose a business to manage its calendar, content and website. Your agency controls stay separate from what the client sees.</p>
         <div id="agency-stat-cards" class="portal-stat-grid" aria-live="polite"></div>
-        <div class="portal-screen-head"><h2>Businesses you manage</h2><a href="/?view=businesses" data-portal-route="businesses" class="secondary portal-inline-link">Manage businesses →</a></div>
+        <div class="portal-screen-head"><h2>Your websites and clients</h2><a href="/?view=businesses" data-portal-route="businesses" class="secondary portal-inline-link">Manage businesses →</a></div>
         <div id="agency-dashboard-cards" class="portal-business-grid" aria-live="polite"></div>
       </section>
       <section id="screen-businesses" class="portal-screen" hidden>
@@ -250,6 +253,14 @@
       </section>
       <section id="screen-change" class="portal-screen" hidden><p class="eyebrow">WEBSITE SUPPORT</p><h1>Request a website change</h1><div id="business-change-slot"></div></section>
       <section id="screen-submissions" class="portal-screen" hidden><p class="eyebrow">REQUEST HISTORY</p><h1>Submissions</h1><p class="subtle">Content requests, website changes, files and progress updates, all in one place.</p><div id="business-submissions-slot"></div><div id="client-approval-slot"></div></section>
+      <section id="screen-my-enquiries" class="portal-screen" hidden>
+        <p class="eyebrow">OWNER WORKSPACE</p><h1>My enquiries</h1><p>Enquiries and customers from your own websites only. Client submissions remain private.</p>
+        <div class="panel"><div class="row">
+          <label>Website <select id="my-enquiry-business"><option value="">All my websites</option></select></label>
+          <label>Show <select id="my-enquiry-filter"><option value="all">All enquiries</option><option value="new">New</option><option value="contacted">Contacted</option><option value="dealt-with">Dealt with</option><option value="customers">Customers</option></select></label>
+          <button type="button" class="secondary" id="my-enquiry-refresh">Refresh</button>
+        </div><div id="my-enquiry-list" class="item-list" aria-live="polite"></div><div class="row"><button id="my-enquiry-prev" type="button" class="secondary" disabled>Previous</button><span id="my-enquiry-page">Page 1</span><button id="my-enquiry-next" type="button" class="secondary" disabled>Next</button></div></div>
+      </section>
       <section id="screen-enquiries" class="portal-screen" hidden><p class="eyebrow">YOUR CUSTOMERS</p><h1>Website enquiries</h1><div id="business-enquiry-slot"></div></section>
       <section id="screen-customers" class="portal-screen" hidden>
         <p class="eyebrow">CUSTOMER RECORDS</p><h1>Your customers</h1>

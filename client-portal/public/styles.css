@@ -473,3 +473,5 @@
   .workspace-content>.portal-screen{animation:none}
   .portal-business-card{transition:none}
 }
+
+.portal-business-group{grid-column:1/-1;min-width:0;margin-bottom:1rem}.portal-business-group .portal-screen-head{margin-bottom:.75rem}

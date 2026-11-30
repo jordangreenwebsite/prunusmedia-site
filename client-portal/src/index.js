@@ -1,4 +1,4 @@
-import { prunusEnquiry, isPrunusDomain } from './prunus-enquiries.js';
+import { prunusEnquiry } from './prunus-enquiries.js';
 import { marketingSchedule } from './marketing-schedule.js';
 import { marketingCalendar } from './marketing-calendar.js';
 import { marketingQueue } from './marketing-queue.js';
@@ -17,6 +17,8 @@ import { websiteSalesPublic, websiteSalesAdmin, repairWebsiteSales } from './web
 // Prunus Media shared website-client portal.
 // Deploy independently from the marketing site using client-portal/wrangler.jsonc.
 // Cloudflare Worker: D1 (tenant-scoped records), private R2 (PDFs), Resend (OTP + notices).
+const OWNED_DOMAINS=['prunusmedia.com','www.prunusmedia.com','uktradewebsites.co.uk','www.uktradewebsites.co.uk'];
+const isOwnedDomain=domain=>OWNED_DOMAINS.includes(String(domain||'').toLowerCase());
 const COOKIE = '__Host-prunus_session';
 const WEEK = 7 * 86400;
 const MAX_PDF = 5 * 1024 * 1024;
@@ -172,7 +174,7 @@ async function verifyCode(request, env) {
   return response({ ok: true }, 200, { 'set-cookie': sessionCookie(raw) });
 }
 async function listClients(env, user) {
-  if (user.admin) return (await env.DB.prepare('SELECT id,slug,name,domain,contact_email,active FROM clients WHERE active=1 ORDER BY name').all()).results;
+  if (user.admin) return (await env.DB.prepare('SELECT id,slug,name,domain,contact_email,active FROM clients WHERE active=1 ORDER BY name').all()).results.map(c=>({...c,owned:isOwnedDomain(c.domain)}));
   return await memberships(env, user.email);
 }
 async function getDashboard(env, user, url) {
@@ -181,7 +183,7 @@ async function getDashboard(env, user, url) {
   const client = await env.DB.prepare('SELECT id,slug,name,domain,contact_email FROM clients WHERE id=?').bind(clientId).first();
   // Agency admin reporting does not need individual customer contact information.
   // Clients still receive full authorised lead details and contact actions.
-  const canManageEnquiries = !user.admin || isPrunusDomain(client.domain);
+  const canManageEnquiries = !user.admin || isOwnedDomain(client.domain);
   const leads = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,l.message,l.source_page,l.status,l.created_at,CASE WHEN lc.id IS NULL THEN 0 ELSE 1 END AS is_customer FROM leads l LEFT JOIN lead_customers lc ON lc.lead_id=l.id AND lc.client_id=l.client_id WHERE l.client_id=? ORDER BY l.created_at DESC LIMIT 100').bind(clientId).all()).results;
   const customers = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,lc.created_at AS customer_since FROM lead_customers lc JOIN leads l ON l.id=lc.lead_id AND l.client_id=lc.client_id WHERE lc.client_id=? ORDER BY lc.created_at DESC LIMIT 200').bind(clientId).all()).results;
   const requests = (await env.DB.prepare('SELECT id,type,title,page_url,body,status,staff_note,file_name,file_size,created_at,updated_at FROM work_requests WHERE client_id=? ORDER BY created_at DESC LIMIT 100').bind(clientId).all()).results;
@@ -194,6 +196,20 @@ async function getDashboard(env, user, url) {
     calculator_activity=rows;
   }
   return response({ ok: true, client, leads, customers, requests, sites, calculator_activity, can_manage_enquiries:canManageEnquiries });
+}
+async function ownedEnquiries(env,user,url){
+  if(!user.admin)return error('Forbidden.',403);
+  const business=clean(url.searchParams.get('client'),100),filter=clean(url.searchParams.get('filter'),30)||'all',page=Number(url.searchParams.get('page')||'1');
+  if(!Number.isSafeInteger(page)||page<1||page>10000||!['all','new','contacted','dealt-with','customers'].includes(filter))return error('Invalid filter.');
+  const businesses=(await env.DB.prepare("SELECT id,name,domain FROM clients WHERE active=1 AND lower(domain) IN (?,?,?,?) ORDER BY name").bind(...OWNED_DOMAINS).all()).results;
+  if(business&&!businesses.some(c=>c.id===business))return error('Not found.',404);
+  const conditions=["c.active=1","lower(c.domain) IN (?,?,?,?)"],args=[...OWNED_DOMAINS];
+  if(business){conditions.push('c.id=?');args.push(business);}
+  if(filter==='customers')conditions.push('lc.id IS NOT NULL');
+  else if(filter!=='all'){conditions.push('l.status=?');args.push(filter);}
+  const from=' FROM leads l JOIN clients c ON c.id=l.client_id LEFT JOIN lead_customers lc ON lc.lead_id=l.id AND lc.client_id=l.client_id WHERE '+conditions.join(' AND ');
+  const leads=(await env.DB.prepare('SELECT l.id,l.client_id,c.name AS business_name,l.full_name,l.email,l.phone,l.service,l.message,l.source_page,l.status,l.created_at,CASE WHEN lc.id IS NULL THEN 0 ELSE 1 END AS is_customer'+from+' ORDER BY l.created_at DESC,l.id DESC LIMIT 51 OFFSET ?').bind(...args,(page-1)*50).all()).results;
+  return response({ok:true,businesses,leads:leads.slice(0,50),page,has_more:leads.length>50});
 }
 async function createRequest(request, env, user, context, isBlog) {
   if (Number(request.headers.get('content-length') || 0) > 6200000) return error('Upload too large.', 413);
@@ -326,7 +342,7 @@ async function updateLeadStatus(request, env, user, leadId) {
   const lead = await env.DB.prepare('SELECT id, client_id FROM leads WHERE id=?').bind(leadId).first();
   // Return the same result for missing and unauthorised leads to avoid revealing another tenant's IDs.
   if (!lead || !(await access(env, user, lead.client_id))) return error('Not found.', 404);
-  if(user.admin && !isPrunusDomain((await env.DB.prepare('SELECT domain FROM clients WHERE id=?').bind(lead.client_id).first())?.domain))return error('Not found.',404);
+  if(user.admin && !isOwnedDomain((await env.DB.prepare('SELECT domain FROM clients WHERE id=?').bind(lead.client_id).first())?.domain))return error('Not found.',404);
   await env.DB.prepare('UPDATE leads SET status=? WHERE id=? AND client_id=?')
     .bind(status, leadId, lead.client_id).run();
   await audit(env, user.email, 'lead.status_changed', lead.client_id, leadId);
@@ -337,7 +353,7 @@ async function convertLeadToCustomer(env,user,leadId,method){
   // Admin sees aggregate stats only; personal lead management belongs to an invited business member.
   const lead=await env.DB.prepare('SELECT id,client_id FROM leads WHERE id=?').bind(leadId).first();
   if(!lead||!(await access(env,user,lead.client_id)))return error('Not found.',404);
-  if(user.admin && !isPrunusDomain((await env.DB.prepare('SELECT domain FROM clients WHERE id=?').bind(lead.client_id).first())?.domain))return error('Forbidden.',403);
+  if(user.admin && !isOwnedDomain((await env.DB.prepare('SELECT domain FROM clients WHERE id=?').bind(lead.client_id).first())?.domain))return error('Forbidden.',403);
   if(method==='POST'){
     await env.DB.prepare('INSERT INTO lead_customers(id,client_id,lead_id) VALUES(?,?,?) ON CONFLICT(lead_id) DO NOTHING').bind(crypto.randomUUID(),lead.client_id,lead.id).run();
     await audit(env,user.email,'lead.customer_added',lead.client_id,lead.id);
@@ -440,6 +456,7 @@ export default {
       }
       if (path==='/api/session' && method==='GET') return response({ok:true,email:user.email,admin:user.admin,clients:await listClients(env,user)});
       if (path==='/api/dashboard' && method==='GET') return await getDashboard(env,user,url);
+      if(path==='/api/admin/owned-enquiries'&&method==='GET')return await ownedEnquiries(env,user,url);
       const leadStatus=path.match(/^\/api\/leads\/([a-f0-9-]{36})\/status$/);
       if (leadStatus && method==='PATCH') return await updateLeadStatus(request,env,user,leadStatus[1]);
        const customerLead=path.match(/^\/api\/leads\/([a-f0-9-]{36})\/customer$/);

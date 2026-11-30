@@ -5,7 +5,7 @@
  * The existing authentication and server-enforced tenant boundaries remain the source
  * of authority. Navigation state never grants server permissions.
  */
-const agencyViews=new Set(['dashboard','businesses','ai','team','sales']);
+const agencyViews=new Set(['dashboard','businesses','ai','team','sales','my-enquiries']);
 const businessViews=new Set(['overview','calendar','editorial','content','change','submissions','enquiries','customers','files','insights','settings']);
 const clientViews=new Set(['overview','calendar','content','change','submissions','enquiries','customers','files']);
 let portalMounted=false,portalBusy=false,portalAiLoaded=false,portalGbpClient='',portalPublishingClient='',portalSigninClient='';
@@ -106,6 +106,10 @@ function mountPortal(){
   });
   $('gbp-disconnect').addEventListener('click',disconnectGbp);
   $('gbp-location-save').addEventListener('click',saveGbpLocation);
+  for(const id of ['my-enquiry-business','my-enquiry-filter'])$(id).addEventListener('change',()=>{myEnquiryPage=1;void loadMyEnquiries();});
+  $('my-enquiry-prev').addEventListener('click',()=>{if(myEnquiryPage>1){myEnquiryPage--;void loadMyEnquiries();}});
+  $('my-enquiry-next').addEventListener('click',()=>{myEnquiryPage++;void loadMyEnquiries();});
+  $('my-enquiry-refresh').addEventListener('click',()=>void loadMyEnquiries());
 }
 function showFileNames(){
   const names=Array.from($('content-request-files').files||[]).map(x=>x.name);
@@ -113,7 +117,7 @@ function showFileNames(){
 }
 function ownEnquiryWorkspace(id=state.clientId){
   const client=state.session?.clients?.find(c=>c.id===id);
-  return String(client?.domain||'').toLowerCase().replace(/^www\\./,'')==='prunusmedia.com';
+  return client?.owned===true;
 }
 function allowedView(view,admin,id=state.clientId){
   return admin ? agencyViews.has(view)||businessViews.has(view)&&view!=='change'&&(!['enquiries','customers'].includes(view)||ownEnquiryWorkspace(id))
@@ -193,6 +197,7 @@ function portalRender(){
   const page=$('screen-'+view)||$('screen-'+(admin?'dashboard':'overview'));
   page.hidden=false;
   if(view==='sales'&&admin&&typeof loadWebsiteSales==='function')void loadWebsiteSales();
+  if(view==='my-enquiries'&&admin)void loadMyEnquiries();
   $('overview').hidden=agency;
   $('sidebar-agency-heading').hidden=!agency;
   $('sidebar-business-heading').hidden=agency;
@@ -219,10 +224,10 @@ function portalRender(){
   });
   // Use a four-icon bottom navigation plus More, not a scrolled menu.
   const tabs=Array.from(document.querySelectorAll('#workspace-mobile-nav a[data-portal-route]'));
-  const picks=agency?['dashboard','businesses','ai']:admin?['overview','calendar','editorial','settings']:['overview','calendar','content','submissions'];
+  const picks=agency?['dashboard','businesses','my-enquiries']:admin?['overview','calendar','editorial','settings']:['overview','calendar','content','submissions'];
   for(const item of tabs)item.hidden=!picks.includes(item.dataset.portalRoute);
   $('sidebar-context').textContent=agency?'Agency workspace':(state.dashboard?.client?.name||'Your business');
-  const names={dashboard:'Your businesses',businesses:'All businesses',ai:'AI & MCP',team:'Team and alerts',
+  const names={dashboard:'Your businesses',businesses:'All businesses','my-enquiries':'My enquiries',ai:'AI & MCP',team:'Team and alerts',
     overview:'Overview',calendar:'Calendar',editorial:'Blog planner',content:'Content request',
     change:'Request a change',submissions:'Submissions',enquiries:'Enquiries',customers:'Customers',files:'Photos and documents',
     insights:'Search insights',settings:'Business settings'};
@@ -289,8 +294,57 @@ function renderAgencyHome(){
       const empty=add(wrap,'p','No businesses added yet. Open Businesses to create your first client.','empty');
       continue;
     }
-    for(const client of clients)wrap.append(agencyCard(client));
+    for(const [label,owned] of [['My businesses',true],['Client businesses',false]]){
+      const group=clients.filter(c=>state.session.clients.some(s=>s.id===c.id&&s.owned===true)===owned);
+      const section=add(wrap,'section',null,'portal-business-group'),heading=add(section,'div',null,'portal-screen-head');add(heading,'h2',label);
+      if(owned){const button=add(heading,'button','My enquiries','secondary');button.type='button';button.addEventListener('click',()=>portalNavigate('my-enquiries'));}
+      const grid=add(section,'div',null,'portal-business-grid');
+      if(!group.length)add(grid,'p',owned?'No owned websites connected.':'No client websites added.','empty');
+      for(const client of group)grid.append(agencyCard(client));
+    }
   }
+}
+let myEnquiryPage=1,myEnquiryRequest=0;
+async function loadMyEnquiries(){
+  if(!state.session?.admin||portalView()!=='my-enquiries')return;
+  const request=++myEnquiryRequest,root=$('my-enquiry-list'),business=$('my-enquiry-business'),filter=$('my-enquiry-filter'),selected=business.value;
+  const query=new URLSearchParams({page:String(myEnquiryPage),filter:filter.value});
+  if(selected)query.set('client',selected);
+  root.replaceChildren();add(root,'p','Loading enquiries…','empty');
+  $('my-enquiry-prev').disabled=true;$('my-enquiry-next').disabled=true;
+  try{
+    const result=await api('/api/admin/owned-enquiries?'+query);
+    if(request!==myEnquiryRequest||!state.session?.admin||portalView()!=='my-enquiries')return;
+    business.replaceChildren();const all=add(business,'option','All my websites');all.value='';
+    for(const item of result.businesses){const option=add(business,'option',item.name);option.value=item.id;}
+    business.value=selected;root.replaceChildren();
+    $('my-enquiry-page').textContent='Page '+result.page;
+    $('my-enquiry-prev').disabled=result.page<=1;$('my-enquiry-next').disabled=!result.has_more;
+    if(!result.leads.length)add(root,'p','No matching enquiries yet. New connected website submissions will appear here.','empty');
+    for(const lead of result.leads){
+      const card=add(root,'article',null,'item lead-card'),top=add(card,'div',null,'row');
+      add(top,'strong',lead.full_name);add(top,'span',lead.business_name,'tag');
+      add(card,'div',date(lead.created_at)+' · '+(lead.service||'Website enquiry')+' · '+lead.status.replaceAll('-',' '),'meta');
+      if(lead.message)add(card,'p',lead.message);
+      if(lead.source_page)add(card,'div','Page: '+lead.source_page,'meta');
+      const contacts=add(card,'div',null,'contact-actions'),phone=String(lead.phone||'').replace(/[^+\d]/g,''),email=String(lead.email||'');
+      if(/^\+?\d{9,15}$/.test(phone))contactAction(contacts,'Call','tel:'+phone,'call');
+      if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))contactAction(contacts,'Email','mailto:'+encodeURIComponent(email).replace(/%40/g,'@'),'email');
+      const wa=ukWhatsApp(lead.phone);if(wa)contactAction(contacts,'WhatsApp','https://wa.me/'+wa,'whatsapp',true);
+      const actions=add(card,'div',null,'lead-workflow'),label=add(actions,'label','Progress'),select=add(label,'select');
+      for(const status of ['new','contacted','dealt-with']){const o=add(select,'option',status.replaceAll('-',' '));o.value=status;}
+      select.value=lead.status;
+      const customer=add(actions,'button',lead.is_customer?'Remove from customers':'Add to customers','secondary');customer.type='button';
+      const open=add(actions,'button','Open website workspace','secondary');open.type='button';open.addEventListener('click',()=>portalNavigate('enquiries',lead.client_id));
+      const message=add(actions,'span','','meta');
+      async function update(action){
+        select.disabled=true;customer.disabled=true;
+        try{await action();await loadMyEnquiries();}catch(e){message.textContent=e.message;select.value=lead.status;select.disabled=false;customer.disabled=false;}
+      }
+      select.addEventListener('change',()=>void update(()=>jsonPost('/api/leads/'+encodeURIComponent(lead.id)+'/status',{status:select.value},'PATCH')));
+      customer.addEventListener('click',()=>void update(()=>api('/api/leads/'+encodeURIComponent(lead.id)+'/customer',{method:lead.is_customer?'DELETE':'POST'})));
+    }
+  }catch(e){if(request===myEnquiryRequest&&portalView()==='my-enquiries'){root.replaceChildren();add(root,'p',e.message,'error');}}
 }
 function businessShortcut(parent,view,title,sub){
   const button=add(parent,'button',null,'portal-shortcut');
@@ -319,7 +373,7 @@ function renderBusinessHome(){
   businessShortcut(links,'calendar','Calendar','See what is coming up');
   businessShortcut(links,admin?'editorial':'content',admin?'Blog planner':'Request content',admin?'Manage articles and approvals':'Ideas, words and files in one form');
   businessShortcut(links,'submissions','Submissions','Follow the progress of requests');
-  if(admin&&ownEnquiryWorkspace())businessShortcut(links,'enquiries','Website enquiries','View and manage Prunus Media enquiries');
+  if(admin&&ownEnquiryWorkspace())businessShortcut(links,'enquiries','Website enquiries','View and manage this website’s enquiries');
   businessShortcut(links,admin?'settings':'change',admin?'Business settings':'Request a change',admin?'Website and Google connections':'Ask for a website update');
   const next=$('business-next-items');next.replaceChildren();
   const items=(calendarState.posts||[]).filter(x=>x.client_id===state.clientId&&x.status!=='published'&&x.day>=new Date().toISOString().slice(0,10))

@@ -355,3 +355,28 @@ test('native Prunus enquiry saves once, sends to existing Gmail and exposes only
   assert.equal((await h.call('/api/dashboard?client=own',{cookie:admin.cookie})).json.leads.length,2);
   assert.equal((await env.DB.prepare("SELECT COUNT(*) AS total FROM notifications WHERE event='website.enquiry' AND status='failed'").first()).total,1);
 });
+
+test('owner inbox includes both approved businesses and excludes private clients',async()=>{
+  const env=environment(),h=harness(env),admin=await h.login('admin@prunusmedia.com');
+  const add=async(name,slug,domain,email)=>(await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name,slug,domain,owner_email:email}})).json;
+  const pm=await add('Prunus Media','prunus-media','prunusmedia.com','owner@example.com'),uk=await add('UK Trade Websites','uk-trade-websites','www.uktradewebsites.co.uk','owner@example.com'),other=await add('Private client','private-client','client.example.com','private@example.com');
+  for(const [item,name] of [[pm,'Prunus lead'],[uk,'Trades lead'],[other,'Private lead']]){
+    const r=await h.call('/api/ingest/lead',{method:'POST',origin:null,headers:{authorization:'Bearer '+item.ingest_token},data:{external_id:crypto.randomUUID(),name,email:'lead@example.com',source_page:'/contact/'}});
+    assert.equal(r.res.status,201);
+  }
+  const all=await h.call('/api/admin/owned-enquiries',{cookie:admin.cookie});
+  assert.equal(all.res.status,200);assert.deepEqual(all.json.leads.map(l=>l.full_name).sort(),['Prunus lead','Trades lead']);
+  const session=await h.call('/api/session',{cookie:admin.cookie});assert.equal(session.json.clients.filter(c=>c.owned).length,2);
+  const trades=await h.call('/api/dashboard?client='+uk.client_id,{cookie:admin.cookie});assert.equal(trades.json.leads.length,1);assert.equal(trades.json.can_manage_enquiries,true);
+  const privateAdmin=await h.call('/api/dashboard?client='+other.client_id,{cookie:admin.cookie});assert.equal(privateAdmin.json.leads.length,0);
+  assert.equal((await h.call('/api/admin/owned-enquiries?client='+other.client_id,{cookie:admin.cookie})).res.status,404);
+  const person=await h.login('private@example.com');assert.equal((await h.call('/api/admin/owned-enquiries',{cookie:person.cookie})).res.status,403);
+  const privateView=await h.call('/api/dashboard?client='+other.client_id,{cookie:person.cookie});assert.equal(privateView.json.leads.length,1);
+  const privateId=privateView.json.leads[0].id,tradeId=trades.json.leads[0].id;
+  assert.equal((await h.call('/api/leads/'+privateId+'/status',{method:'PATCH',cookie:admin.cookie,data:{status:'contacted'}})).res.status,404);
+  assert.equal((await h.call('/api/leads/'+privateId+'/customer',{method:'POST',cookie:admin.cookie})).res.status,403);
+  assert.equal((await h.call('/api/leads/'+tradeId+'/status',{method:'PATCH',cookie:admin.cookie,data:{status:'contacted'}})).res.status,200);
+  assert.equal((await h.call('/api/leads/'+tradeId+'/customer',{method:'POST',cookie:admin.cookie})).res.status,200);
+  const customers=await h.call('/api/admin/owned-enquiries?filter=customers',{cookie:admin.cookie});assert.deepEqual(customers.json.leads.map(l=>l.full_name),['Trades lead']);
+  const filtered=await h.call('/api/admin/owned-enquiries?client='+pm.client_id,{cookie:admin.cookie});assert.deepEqual(filtered.json.leads.map(l=>l.full_name),['Prunus lead']);
+});
