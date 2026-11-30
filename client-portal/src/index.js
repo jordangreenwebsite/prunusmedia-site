@@ -187,8 +187,8 @@ async function getDashboard(env, user, url) {
   // Agency admin reporting does not need individual customer contact information.
   // Clients still receive full authorised lead details and contact actions.
   const canManageEnquiries = !user.admin || isOwnedDomain(client.domain);
-  const leads = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,l.message,l.source_page,l.status,l.created_at,CASE WHEN lc.id IS NULL THEN 0 ELSE 1 END AS is_customer FROM leads l LEFT JOIN lead_customers lc ON lc.lead_id=l.id AND lc.client_id=l.client_id WHERE l.client_id=? AND l.triage='active' ORDER BY l.created_at DESC LIMIT 100').bind(clientId).all()).results;
-  const customers = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,lc.created_at AS customer_since FROM lead_customers lc JOIN leads l ON l.id=lc.lead_id AND l.client_id=lc.client_id WHERE lc.client_id=? AND l.triage='active' ORDER BY lc.created_at DESC LIMIT 200').bind(clientId).all()).results;
+  const leads = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,l.message,l.source_page,l.status,l.created_at,CASE WHEN lc.id IS NULL THEN 0 ELSE 1 END AS is_customer FROM leads l LEFT JOIN lead_customers lc ON lc.lead_id=l.id AND lc.client_id=l.client_id WHERE l.client_id=? AND l.triage=\'active\' ORDER BY l.created_at DESC LIMIT 100').bind(clientId).all()).results;
+  const customers = !canManageEnquiries ? [] : (await env.DB.prepare('SELECT l.id,l.full_name,l.email,l.phone,l.postcode,l.service,lc.created_at AS customer_since FROM lead_customers lc JOIN leads l ON l.id=lc.lead_id AND l.client_id=lc.client_id WHERE lc.client_id=? AND l.triage=\'active\' ORDER BY lc.created_at DESC LIMIT 200').bind(clientId).all()).results;
   const requests = (await env.DB.prepare('SELECT id,type,title,page_url,body,status,staff_note,file_name,file_size,created_at,updated_at FROM work_requests WHERE client_id=? ORDER BY created_at DESC LIMIT 100').bind(clientId).all()).results;
   const attachments = (await env.DB.prepare('SELECT id,request_id,file_name,file_type,file_size FROM request_attachments WHERE client_id=? ORDER BY created_at DESC LIMIT 400').bind(clientId).all()).results;
   for(const item of requests)item.attachments=attachments.filter(f=>f.request_id===item.id);
@@ -372,7 +372,7 @@ async function updateLeadStatus(request, env, user, leadId) {
   catch { return error('Invalid update.'); }
   const status = clean(data.status, 30);
   if (!['new', 'contacted', 'dealt-with'].includes(status)) return error('Invalid lead status.');
-  const lead = await env.DB.prepare('SELECT id, client_id FROM leads WHERE id=? AND triage='active'').bind(leadId).first();
+  const lead = await env.DB.prepare('SELECT id, client_id FROM leads WHERE id=? AND triage=\'active\'').bind(leadId).first();
   // Return the same result for missing and unauthorised leads to avoid revealing another tenant's IDs.
   if (!lead || !(await access(env, user, lead.client_id))) return error('Not found.', 404);
   if(user.admin && !isOwnedDomain((await env.DB.prepare('SELECT domain FROM clients WHERE id=?').bind(lead.client_id).first())?.domain))return error('Not found.',404);
@@ -384,7 +384,7 @@ async function updateLeadStatus(request, env, user, leadId) {
 
 async function convertLeadToCustomer(env,user,leadId,method){
   // Admin sees aggregate stats only; personal lead management belongs to an invited business member.
-  const lead=await env.DB.prepare('SELECT id,client_id FROM leads WHERE id=? AND triage='active'').bind(leadId).first();
+  const lead=await env.DB.prepare('SELECT id,client_id FROM leads WHERE id=? AND triage=\'active\'').bind(leadId).first();
   if(!lead||!(await access(env,user,lead.client_id)))return error('Not found.',404);
   if(user.admin && !isOwnedDomain((await env.DB.prepare('SELECT domain FROM clients WHERE id=?').bind(lead.client_id).first())?.domain))return error('Forbidden.',403);
   if(method==='POST'){
