@@ -41,6 +41,9 @@ jobs:
         run: node scripts/check-seo-output.mjs
       - name: Install Chromium for browser checks
         run: npx playwright install chromium --with-deps
+      - name: Verify Enigma concept mobile and interaction flows
+        if: ${{ hashFiles('public/concept-websites/enigma-electrical/index.html') != '' }}
+        run: node scripts/check-enigma-concept.mjs
       - name: Capture visual baselines and check browser interactions
         run: timeout 240s node scripts/visual-smoke.mjs
         env:
