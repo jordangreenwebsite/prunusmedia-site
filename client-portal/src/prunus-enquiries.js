@@ -36,7 +36,7 @@ export async function prunusEnquiry(request,env) {
   const ok=()=>result(request,origin,200);
   if(!origins.has(origin))return fail(403,'Origin not permitted.');
   if(request.method!=='POST')return fail(405,'Method not permitted.');
-  if(!env.DB||!env.AUTH_PEPPER)return fail(503,'Enquiries are temporarily unavailable. Please email us.');
+  if(!env.DB||!env.AUTH_PEPPER||!env.PRUNUS_TURNSTILE_SECRET)return fail(503,'Enquiries are temporarily unavailable. Please email us.');
   if(!(request.headers.get('content-type')||'').startsWith('application/x-www-form-urlencoded'))return fail(415,'Invalid form.');
   let data;
   try{data=new URLSearchParams(await boundedBody(request));}catch{return fail(400,'Invalid or oversized form.');}
@@ -58,6 +58,17 @@ export async function prunusEnquiry(request,env) {
   await env.DB.prepare('INSERT INTO otp_ip_limits (ip_hash,window_start,requests) VALUES (?,?,1) ON CONFLICT(ip_hash,window_start) DO UPDATE SET requests=requests+1').bind(key,window).run();
   const rate=await env.DB.prepare('SELECT requests FROM otp_ip_limits WHERE ip_hash=? AND window_start=?').bind(key,window).first();
   if(rate.requests>8)return fail(429,'Too many enquiries. Please try again later or email us.');
+  const challenge=clean(data.get('cf-turnstile-response'),2048);
+  if(!challenge)return fail(400,'Please complete the security check.');
+  try{
+    const verifyBody=new URLSearchParams({secret:env.PRUNUS_TURNSTILE_SECRET,response:challenge});
+    if(ip!=='unknown')verifyBody.set('remoteip',ip);
+    const response=await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify',{method:'POST',body:verifyBody,signal:AbortSignal.timeout(8000)});
+    if(!response.ok)return fail(503,'Security verification is temporarily unavailable.');
+    const verification=await response.json();
+    if(verification.success!==true||verification.hostname!==new URL(origin).hostname||verification.action!=='prunus-contact')
+      return fail(400,'Security check failed. Please try again.');
+  }catch{return fail(503,'Security verification is temporarily unavailable.');}
   const details=[business&&'Business: '+business,website&&'Website: '+website,stage&&'Project stage: '+stage,message].filter(Boolean).join('\n\n');
   const reason=await spamReason(env,site.client_id,email,message);
   const lead=await env.DB.prepare('INSERT INTO leads (id,client_id,site_id,external_id,full_name,email,phone,postcode,service,message,source_page,triage,spam_reason) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(site_id,external_id) DO NOTHING RETURNING id')

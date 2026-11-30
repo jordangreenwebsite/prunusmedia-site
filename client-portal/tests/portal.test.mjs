@@ -41,11 +41,12 @@ function environment() {
   return { DB:db,UPLOADS:uploads,__files:files,ASSETS:{fetch:async()=>new Response('portal')},
     ADMIN_EMAILS:'admin@prunusmedia.com',ADMIN_NOTIFY_EMAIL:'admin@prunusmedia.com',
     AUTH_PEPPER:'test pepper must be securely generated in production',
-    RESEND_API_KEY:'fake',OTP_FROM_EMAIL:'portal@contact.prunusmedia.com' };
+    PRUNUS_TURNSTILE_SECRET:'test-only-secret',RESEND_API_KEY:'fake',OTP_FROM_EMAIL:'portal@contact.prunusmedia.com' };
 }
 function harness(env) {
   const outbound = [],pending = [];
   globalThis.fetch = async (url, options) => {
+    if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify')return new Response(JSON.stringify({success:options.body.get('response')==='valid-test-token',hostname:'prunusmedia.com',action:'prunus-contact'}),{status:200});
     assert.equal(url,'https://api.resend.com/emails');
     outbound.push(JSON.parse(options.body));
     return new Response(JSON.stringify({id:'message-id'}),{status:200});
@@ -324,10 +325,15 @@ test('native Prunus enquiry saves once, sends to existing Gmail and exposes only
   await env.DB.prepare('INSERT INTO sites(id,client_id,domain) VALUES (?,?,?)').bind('own-site','own','prunusmedia.com').run();
   const admin=await h.login('admin@prunusmedia.com');
   const other=await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name:'Other',slug:'other',domain:'other.example.com',owner_email:'other@example.com'}});
-  const data=new URLSearchParams({external_id:'550e8400-e29b-41d4-a716-446655440000',name:'Test Person',email:'person@example.com',service:'SEO',message:'Please help',business:'Test business',website:'https://example.com',stage:'Not getting found',client_id:other.json.client_id});
+  const data=new URLSearchParams({external_id:'550e8400-e29b-41d4-a716-446655440000','cf-turnstile-response':'valid-test-token',name:'Test Person',email:'person@example.com',service:'SEO',message:'Please help',business:'Test business',website:'https://example.com',stage:'Not getting found',client_id:other.json.client_id});
   const send=(origin,body=data)=>h.call('/api/public/prunus-enquiry',{method:'POST',origin,body,headers:{'accept':'application/json','cf-connecting-ip':'192.0.2.1'}});
   assert.equal((await send('https://evil.example.com')).res.status,403);
   const before=h.outbound.length;
+  const missing=new URLSearchParams(data);missing.delete('cf-turnstile-response');
+  assert.equal((await send('https://prunusmedia.com',missing)).res.status,400);
+  const invalid=new URLSearchParams(data);invalid.set('cf-turnstile-response','bad-token');
+  assert.equal((await send('https://prunusmedia.com',invalid)).res.status,400);
+  assert.equal(h.outbound.length,before);
   const result=await send('https://prunusmedia.com');
   assert.equal(result.res.status,200);
   assert.equal(result.res.headers.get('access-control-allow-origin'),'https://prunusmedia.com');
@@ -349,7 +355,8 @@ test('native Prunus enquiry saves once, sends to existing Gmail and exposes only
   const spam=new URLSearchParams(data);spam.set('company_fax','bot');spam.set('external_id',crypto.randomUUID());
   assert.equal((await send('https://prunusmedia.com',spam)).res.status,200);
   assert.equal((await h.call('/api/dashboard?client=own',{cookie:admin.cookie})).json.leads.length,1);
-  globalThis.fetch=async()=>new Response('',{status:503});
+  const previousFetch=globalThis.fetch;
+  globalThis.fetch=async(url,options)=>url==='https://challenges.cloudflare.com/turnstile/v0/siteverify'?previousFetch(url,options):new Response('',{status:503});
   const failed=new URLSearchParams(data);failed.set('external_id',crypto.randomUUID());
   assert.equal((await send('https://prunusmedia.com',failed)).res.status,200);
   assert.equal((await h.call('/api/dashboard?client=own',{cookie:admin.cookie})).json.leads.length,2);
