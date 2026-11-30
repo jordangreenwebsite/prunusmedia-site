@@ -19,3 +19,7 @@ Use four desktop screenshot-derived original warehouse images supplied 30 Novemb
 
 ## Owner-approved SEO-led visual refinement, 30 November 2026
 All 15 pages use descriptive primary headings and distinct titles/descriptions. Main H1: Electrical and Lighting Suppliers in Swindon. Replace generic H2 slogans with service, product, company and purchasing topics. Consistent heading font and colour; no split words or repeating eyebrow labels. Retain necessary fictional/demo disclosures, original warehouse gallery, existing motion and interactive features. Proposed isolated root URL https://enigma-demo.prunusmedia.com/; preserve noindex and existing preview. No metered browser QA until billing guard confirmed.
+
+
+## Personalised sales checkout
+30 November 2026: all Buy this website now links use the registered Enigma Electrical Prunus Media prospect ref on the central buy-now page. Branded standalone domain active. Standard packages are starting points, not an agreed quote for the full demo; live product catalogue, trade platform and barcode integration are separately scoped. Preserve discussion links, no payment or Stripe setting changes.
