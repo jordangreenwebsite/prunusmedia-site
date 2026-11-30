@@ -100,6 +100,7 @@ function mountPortal(){
   $('calendar-new-cancel').addEventListener('click',()=>{$('calendar-new-post').hidden=true;});
   $('portal-ai-form').addEventListener('submit',saveAiSettings);
   $('publishing-settings-form').addEventListener('submit',savePublishingSettings);
+  $('owned-recipient-form').addEventListener('submit',saveOwnedRecipient);
   $('gbp-connect').addEventListener('click',()=>{
     if(!state.session?.admin||!state.clientId)return;
     location.assign('/api/admin/gbp/connect?client='+encodeURIComponent(state.clientId));
@@ -237,6 +238,8 @@ function portalRender(){
   if(admin&&view==='ai'&&!portalAiLoaded)loadAiSettings();
   if(admin&&view==='settings'&&portalPublishingClient!==state.clientId)loadPublishingSettings();
   if(admin&&view==='settings'&&portalSigninClient!==state.clientId)loadClientSigninMembers();
+  $('owned-recipient-panel').hidden=!(admin&&ownEnquiryWorkspace());
+  if(admin&&view==='settings'&&ownEnquiryWorkspace()&&recipientClient!==state.clientId)void loadOwnedRecipient();
   if(admin&&view==='team')renderTeamOptions();
   if(view==='calendar'&&admin){
     fillCalendarBusinessOptions();
@@ -475,6 +478,27 @@ async function saveAiSettings(event){
     showMessage('ai-settings-message',r.message);
   }catch(err){showMessage('ai-settings-message',err.message,true);}
   finally{button.disabled=false;}
+}
+let recipientClient='';
+async function loadOwnedRecipient(){
+  const id=state.clientId,form=$('owned-recipient-form'),button=form.querySelector('button');
+  recipientClient=id;button.disabled=true;form.elements.email.value='';showMessage('owned-recipient-message','Loading…');
+  try{
+    const result=await api('/api/admin/owned-enquiry-recipient/'+encodeURIComponent(id));
+    if(state.clientId!==id||recipientClient!==id)return;
+    form.elements.email.value=result.email;button.disabled=false;showMessage('owned-recipient-message','');
+  }catch(e){if(state.clientId===id){recipientClient='';showMessage('owned-recipient-message',e.message,true);}}
+}
+async function saveOwnedRecipient(event){
+  event.preventDefault();
+  const id=state.clientId,form=event.currentTarget,button=form.querySelector('button');
+  if(!state.session?.admin||!ownEnquiryWorkspace()||recipientClient!==id)return;
+  button.disabled=true;
+  try{
+    const r=await jsonPost('/api/admin/owned-enquiry-recipient/'+encodeURIComponent(id),{email:form.elements.email.value},'PATCH');
+    if(state.clientId===id){form.elements.email.value=r.email;showMessage('owned-recipient-message',r.message);}
+  }catch(e){if(state.clientId===id)showMessage('owned-recipient-message',e.message,true);}
+  finally{if(state.clientId===id)button.disabled=false;}
 }
 async function loadClientSigninMembers(){
   if(!state.session?.admin||!state.clientId)return;

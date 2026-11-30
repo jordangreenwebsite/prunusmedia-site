@@ -275,6 +275,12 @@
         <p class="eyebrow">AGENCY / BUSINESS</p><h1>Business settings</h1>
         <p class="subtle">Only the agency can manage publishing destinations and external connections. A saved repository is not automatically authorised for uploads.</p>
         <div id="business-settings-slot"></div>
+        <section class="panel" id="owned-recipient-panel" hidden>
+          <h2>Website enquiry email</h2>
+          <p class="subtle">Change where new website enquiries are emailed. This does not change your sign-in email. Applies to forms connected to the central notification service.</p>
+          <form id="owned-recipient-form" class="form-stack"><label>Notification email<input type="email" name="email" required maxlength="254" autocomplete="off"></label><button type="submit" disabled>Save notification email</button></form>
+          <p id="owned-recipient-message" class="message" role="status" aria-live="polite"></p>
+        </section>
         <section class="panel" aria-labelledby="client-signin-heading">
           <h2 id="client-signin-heading">Client sign-in emails</h2>
           <p class="subtle">Edit the address a client uses to receive their secure sign-in code. Their website, requests and account permissions stay in place. This does not change the business contact address or website enquiry emails.</p>

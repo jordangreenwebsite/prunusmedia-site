@@ -1,7 +1,7 @@
 // Public intake is limited to the agency's own website; other sites retain their
 // authenticated server-to-server token integration. No browser receives a secret.
 const origins = new Set(['https://prunusmedia.com','https://www.prunusmedia.com']);
-const recipient = 'contactprunusmedia@gmail.com'; // existing public contact address
+import { notifyOwnedEnquiry } from './owned-enquiry-mail.js';
 const encoder = new TextEncoder();
 export const isPrunusDomain = domain => String(domain||'').toLowerCase().replace(/^www\./,'') === 'prunusmedia.com';
 const clean = (v,n) => String(v??'').trim().slice(0,n);
@@ -47,7 +47,7 @@ export async function prunusEnquiry(request,env) {
   if(website){try{const u=new URL(website);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)throw Error('url');}catch{return fail(400,'Please enter a valid website URL.');}}
   const id=clean(data.get('external_id'),100)||crypto.randomUUID();
   if(!/^[a-f0-9-]{36}$/i.test(id))return fail(400,'Invalid submission reference.');
-  const rows=(await env.DB.prepare("SELECT s.id,s.client_id FROM sites s JOIN clients c ON c.id=s.client_id WHERE s.active=1 AND c.active=1 AND s.domain IN ('prunusmedia.com','www.prunusmedia.com') AND c.domain IN ('prunusmedia.com','www.prunusmedia.com')").all()).results;
+  const rows=(await env.DB.prepare("SELECT s.id,s.client_id,c.domain,c.name FROM sites s JOIN clients c ON c.id=s.client_id WHERE s.active=1 AND c.active=1 AND s.domain IN ('prunusmedia.com','www.prunusmedia.com') AND c.domain IN ('prunusmedia.com','www.prunusmedia.com')").all()).results;
   if(rows.length!==1)return fail(503,'Enquiries are temporarily unavailable. Please email us.');
   const site=rows[0];
   const previous=await env.DB.prepare('SELECT id FROM leads WHERE site_id=? AND external_id=?').bind(site.id,id).first();
@@ -61,17 +61,6 @@ export async function prunusEnquiry(request,env) {
   const lead=await env.DB.prepare('INSERT INTO leads (id,client_id,site_id,external_id,full_name,email,phone,postcode,service,message,source_page) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(site_id,external_id) DO NOTHING RETURNING id')
     .bind(crypto.randomUUID(),site.client_id,site.id,id,name,email,'','',service,details,'/contact/').first();
   if(!lead)return ok();
-  let status='sent',failure=null;
-  try{
-    const sender=clean(env.OTP_FROM_EMAIL,200);
-    if(!env.RESEND_API_KEY||!/^[^@<>\s]+@([a-z0-9-]+\.)*prunusmedia\.com$/i.test(sender))throw Error('Email delivery not configured');
-    const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+env.RESEND_API_KEY,'Idempotency-Key':'prunus-enquiry/'+id},
-      body:JSON.stringify({from:'Prunus Media <'+sender+'>',to:[recipient],reply_to:email,subject:'New Prunus Media website enquiry',text:'Name: '+name+'\nEmail: '+email+'\nService: '+service+'\n\n'+details+'\n\nView your saved enquiries at https://portal.prunusmedia.com/'})});
-    if(!response.ok)throw Error('Resend rejected request: '+response.status);
-  }catch(e){status='failed';failure=clean(e.message,180);console.error('Prunus enquiry email failed');}
-  // The enquiry is already safely stored. A mail failure must not lose it or
-  // cause visitors to resend; the existing agency alerts screen flags failures.
-  try{await env.DB.prepare('INSERT INTO notifications (id,client_id,event,status,error_message) VALUES (?,?,?,?,?)')
-    .bind(crypto.randomUUID(),site.client_id,'website.enquiry',status,failure).run();}catch{console.error('Prunus enquiry notification log unavailable');}
+  await notifyOwnedEnquiry(env,site,{id:lead.id,name,email,service,message:details,source:'/contact/'});
   return ok();
 }

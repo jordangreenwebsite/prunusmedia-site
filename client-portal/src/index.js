@@ -1,3 +1,4 @@
+import { recipientFor, canonicalDomain, validNotificationEmail, notifyOwnedEnquiry } from './owned-enquiry-mail.js';
 import { prunusEnquiry } from './prunus-enquiries.js';
 import { marketingSchedule } from './marketing-schedule.js';
 import { marketingCalendar } from './marketing-calendar.js';
@@ -198,6 +199,20 @@ async function getDashboard(env, user, url) {
   }
   return response({ ok: true, client, leads, customers, requests, sites, calculator_activity, can_manage_enquiries:canManageEnquiries });
 }
+async function ownedRecipient(request,env,user,id){
+  if(!user.admin)return error('Forbidden.',403);
+  const client=await env.DB.prepare('SELECT id,domain FROM clients WHERE id=? AND active=1').bind(id).first();
+  if(!client||!isOwnedDomain(client.domain))return error('Not found.',404);
+  if(request.method==='GET')return response({ok:true,email:await recipientFor(env,client.domain)});
+  let data;try{data=await parseJson(request,1024);}catch{return error('Enter a valid notification email.');}
+  const email=typeof data.email==='string'?data.email.trim():'';
+  if(!validNotificationEmail(email))return error('Enter a valid notification email.');
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO owned_enquiry_recipients(domain,email) VALUES (?,?) ON CONFLICT(domain) DO UPDATE SET email=excluded.email,updated_at=datetime('now')").bind(canonicalDomain(client.domain),email),
+    env.DB.prepare('INSERT INTO audit_log(id,actor_email,event,client_id,resource_id) VALUES (?,?,?,?,?)').bind(crypto.randomUUID(),user.email,'website.enquiry_recipient_changed',id,id)
+  ]);
+  return response({ok:true,email,message:'Notification email saved. Your sign-in email is unchanged.'});
+}
 async function ownedEnquiries(env,user,url){
   if(!user.admin)return error('Forbidden.',403);
   const business=clean(url.searchParams.get('client'),100),filter=clean(url.searchParams.get('filter'),30)||'all',page=Number(url.searchParams.get('page')||'1');
@@ -377,18 +392,23 @@ async function ingestCalculatorActivity(request,env){
   await env.DB.prepare('INSERT INTO calculator_activity(site_id,client_id,external_id,event_type) VALUES(?,?,?,?) ON CONFLICT(site_id,external_id,event_type) DO NOTHING').bind(site.id,site.client_id,id,kind).run();
   return response({ok:true},201);
 }
-async function ingest(request, env) {
+async function ingest(request, env, sendNotification=false) {
   const bearer = request.headers.get('authorization') || '';
   if (!/^Bearer [a-f0-9]{64}$/.test(bearer)) return error('Unauthorized.',401);
   const hashed = await sha(bearer.slice(7));
-  const site = await env.DB.prepare('SELECT s.id,s.client_id FROM site_tokens t JOIN sites s ON s.id=t.site_id JOIN clients c ON c.id=s.client_id WHERE t.token_hash=? AND s.active=1 AND c.active=1').bind(hashed).first();
-  if (!site) return error('Unauthorized.',401);
+  const site = await env.DB.prepare('SELECT s.id,s.client_id,c.domain,c.name FROM site_tokens t JOIN sites s ON s.id=t.site_id JOIN clients c ON c.id=s.client_id WHERE t.token_hash=? AND s.active=1 AND c.active=1').bind(hashed).first();
+  if (!site || (sendNotification&&!isOwnedDomain(site.domain))) return error('Unauthorized.',401);
   let d; try { d=await parseJson(request, 12000); } catch { return error('Invalid lead.'); }
   const externalId = clean(d.external_id,100), name=clean(d.name,120), email=normEmail(d.email),
     phone=clean(d.phone,50),postcode=clean(d.postcode,20),service=clean(d.service,160),
     message=clean(d.message,5000),source=clean(d.source_page,300);
   if (!/^[a-zA-Z0-9._:-]{8,100}$/.test(externalId) || name.length<2 || (!phone&&!email) || !source.startsWith('/')) return error('Invalid lead data.');
   const id = crypto.randomUUID();
+  if(sendNotification){
+    const inserted=await env.DB.prepare('INSERT INTO leads (id,client_id,site_id,external_id,full_name,email,phone,postcode,service,message,source_page) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(site_id,external_id) DO NOTHING RETURNING id').bind(id,site.client_id,site.id,externalId,name,email||null,phone,postcode,service,message,source).first();
+    if(inserted)await notifyOwnedEnquiry(env,site,{id,name,email,phone,postcode,service,message,source});
+    return response({ok:true},201);
+  }
   await env.DB.prepare('INSERT INTO leads (id,client_id,site_id,external_id,full_name,email,phone,postcode,service,message,source_page) VALUES (?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(site_id,external_id) DO NOTHING')
     .bind(id,site.client_id,site.id,externalId,name,email||null,phone,postcode,service,message,source).run();
   return response({ok:true},201);
@@ -443,6 +463,7 @@ export default {
       const websiteSales=await websiteSalesPublic(request,env,url);
       if(websiteSales)return websiteSales;
       if (path==='/api/ingest/lead' && method==='POST') return await ingest(request,env);
+      if (path==='/api/ingest/owned-lead' && method==='POST') return await ingest(request,env,true);
       if (path==='/api/ingest/calculator-activity' && method==='POST') return await ingestCalculatorActivity(request,env);
       if (method!=='GET' && !safeOrigin(request)) return error('Origin not permitted.',403);
       if (path==='/api/auth/request-code' && method==='POST') return await requestCode(request,env);
@@ -458,6 +479,8 @@ export default {
       if (path==='/api/session' && method==='GET') return response({ok:true,email:user.email,admin:user.admin,clients:await listClients(env,user)});
       if (path==='/api/dashboard' && method==='GET') return await getDashboard(env,user,url);
       if(path==='/api/admin/owned-enquiries'&&method==='GET')return await ownedEnquiries(env,user,url);
+      const recipientRoute=path.match(/^\/api\/admin\/owned-enquiry-recipient\/([a-zA-Z0-9_-]{1,100})$/);
+      if(recipientRoute&&['GET','PATCH'].includes(method))return await ownedRecipient(request,env,user,recipientRoute[1]);
       const leadStatus=path.match(/^\/api\/leads\/([a-f0-9-]{36})\/status$/);
       if (leadStatus && method==='PATCH') return await updateLeadStatus(request,env,user,leadStatus[1]);
        const customerLead=path.match(/^\/api\/leads\/([a-f0-9-]{36})\/customer$/);

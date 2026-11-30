@@ -8,7 +8,7 @@ import { normalizeWebsiteDomain } from '../src/website-domain.js';
 const base = 'https://portal.prunusmedia.com';
 function environment() {
   const sqlite = new DatabaseSync(':memory:');
-  for(const file of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql'])
+  for(const file of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0017_owned_enquiry_recipients.sql'])
     sqlite.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
   const db = {
     prepare(sql) {
@@ -401,4 +401,31 @@ test('owned workspace migrations preserve existing records and are idempotent',(
   assert.equal(sqlite.prepare("SELECT client_id FROM sites WHERE id='existing-site'").get().client_id,'existing-art');
   for(const site of sqlite.prepare("SELECT id FROM sites WHERE id!='existing-site'").all())assert.match(site.id,/^[a-f0-9-]{36}$/);
   sqlite.close();
+});
+
+test('owned notification settings and explicit email intake preserve client privacy and existing storage-only route',async()=>{
+  const env=environment(),h=harness(env),admin=await h.login('admin@prunusmedia.com');
+  const add=async(name,slug,domain,email)=>(await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name,slug,domain,owner_email:email}})).json;
+  const uk=await add('UK Trade Websites','uk-trade-websites','www.uktradewebsites.co.uk','owner@example.com');
+  const art=await add('Art','art','michalrebekahart.com','owner@example.com');
+  const other=await add('Private','private','private.example.com','private@example.com');
+  const route=id=>'/api/admin/owned-enquiry-recipient/'+id;
+  assert.equal((await h.call(route(uk.client_id),{cookie:admin.cookie})).json.email,'uktradewebsites@gmail.com');
+  assert.equal((await h.call(route(art.client_id),{cookie:admin.cookie})).json.email,'michalrebekahart@hotmail.com');
+  assert.equal((await h.call(route(other.client_id),{cookie:admin.cookie})).res.status,404);
+  const privateUser=await h.login('private@example.com');
+  assert.equal((await h.call(route(uk.client_id),{cookie:privateUser.cookie})).res.status,403);
+  assert.equal((await h.call(route(uk.client_id),{method:'PATCH',cookie:admin.cookie,data:{email:'bad'}})).res.status,400);
+  assert.equal((await h.call(route(uk.client_id),{method:'PATCH',cookie:admin.cookie,data:{email:'new@example.com'}})).res.status,200);
+  const payload={external_id:crypto.randomUUID(),name:'Test lead',email:'reply@example.com',source_page:'/contact/',message:'test',recipient:'evil@example.com'};
+  const send=(item,path,data=payload)=>h.call(path,{method:'POST',origin:null,headers:{authorization:'Bearer '+item.ingest_token},data});
+  const before=h.outbound.length;
+  assert.equal((await send(uk,'/api/ingest/owned-lead')).res.status,201);
+  assert.equal(h.outbound.length,before+1);assert.equal(h.outbound.at(-1).to[0],'new@example.com');assert.equal(h.outbound.at(-1).reply_to,'reply@example.com');
+  assert.equal((await send(uk,'/api/ingest/owned-lead')).res.status,201);assert.equal(h.outbound.length,before+1);
+  assert.equal((await send(other,'/api/ingest/owned-lead')).res.status,401);
+  assert.equal((await send(art,'/api/ingest/lead')).res.status,201);assert.equal(h.outbound.length,before+1);
+  assert.equal((await send(art,'/api/ingest/owned-lead',{...payload,external_id:crypto.randomUUID()})).res.status,201);
+  assert.equal(h.outbound.at(-1).to[0],'michalrebekahart@hotmail.com');
+  assert.equal((await h.call('/api/dashboard?client='+uk.client_id,{cookie:admin.cookie})).json.client.contact_email,'owner@example.com');
 });
