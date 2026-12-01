@@ -778,3 +778,52 @@ test('DataForSEO parser distinguishes independent SERP ranks, competitor data an
   assert.equal(result.referringDomains,20);
   assert.equal(result.backlinks,145);
 });
+
+
+test('DataForSEO free locations lookup returns verified towns and no billable tasks',async()=>{
+  const h=harness(),original=globalThis.fetch;
+  h.env.DATAFORSEO_API_LOGIN='test-login';
+  h.env.DATAFORSEO_API_PASSWORD='test-secret';
+  let calls=0;
+  globalThis.fetch=async(url,options)=>{
+    calls++;
+    assert.equal(String(url),'https://api.dataforseo.com/v3/serp/google/locations/GB');
+    assert.equal(options.method,'GET');
+    return new Response(JSON.stringify({status_code:20000,tasks:[{
+      status_code:20000,cost:0,result:[
+        {location_code:1012345,location_name:'Swindon,England,United Kingdom',country_iso_code:'GB'},
+        {location_code:1012346,location_name:'Cirencester,England,United Kingdom',country_iso_code:'GB'},
+        {location_code:2840,location_name:'Swindon,Massachusetts,United States',country_iso_code:'US'}
+      ]
+    }]}),{status:200});
+  };
+  try{
+    const r=await h.call('/api/seo/external/locations?client='+A+'&market=uk&q=Swindon');
+    assert.equal(r.res.status,200,JSON.stringify(r.json));
+    assert.deepEqual(r.json.locations,[{code:1012345,name:'Swindon,England,United Kingdom'}]);
+    assert.equal(r.json.free,true);
+    assert.equal(calls,1);
+    assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM seo_provider_calls').get().n,0,
+      'Free locations should not consume budget or create a billable ledger entry');
+  }finally{globalThis.fetch=original;}
+});
+
+test('Paid DataForSEO request keeps its budget reservation on uncertain external failure',async()=>{
+  const h=harness(),original=globalThis.fetch;
+  h.env.DATAFORSEO_API_LOGIN='test-login';
+  h.env.DATAFORSEO_API_PASSWORD='test-secret';
+  await h.call('/api/seo/external/budget?client='+A,{method:'POST',data:{capCents:150}});
+  globalThis.fetch=async()=>{throw new Error('Simulated remote timeout');};
+  try{
+    const r=await h.call('/api/seo/external/run?client='+A,{method:'POST',data:{
+      kind:'overview',keyword:'roofing company',requestId:'20000000-0000-4000-8000-000000000001',
+      explicitApproval:true
+    }});
+    assert.equal(r.res.status,502,JSON.stringify(r.json));
+    const status=await h.call('/api/seo/external?client='+A);
+    assert.equal(status.json.budget.reservedCents,100,
+      'Unknown charges retain conservative reservation until reconciliation');
+    assert.equal(status.json.budget.spentCents,0);
+    assert.equal(h.sqlite.prepare('SELECT state FROM seo_provider_calls').get().state,'uncertain');
+  }finally{globalThis.fetch=original;}
+});
