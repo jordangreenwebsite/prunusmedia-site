@@ -59,6 +59,7 @@ jobs:
           node --check src/website-domain.js
           node --check src/editorial.js
           node --check src/gsc.js
+          node --check src/seo-keywords.js
           node --check src/ga4.js
           node --check src/research.js
           node --check src/mcp.js
@@ -70,6 +71,7 @@ jobs:
           node --check public/editorial-ui.js
           node --check public/workspace-ui.js
           node --check public/integrations-ui.js
+          node --check public/seo-keywords-ui.js
           node --check public/portal-pages.js
           node --check scripts/prepare-deploy.mjs
 
