@@ -235,7 +235,8 @@ async function doPaid(env,client,kind,payload){
   if(reservation.error)return json({error:reservation.error},409);
   try{
     const {task:apiTask,cost}=await providerApi(env,task.path,task.task);
-    const actual=Math.max(0,Math.ceil(cost*100));
+    // Preserve fractional cents. SERP API calls can cost less than one cent.
+    const actual=Math.max(0,Math.round(cost*100000)/1000);
     const report=parseDataForSeo(kind,apiTask,client,task.lookup);
     await reconcile(env,reservation,actual,'succeeded');
     const observedAt=new Date().toISOString(),reportId=crypto.randomUUID();
