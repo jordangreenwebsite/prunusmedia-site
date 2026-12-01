@@ -362,6 +362,17 @@
         <div id="seo-measurements" class="seo-measurements" hidden>
           <p id="seo-period" class="meta"></p>
           <div id="seo-metrics" class="seo-metric-grid"></div>
+          <p id="seo-source-note" class="subtle seo-source-note"></p>
+          <p id="seo-partial-warning" class="subtle seo-source-note" hidden></p>
+          <section class="seo-subsection" aria-labelledby="seo-opportunities-title">
+            <h3 id="seo-opportunities-title">Queries worth reviewing</h3>
+            <p class="subtle">Searches with at least 10 impressions and average positions 5–20. These are candidates for research, not promises of a ranking improvement.</p>
+            <div id="seo-opportunities" class="seo-opportunities-list" aria-live="polite"></div>
+          </section>
+          <section class="seo-subsection" aria-labelledby="seo-trend-title">
+            <h3 id="seo-trend-title">Google Search clicks by day</h3>
+            <div id="seo-trend" class="seo-visual-chart" role="img" aria-label="No Search Console trend available yet"></div>
+          </section>
           <h3>Top search queries</h3>
           <div class="seo-table-wrap">
             <table class="seo-query-table">
@@ -369,8 +380,18 @@
               <tbody id="seo-query-rows"></tbody>
             </table>
           </div>
+          <section class="seo-subsection" aria-labelledby="seo-pages-title">
+            <h3 id="seo-pages-title">Pages appearing in Google Search</h3>
+            <p class="subtle">Measured clicks and impressions for individual pages, not general website visits.</p>
+            <div class="seo-table-wrap">
+              <table class="seo-query-table">
+                <thead><tr><th>Page</th><th>Clicks</th><th>Impressions</th><th>Avg. position</th></tr></thead>
+                <tbody id="seo-page-rows"></tbody>
+              </table>
+            </div>
+          </section>
         </div>
-        <div class="seo-analytics" style="border-top:1px solid #d9d9d2;margin-top:30px;padding-top:24px;" aria-labelledby="ga4-heading">
+        <div class="seo-analytics" aria-labelledby="ga4-heading">
           <div class="panel-heading">
             <div><p class="eyebrow">MEASURED WEBSITE ENGAGEMENT</p><h2 id="ga4-heading">Google Analytics 4</h2></div>
             <button id="ga4-refresh" class="secondary" type="button">Refresh analytics</button>
@@ -380,13 +401,29 @@
           <div id="ga4-measurements" class="seo-measurements" hidden>
             <p id="ga4-period" class="meta"></p>
             <div id="ga4-metrics" class="seo-metric-grid"></div>
+            <p id="ga4-action-note" class="seo-action-note" aria-live="polite"></p>
+            <p id="ga4-partial-warning" class="subtle seo-source-note" hidden></p>
+            <section class="seo-subsection" aria-labelledby="ga4-trend-title">
+              <h3 id="ga4-trend-title">Sessions over time</h3>
+              <div id="ga4-trend" class="seo-visual-chart" role="img" aria-label="No traffic trend available yet"></div>
+            </section>
             <h3>Where visits came from</h3>
             <div class="seo-table-wrap">
               <table class="seo-query-table">
-                <thead><tr><th>Channel</th><th>Sessions</th></tr></thead>
+                <thead><tr><th>Channel</th><th>Sessions</th><th>Key events</th></tr></thead>
                 <tbody id="ga4-channel-rows"></tbody>
               </table>
             </div>
+            <section class="seo-subsection" aria-labelledby="ga4-pages-title">
+              <h3 id="ga4-pages-title">Landing pages bringing people in</h3>
+              <p class="subtle">The first page of each website session, from all sources. Search Console above shows pages appearing in Google results.</p>
+              <div class="seo-table-wrap">
+                <table class="seo-query-table">
+                  <thead><tr><th>Landing page</th><th>Sessions</th><th>Engagement</th><th>Key events</th></tr></thead>
+                  <tbody id="ga4-page-rows"></tbody>
+                </table>
+              </div>
+            </section>
           </div>
         </div>
       </section>
