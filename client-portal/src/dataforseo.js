@@ -35,7 +35,8 @@ function checkedDomain(raw){
 }
 function checkedKeyword(raw){
   const value=clean(raw,82).replace(/\s+/g,' ');
-  if(value.length<2||value.length>80||value.split(' ').length>10||/[\x00-\x1f<>]/.test(value))return null;
+  // Operators such as site: can trigger extra DataForSEO SERP charges.
+  if(value.length<2||value.length>80||value.split(' ').length>10||/[\x00-\x1f<>:*]/.test(value))return null;
   return value;
 }
 function ownUrl(candidate,domain){
@@ -125,7 +126,7 @@ async function providerApi(env,path,payload){
   if(!res.ok)throw Error('DataForSEO connection returned HTTP '+res.status+'.');
   const root=await res.json();
   if(root.status_code!==20000)throw Error('DataForSEO returned '+root.status_code+': '+clean(root.status_message,100));
-  if(path==='appendix/user_data')return {response:root,cost:0};
+  if(path==='appendix/user_data'||path.startsWith('serp/google/locations/'))return {response:root,cost:0};
   const task=root.tasks?.[0];
   if(!task)throw Error('DataForSEO returned no task result.');
   if(task.status_code!==20000)throw Error('DataForSEO task returned '+task.status_code+': '+clean(task.status_message,100));
@@ -151,39 +152,49 @@ async function latestReports(env,clientId){
   }).filter(x=>x.result);
 }
 function options(kind,payload,domain){
-  const location=market[payload.market||'uk'];
+  const baseMarket=market[payload.market||'uk'];
+  const requestedCode=payload.locationCode===''||payload.locationCode===undefined
+    ?null:Number(payload.locationCode);
+  if(requestedCode!==null&&(!Number.isInteger(requestedCode)||requestedCode<1000||requestedCode>999999999))
+    return {error:'Choose a location returned by the free Google locations lookup.'};
+  const location=baseMarket&&{
+    location_code:requestedCode??baseMarket.location_code,
+    language_code:'en'
+  };
+  const locationLabel=requestedCode?clean(payload.locationLabel,95):baseMarket?.label;
+  const locationDisplay=(payload.market||'uk')+(requestedCode?' · '+(locationLabel||String(requestedCode)):'');
   const device=payload.device||'desktop';
   const raw=checkedKeyword(payload.keyword);
   const competitor=checkedDomain(payload.competitor);
   if(!location||!['desktop','mobile'].includes(device))return {error:'Select a supported country and device.'};
   if(kind==='overview'){
     if(!raw)return {error:'Enter a keyword of 2–80 characters (maximum 10 words).'};
-    return {path:endpoint.overview,task:{keywords:[raw],...location},lookup:raw,location:payload.market||'uk',device};
+    return {path:endpoint.overview,task:{keywords:[raw],...location},lookup:raw,location:locationDisplay,device};
   }
   if(kind==='suggestions'){
     if(!raw)return {error:'Enter a seed keyword of 2–80 characters (maximum 10 words).'};
     return {path:endpoint.suggestions,task:{keyword:raw,...location,
       limit:20,include_serp_info:false,include_clickstream_data:false},
-      lookup:raw,location:payload.market||'uk',device};
+      lookup:raw,location:locationDisplay,device};
   }
   if(kind==='serp'){
     if(!raw)return {error:'Enter a keyword for the location-based Google search.'};
     return {path:endpoint.serp,task:{keyword:raw,...location,device,depth:10},
-      lookup:raw,location:payload.market||'uk',device};
+      lookup:raw,location:locationDisplay,device};
   }
   if(kind==='competitor'){
     if(!competitor)return {error:'Enter the competitor domain only, for example competitor.co.uk.'};
     if(competitor===checkedDomain(domain))return {error:'Enter another domain for competitor research.'};
     return {path:endpoint.competitor,task:{target:competitor,...location,
       limit:20,include_clickstream_data:false},
-      lookup:competitor,location:payload.market||'uk',device};
+      lookup:competitor,location:locationDisplay,device};
   }
   if(kind==='backlinks'){
     const target=competitor||checkedDomain(domain);
     if(!target)return {error:'Enter a valid public domain.'};
     return {path:endpoint.backlinks,task:{target,include_subdomains:true,
       backlinks_status_type:'live',internal_list_limit:10},
-      lookup:target,location:payload.market||'uk',device};
+      lookup:target,location:locationDisplay,device};
   }
   return {error:'Unsupported report type.'};
 }
@@ -246,7 +257,6 @@ async function doPaid(env,client,kind,payload){
 async function status(env,client){
   const budget=await budgetFor(env);
   return {connected:credentials(env),budget,
-    reservations:Object.values(reserves).map(()=>null).length,
     types:[
       {kind:'overview',label:'Keyword volume & difficulty',holdCents:reserves.overview},
       {kind:'suggestions',label:'New keyword ideas',holdCents:reserves.suggestions},
@@ -266,6 +276,23 @@ export async function dataForSeoRoute(request,env,user,url){
     .bind(id).first();
   if(!client)return json({error:'Website not found.'},404);
   if(path==='/api/seo/external'&&method==='GET')return json(await status(env,client));
+  if(path==='/api/seo/external/locations'&&method==='GET'){
+    if(!credentials(env))return json({error:'Connect DataForSEO API credentials to search locations.'},503);
+    const selectedMarket=url.searchParams.get('market')||'uk';
+    if(!market[selectedMarket])return json({error:'Choose the UK or US market.'},400);
+    const search=clean(url.searchParams.get('q'),60).toLowerCase();
+    if(search.length<2)return json({error:'Enter at least two letters of a city or town.'},400);
+    const country=selectedMarket==='uk'?'GB':'US';
+    try{
+      const {response}=await providerApi(env,'serp/google/locations/'+country,null);
+      const locations=response.tasks?.[0]?.result||[];
+      return json({free:true,locations:(Array.isArray(locations)?locations:[])
+        .filter(item=>String(item.location_name||'').toLowerCase().includes(search)&&
+          item.country_iso_code===country&&Number.isInteger(item.location_code))
+        .slice(0,35).map(item=>({code:item.location_code,name:clean(item.location_name,110)}))});
+    }catch(e){return json({error:'Unable to retrieve free Google locations: '+clean(e.message,120)},502);}
+  }
+
   if(path==='/api/seo/external/connection'&&method==='POST'){
     if(!credentials(env))return json({error:'DataForSEO API login/password are not yet configured.'},503);
     try{
