@@ -503,3 +503,46 @@
   .seo-panel .seo-metric-grid{gap:9px}
   .seo-panel .seo-measure{padding:14px 12px}
 }
+
+
+/* Keyword Studio — measured Google data and an intentional target-keyword plan. */
+.seo-studio{min-width:0}
+.seo-studio-toolbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:19px 0}
+.seo-studio-toolbar label{display:grid;gap:6px;min-width:160px;flex:1 1 200px;color:#766962;font-size:12px;font-weight:700}
+.seo-studio-toolbar label input,.seo-studio-toolbar label select{min-width:0;max-width:100%;font-size:13px}
+.seo-studio-toolbar button{min-height:42px;flex:0 0 auto}
+.seo-studio .seo-metric-grid{margin-top:17px}
+.seo-studio-tabs{display:flex;gap:5px;overflow-x:auto;border-bottom:1px solid #e4d8cc;margin:22px 0;padding-bottom:1px;scrollbar-width:thin}
+.seo-studio-tabs button{cursor:pointer;white-space:nowrap;border:0;background:transparent;padding:12px 15px;color:#6d625e;border-bottom:2px solid transparent;font-size:13px;font-weight:700}
+.seo-studio-tabs button.is-selected{color:#894c59;border-bottom-color:#894c59}
+.seo-studio-tabs button:focus-visible{outline:2px solid #894c59;outline-offset:-2px}
+.seo-studio [data-kw-panel][hidden]{display:none!important}
+.seo-keyword-table{min-width:940px}
+.seo-keyword-table .seo-kw-query-cell{min-width:145px;font-weight:650}
+.seo-kw-tiny{font-size:11px;min-height:30px;padding:7px 10px;white-space:nowrap}
+.seo-kw-track-state{font-size:11px;color:#6b605c;font-weight:700}
+.seo-kw-meta{font-size:11px;color:#86766e;margin-top:5px;overflow-wrap:anywhere}
+.seo-kw-action-row{display:flex;flex-wrap:wrap;gap:5px}
+.seo-kw-opportunity{padding:16px 18px;background:#fffaf4;border:1px solid #eadcd0;border-radius:9px;margin-bottom:12px}
+.seo-kw-opportunity-top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.seo-kw-opportunity-top strong{font-size:16px;overflow-wrap:anywhere}
+.seo-kw-score{font-size:11px;color:#764856;letter-spacing:.02em;font-weight:700}
+.seo-kw-opportunity p{margin:9px 0 11px}
+.seo-kw-data-note{font-size:12px;color:#554e49}
+.seo-kw-opportunity-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px}
+.seo-kw-opportunity-foot a{font-size:12px;color:#86505a;overflow-wrap:anywhere}
+.seo-kw-target-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:20px;background:#fffbf6;border:1px solid #e5d8c9;border-radius:9px;margin:19px 0}
+.seo-kw-target-form label{display:grid;gap:6px;color:#75655e;font-size:12px;font-weight:700;min-width:0}
+.seo-kw-target-form input,.seo-kw-target-form select{min-width:0;width:100%;font-size:13px;background:white}
+.seo-kw-target-form .seo-kw-notes{grid-column:1/-1}
+.seo-kw-form-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
+.seo-kw-history-select{display:grid;gap:6px;max-width:460px;margin:18px 0;font-size:12px;color:#75655e;font-weight:700}
+.seo-kw-history-svg{width:100%;height:auto;max-height:185px;color:#8e696e;display:block}
+#seo-kw-result-note{font-size:12px}
+#seo-kw-more{margin-top:8px}
+@media(max-width:850px){.seo-kw-target-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:550px){
+  .seo-studio-toolbar button{flex:1 1 auto}
+  .seo-kw-target-form{grid-template-columns:1fr;padding:14px}
+  .seo-studio-tabs button{padding:10px 12px}
+}

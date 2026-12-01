@@ -15,6 +15,7 @@
   <script src="/editorial-ui.js" defer></script>
   <script src="/workspace-ui.js" defer></script>
   <script src="/integrations-ui.js" defer></script>
+  <script src="/seo-keywords-ui.js" defer></script>
   <script src="/portal-pages.js" defer></script>
   <script src="/website-sales-ui.js" defer></script>
   <link rel="stylesheet" href="/website-sales.css">
@@ -391,6 +392,91 @@
             </div>
           </section>
         </div>
+        <section id="seo-studio" class="seo-studio seo-analytics" aria-labelledby="seo-studio-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">ORGANIC SEARCH INTELLIGENCE</p>
+              <h2 id="seo-studio-heading">Keyword Studio</h2>
+              <p class="subtle">What Google actually shows your website for, what to improve, and the keywords you want to win.</p>
+            </div>
+          </div>
+          <div class="seo-studio-toolbar">
+            <label>Period
+              <select id="seo-kw-period"><option value="28">Last 28 completed days</option><option value="90">Last 90 completed days</option></select>
+            </label>
+            <button id="seo-kw-refresh" type="button" class="secondary">Refresh Google data</button>
+            <button id="seo-kw-csv" type="button" class="secondary" disabled>Export CSV</button>
+          </div>
+          <p id="seo-kw-status" class="message" role="status">Select a website to see keyword visibility.</p>
+          <p id="seo-kw-source" class="subtle" aria-live="polite"></p>
+          <div id="seo-kw-report" hidden>
+            <div id="seo-kw-stats" class="seo-metric-grid"></div>
+            <nav class="seo-studio-tabs" aria-label="Keyword analysis views">
+              <button type="button" data-kw-tab="discovered" class="is-selected" aria-pressed="true">Search queries</button>
+              <button type="button" data-kw-tab="opportunities" aria-pressed="false">Opportunities</button>
+              <button type="button" data-kw-tab="targets" aria-pressed="false">Target keywords</button>
+              <button type="button" data-kw-tab="history" aria-pressed="false">History</button>
+            </nav>
+            <section data-kw-panel="discovered" aria-label="Measured search queries">
+              <div class="seo-studio-toolbar">
+                <label>Find a keyword <input type="search" id="seo-kw-filter" placeholder="Search the queries Google returned"></label>
+                <label>Sort by <select id="seo-kw-sort">
+                  <option value="impressions">Most impressions</option><option value="clicks">Most clicks</option>
+                  <option value="position">Best average position</option><option value="decline">Biggest click decline</option>
+                  <option value="opportunity">Opportunity score</option>
+                </select></label>
+              </div>
+              <div class="seo-table-wrap">
+                <table class="seo-query-table seo-keyword-table">
+                  <thead><tr><th>Google search query</th><th>Impressions</th><th>Clicks</th><th>CTR</th><th>Avg. position</th><th>Compared with previous</th><th>Leading page in sample</th><th>Plan</th></tr></thead>
+                  <tbody id="seo-kw-rows"></tbody>
+                </table>
+              </div>
+              <p id="seo-kw-result-note" class="subtle"></p>
+              <button id="seo-kw-more" type="button" class="secondary" hidden>Show more queries</button>
+            </section>
+            <section data-kw-panel="opportunities" aria-label="Prioritised search opportunities" hidden>
+              <p class="subtle">Scores are an internal prioritisation guide based on real impressions, clicks and average position. They are not Google search volume or Semrush difficulty scores.</p>
+              <div id="seo-kw-opportunities" class="seo-opportunities-list"></div>
+            </section>
+            <section data-kw-panel="targets" aria-label="SEO keyword targets" hidden>
+              <p class="subtle">Add keywords you want to rank for. A keyword absent from Google's returned results is marked not observed, never as position zero.</p>
+              <form id="seo-kw-target-form" class="seo-kw-target-form">
+                <input type="hidden" name="id" value="">
+                <label>Target keyword<input name="keyword" required maxlength="160" placeholder="e.g. website design for accountants"></label>
+                <label>Intent<select name="intent">
+                  <option value="commercial">Commercial</option><option value="local">Local</option>
+                  <option value="transactional">Transactional</option><option value="informational">Informational</option>
+                  <option value="navigational">Navigational</option>
+                </select></label>
+                <label>Priority<select name="priority"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select></label>
+                <label>Target page (this website)<input name="target_path" maxlength="220" placeholder="/industries/accountants/"></label>
+                <label>Target market (planning only)<input name="market" maxlength="90" placeholder="United Kingdom / Swindon"></label>
+                <label class="seo-kw-notes">Planning notes<input name="notes" maxlength="900" placeholder="Target audience, content gaps, suggested work"></label>
+                <div class="seo-kw-form-actions">
+                  <button class="primary" type="submit" id="seo-kw-save">Save target keyword</button>
+                  <button class="secondary" type="button" id="seo-kw-cancel" hidden>Cancel edit</button>
+                </div>
+              </form>
+              <p id="seo-kw-target-message" class="message" role="status"></p>
+              <div class="seo-table-wrap">
+                <table class="seo-query-table seo-keyword-table">
+                  <thead><tr><th>Keyword / target page</th><th>Priority</th><th>Observed Google performance</th><th>Page match</th><th>Actions</th></tr></thead>
+                  <tbody id="seo-kw-target-rows"></tbody>
+                </table>
+              </div>
+            </section>
+            <section data-kw-panel="history" aria-label="Keyword visibility history" hidden>
+              <p class="subtle">Snapshots show Google Search Console's rolling 28-day average position on the date saved, not a daily spot-check of Google search results. History begins when tracking starts.</p>
+              <label class="seo-kw-history-select">Keyword <select id="seo-kw-history-keyword"></select></label>
+              <div id="seo-kw-history-chart" class="seo-visual-chart" role="img" aria-label="Keyword position history chart"></div>
+              <div class="seo-table-wrap"><table class="seo-query-table">
+                <thead><tr><th>Snapshot date</th><th>28-day average position</th><th>Impressions</th><th>Clicks</th></tr></thead>
+                <tbody id="seo-kw-history-rows"></tbody>
+              </table></div>
+            </section>
+          </div>
+        </section>
         <div class="seo-analytics" aria-labelledby="ga4-heading">
           <div class="panel-heading">
             <div><p class="eyebrow">MEASURED WEBSITE ENGAGEMENT</p><h2 id="ga4-heading">Google Analytics 4</h2></div>

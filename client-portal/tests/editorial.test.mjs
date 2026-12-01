@@ -12,7 +12,7 @@ const base='https://portal.prunusmedia.com';
 const A='00000000-0000-4000-8000-00000000000a', B='00000000-0000-4000-8000-00000000000b';
 function harness() {
   const sqlite=new DatabaseSync(':memory:');
-  for(const name of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0018_enquiry_triage.sql','0096_ga4_reporting.sql'])
+  for(const name of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0018_enquiry_triage.sql','0096_ga4_reporting.sql','0097_seo_keyword_studio.sql','0098_prunus_initial_target_keywords.sql'])
     sqlite.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
   const db={
     prepare(sql) {
@@ -562,5 +562,112 @@ test('Search Console discovers only an explicitly shared, domain-matching proper
     const other=await h.call('/api/seo?client='+B);
     assert.equal(other.res.status,200);
     assert.equal(other.json.configured,false,'Another client must not inherit this shared property');
+  }finally{globalThis.fetch=original;}
+});
+
+
+test('SEO Keyword Studio target CRUD is agency-only, tenant isolated and validates landing pages',async()=>{
+  const h=harness();
+  const target=await h.call('/api/seo/targets?client='+A,{method:'POST',data:{
+    keyword:'Roof Repair Swindon',intent:'local',priority:'high',
+    target_path:'/roof-repair/',market:'Swindon',notes:'Service lead keyword'
+  }});
+  assert.equal(target.res.status,201,JSON.stringify(target.json));
+  const id=target.json.id;
+  let r=await h.call('/api/seo/targets?client='+A,{method:'POST',data:{
+    keyword:'  ROOF  repair SWINDON  '
+  }});
+  assert.equal(r.res.status,409,'Normalised duplicate keyword must be rejected per website');
+  r=await h.call('/api/seo/targets?client='+A,{method:'POST',email:'roofer@example.co.uk',data:{keyword:'forbidden'}});
+  assert.equal(r.res.status,403,'Customer cannot write the agency keyword plans');
+  r=await h.call('/api/seo/targets/'+id+'?client='+B,{method:'DELETE'});
+  assert.equal(r.res.status,404,'Another website cannot remove or inspect this target');
+  r=await h.call('/api/seo/targets/'+id+'?client='+A,{method:'PATCH',data:{target_path:'https://external.example.org/'}});
+  assert.equal(r.res.status,400,'External URLs cannot be assigned as a target landing page');
+  r=await h.call('/api/seo/targets/'+id+'?client='+A,{method:'PATCH',data:{status:'paused',priority:'low'}});
+  assert.equal(r.res.status,200,JSON.stringify(r.json));
+  assert.equal(h.sqlite.prepare('SELECT status,priority,target_path FROM seo_target_keywords WHERE id=?').get(id).status,'paused');
+  r=await h.call('/api/seo/keywords?client='+A);
+  assert.equal(r.res.status,200,JSON.stringify(r.json));
+  assert.equal(r.json.configured,false,'Missing credentials must not show invented keyword metrics');
+  assert.equal(r.json.targets[0].observation,'not-connected');
+  r=await h.call('/api/seo/targets/'+id+'?client='+A,{method:'DELETE'});
+  assert.equal(r.res.status,200);
+  assert.equal(h.sqlite.prepare('SELECT COUNT(*) n FROM seo_target_keywords WHERE client_id=?').get(A).n,0);
+});
+
+test('Keyword Studio uses measured GSC queries, compares periods and creates dated snapshots',async()=>{
+  const h=harness(),original=globalThis.fetch;
+  const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  h.env.GSC_SERVICE_ACCOUNT_JSON=JSON.stringify({
+    type:'service_account',client_email:'keyword-reports@prunus-tests.iam.gserviceaccount.com',
+    private_key_id:'test',private_key:privateKey.export({type:'pkcs8',format:'pem'})
+  });
+  let r=await h.call('/api/seo/targets?client='+A,{method:'POST',data:{
+    keyword:'roof repair swindon',priority:'high',intent:'local',target_path:'/roof-repair/'
+  }});
+  assert.equal(r.res.status,201);
+  const counters={token:0,sites:0,query:0,page:0};
+  globalThis.fetch=async(url,options)=>{
+    const u=String(url);
+    if(u==='https://oauth2.googleapis.com/token'){
+      counters.token++;
+      return new Response(JSON.stringify({access_token:'keyword-test-token'}),{status:200});
+    }
+    if(u==='https://www.googleapis.com/webmasters/v3/sites'){
+      counters.sites++;
+      return new Response(JSON.stringify({siteEntry:[
+        {siteUrl:'sc-domain:unrelated.example.com',permissionLevel:'siteOwner'},
+        {siteUrl:'sc-domain:roofer.example.co.uk',permissionLevel:'siteRestrictedUser'}
+      ]}),{status:200});
+    }
+    assert.match(u,/webmasters\/v3\/sites\/sc-domain%3Aroofer\.example\.co\.uk\/searchAnalytics\/query/);
+    assert.equal(options.headers.authorization,'Bearer keyword-test-token');
+    const body=JSON.parse(options.body);
+    if(body.dimensions.length===2){
+      counters.page++;
+      return new Response(JSON.stringify({rows:[
+        {keys:['roof repair swindon','https://roofer.example.co.uk/roof-repair/'],
+          clicks:4,impressions:70,position:11.2,ctr:.057},
+        {keys:['roof repair swindon','https://otherclient.example.com/'],
+          clicks:90,impressions:500,position:2,ctr:.18}
+      ]}),{status:200});
+    }
+    counters.query++;
+    const previous=Date.parse(body.startDate)<Date.now()-50*86400000;
+    return new Response(JSON.stringify({rows:previous?[
+      {keys:['roof repair swindon'],clicks:2,impressions:45,position:13.4,ctr:.044}
+    ]:[
+      {keys:['roof repair swindon'],clicks:4,impressions:70,position:11.2,ctr:.057},
+      {keys:['roofing quote guide'],clicks:0,impressions:55,position:7.3,ctr:0}
+    ]}),{status:200});
+  };
+  try{
+    r=await h.call('/api/seo/keywords?client='+A);
+    assert.equal(r.res.status,200,JSON.stringify(r.json));
+    assert.equal(r.json.configured,true);
+    assert.equal(r.json.property,'sc-domain:roofer.example.co.uk');
+    assert.equal(r.json.queries.length,2);
+    assert.equal(r.json.queries[0].prior.clicks,2);
+    assert.equal(r.json.targets[0].observation,'observed');
+    assert.equal(r.json.targets[0].pageAlignment,'matched');
+    assert.equal(r.json.opportunities[0].type,'Near-page-one');
+    assert.equal(r.json.queries[0].pages.length,1,'An off-site ranking page cannot leak into a client report');
+    assert.equal(counters.query,2);
+    assert.equal(counters.page,1);
+    assert.equal(counters.sites,1);
+    assert.equal(h.sqlite.prepare('SELECT COUNT(*) n FROM seo_keyword_snapshots WHERE client_id=?').get(A).n,2);
+    r=await h.call('/api/seo/keywords?client='+A);
+    assert.equal(r.res.status,200,JSON.stringify(r.json));
+    assert.equal(r.json.fromCache,true);
+    assert.equal(counters.query,2,'Fresh repeat views should use the cache, not duplicate Google API requests');
+    assert.ok(r.json.history.some(x=>x.keyword_norm==='roof repair swindon'));
+    r=await h.call('/api/seo/keywords?client='+B);
+    assert.equal(r.res.status,200,JSON.stringify(r.json));
+    assert.equal(r.json.configured,false,'No access to other client Google data without a matching authorised property');
+    assert.equal(r.json.targets.length,0);
+    assert.equal(counters.sites,2);
+    r=await h.call('/api/seo/keywords?client='+A,{email:'roofer@example.co.uk'});
+    assert.equal(r.res.status,403,'The keyword research console is admin-only');
   }finally{globalThis.fetch=original;}
 });
