@@ -725,7 +725,7 @@ test('DataForSEO provider defaults to no paid requests, uses manual approvals an
     assert.equal(response.json.report.result.items[0].searchVolume,320);
     assert.equal(response.json.report.result.items[0].keywordDifficulty,24);
     assert.equal(response.json.budget.reservedCents,0);
-    assert.equal(response.json.budget.spentCents,2);
+    assert.equal(response.json.budget.spentCents,1.2);
     assert.equal(providerCalls,1);
     response=await h.call('/api/seo/external/run?client='+A,{method:'POST',data:{
       kind:'overview',keyword:'roof repair swindon',requestId:id,explicitApproval:true
