@@ -10,6 +10,7 @@ import { marketingDraft } from './marketing-drafts.js';
 import { marketingStudio } from './marketing-studio.js';
 import { extraRoutes, enqueueWeeklyResearch } from './editorial.js';
 import { gscRoute } from './gsc.js';
+import { ga4Route } from './ga4.js';
 import { researchDiscoveryRoute, runAutomaticDiscovery } from './research.js';
 import { createPrRoute } from './github-pr.js';
 import { mcpHandler } from './mcp.js';
@@ -530,6 +531,8 @@ export default {
       if (extra) return extra;
       const seo=await gscRoute(request,env,user,url);
       if(seo)return seo;
+      const analytics=await ga4Route(request,env,user,url);
+      if(analytics)return analytics;
       const discovery=await researchDiscoveryRoute(request,env,user,url);
       if(discovery)return discovery;
       const pr=await createPrRoute(request,env,user,url);
