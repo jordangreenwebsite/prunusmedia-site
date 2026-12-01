@@ -125,6 +125,36 @@ async function loadExternalSeo(){
       'Add the two protected DataForSEO API credentials in the GitHub portal-production environment.');
   }catch(e){if(n===dfsRequest)dfsState('Unable to open external SEO reports: '+e.message,true);}
 }
+function dfsResetLocations(){
+  const select=dfsEl('location-select');
+  select.replaceChildren();
+  const option=add(select,'option','Country-wide (default)');
+  option.value='';
+  dfsEl('location-message').textContent='Use the free location search to pick a specific supported town or city.';
+}
+dfsResetLocations();
+document.querySelector('#seo-dfs-research-form [name="market"]').addEventListener('change',dfsResetLocations);
+dfsEl('location-search').addEventListener('click',async()=>{
+  if(!state.clientId)return;
+  const q=dfsEl('location-query').value.trim();
+  if(q.length<2){dfsEl('location-message').textContent='Type at least two letters of a town or city.';return;}
+  const market=document.querySelector('#seo-dfs-research-form [name="market"]').value;
+  const button=dfsEl('location-search');button.disabled=true;
+  dfsEl('location-message').textContent='Checking supported Google locations (free request)…';
+  try{
+    const data=await api('/api/seo/external/locations?client='+encodeURIComponent(state.clientId)+
+      '&market='+encodeURIComponent(market)+'&q='+encodeURIComponent(q));
+    const select=dfsEl('location-select');dfsResetLocations();
+    for(const loc of data.locations||[]){
+      const option=add(select,'option',loc.name);option.value=String(loc.code);
+    }
+    dfsEl('location-message').textContent=data.locations?.length
+      ?('Found '+data.locations.length+' supported locations. Select the precise one to check.')
+      :'No supported locations matched. Country-level checks are still available.';
+  }catch(e){dfsEl('location-message').textContent='Location search unavailable: '+e.message;}
+  finally{button.disabled=false;}
+});
+
 dfsEl('refresh').addEventListener('click',()=>loadExternalSeo());
 dfsEl('kind').addEventListener('change',dfsFormMode);
 dfsEl('test').addEventListener('click',async()=>{
@@ -158,11 +188,13 @@ dfsEl('research-form').addEventListener('submit',async event=>{
   event.preventDefault();if(!state.clientId)return;
   const form=Object.fromEntries(new FormData(event.currentTarget).entries());
   const type=(dfsData?.types||[]).find(x=>x.kind===form.kind);
+  const locationOption=dfsEl('location-select').selectedOptions?.[0];
+  form.locationLabel=form.locationCode?locationOption?.textContent||'':'';
   if(!type)return;
   const lookup=['competitor','backlinks'].includes(form.kind)
     ?form.competitor||'(selected website)':form.keyword;
   if(!confirm('Run one billable DataForSEO request?\n\n'+type.label+
-      '\nLookup: '+lookup+'\nMarket: '+form.market+
+      '\nLookup: '+lookup+'\nMarket: '+form.market+(form.locationLabel?' / '+form.locationLabel:' (country-wide)')+
       '\nConservative budget reservation: '+dfsDollars(type.holdCents)+
       '\n\nActual provider charges can differ. Check the provider account-wide spending limit too.'))return;
   const button=dfsEl('run');button.disabled=true;dfsState('Requesting one paid report from DataForSEO…');
