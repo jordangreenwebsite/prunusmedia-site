@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS seo_provider_budget (
   month TEXT PRIMARY KEY,
   cap_cents INTEGER NOT NULL DEFAULT 0 CHECK(cap_cents BETWEEN 0 AND 6000),
   reserved_cents INTEGER NOT NULL DEFAULT 0 CHECK(reserved_cents>=0),
-  spent_cents INTEGER NOT NULL DEFAULT 0 CHECK(spent_cents>=0),
+  spent_cents REAL NOT NULL DEFAULT 0 CHECK(spent_cents>=0),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS seo_provider_calls (
@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS seo_provider_calls (
   location TEXT NOT NULL,
   device TEXT NOT NULL,
   reserved_cents INTEGER NOT NULL,
-  actual_cents INTEGER,
+  actual_cents REAL,
   state TEXT NOT NULL CHECK(state IN ('reserved','succeeded','provider_error','uncertain')),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   completed_at TEXT
