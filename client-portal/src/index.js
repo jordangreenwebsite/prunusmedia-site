@@ -11,6 +11,7 @@ import { marketingStudio } from './marketing-studio.js';
 import { extraRoutes, enqueueWeeklyResearch } from './editorial.js';
 import { gscRoute } from './gsc.js';
 import { ga4Route } from './ga4.js';
+import { keywordStudioRoute,captureKeywordSnapshots } from './seo-keywords.js';
 import { researchDiscoveryRoute, runAutomaticDiscovery } from './research.js';
 import { createPrRoute } from './github-pr.js';
 import { mcpHandler } from './mcp.js';
@@ -533,6 +534,8 @@ export default {
       if(seo)return seo;
       const analytics=await ga4Route(request,env,user,url);
       if(analytics)return analytics;
+      const keywords=await keywordStudioRoute(request,env,user,url);
+      if(keywords)return keywords;
       const discovery=await researchDiscoveryRoute(request,env,user,url);
       if(discovery)return discovery;
       const pr=await createPrRoute(request,env,user,url);
@@ -561,6 +564,9 @@ export default {
     // Daily idempotent scheduling creates one weekly research task per active client.
     // Research itself requires human/source verification and is never invented here.
     await enqueueWeeklyResearch(env);
+    // Daily bounded Search Console keyword snapshots; agency-only records.
+    try{await captureKeywordSnapshots(env);}
+    catch{console.error('SEO keyword snapshot runner unavailable.');}
     try{await repairWebsiteSales(env);}catch{console.error('Website sales billing reconciliation unavailable');}
     // Optional external Brave API discovery: source candidates only, never
     // a verified claim, approval, draft publication, or GitHub deployment.
