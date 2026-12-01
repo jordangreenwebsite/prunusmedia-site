@@ -183,10 +183,16 @@ async function keywordReport(env,client,days,refresh=false){
     await env.DB.prepare(
       'INSERT INTO seo_keyword_cache(client_id,period_days,property,payload,fetched_at) VALUES(?,?,?,?,?) ON CONFLICT(client_id,period_days) DO UPDATE SET property=excluded.property,payload=excluded.payload,fetched_at=excluded.fetched_at'
     ).bind(client.id,days,fetched.property,JSON.stringify(fetched),fetched.fetchedAt).run();
-    if(days===28)await snapshotReport(env,client.id,fetched);
+    if(days===28){
+      // Optional historical persistence must not hide valid live Google data.
+      try{await snapshotReport(env,client.id,fetched);}
+      catch{console.error('SEO rolling snapshot write unavailable.');}
+    }
     return {...fetched,fromCache:false};
   }catch(err){
-    if(old&&validProperty(cached.property,client.domain)){
+    if(old&&validProperty(cached.property,client.domain)&&
+        (!client.gsc_property||client.gsc_property===cached.property)&&
+        Date.now()-Date.parse(cached.fetched_at)<7*86400000){
       return {...old,fromCache:true,stale:true,warnings:[
         ...(old.warnings||[]),'Google refresh failed; showing cached figures from '+cached.fetched_at+'.'
       ]};
@@ -255,10 +261,12 @@ export async function keywordStudioRoute(request,env,user,url){
     const days=Number(url.searchParams.get('days')||28);
     if(!WINDOW_OPTIONS.includes(days))return json({error:'Choose 28 or 90 days.'},400);
     try{
-      const [data,targets,snapshots]=await Promise.all([
+      const [data,targets]=await Promise.all([
         keywordReport(env,client,days,url.searchParams.get('refresh')==='1'),
-        readTargets(env,client.id),historyFor(env,client.id)
+        readTargets(env,client.id)
       ]);
+      // Load history after a fresh fetch so newly saved snapshots appear at once.
+      const snapshots=await historyFor(env,client.id);
       return json({client_id:client.id,domain:client.domain,...prepareReport(data,targets,snapshots)});
     }catch(err){
       const message=String(err?.message||'');
