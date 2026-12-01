@@ -93,20 +93,76 @@ function summary(row){
   return {clicks:Math.round(Number(row?.clicks)||0),impressions:Math.round(Number(row?.impressions)||0),
     ctr:Number((Number(row?.ctr)||0).toFixed(4)),position:Number((Number(row?.position)||0).toFixed(1))};
 }
+// Match only properties that Google reports this service account can access,
+// and only properties belonging to the selected website's exact domain.
+// Never treat the service account's access to another client as authorisation.
+async function discoverGscProperty(token,domain){
+  const result=await fetch('https://www.googleapis.com/webmasters/v3/sites',{
+    headers:{authorization:'Bearer '+token}
+  });
+  if(!result.ok){
+    if(result.status===403)throw Error('Search Console property discovery was denied by Google.');
+    throw Error('Search Console property discovery failed ('+result.status+').');
+  }
+  const body=await result.json();
+  const matches=(body.siteEntry||[])
+    .filter(entry=>entry.permissionLevel!=='siteUnverifiedUser'&&validProperty(entry.siteUrl,domain))
+    .map(entry=>String(entry.siteUrl));
+  const normalised=String(domain||'').toLowerCase().replace(/^www\./,'');
+  const domainProperty='sc-domain:'+normalised;
+  if(matches.includes(domainProperty))return domainProperty;
+  const exact='https://'+normalised+'/';
+  if(matches.includes(exact))return exact;
+  const unique=[...new Set(matches)];
+  return unique.length===1?unique[0]:'';
+}
+function pageResult(row,domain){
+  const original=String(row?.keys?.[0]||'');
+  try{
+    const url=new URL(original);
+    const host=url.hostname.toLowerCase();
+    const canonical=String(domain||'').toLowerCase().replace(/^www\./,'');
+    if(url.protocol!=='https:'||!(host===canonical||host==='www.'+canonical))return null;
+    return {url:url.origin+url.pathname,path:url.pathname.slice(0,220),...summary(row)};
+  }catch{return null;}
+}
 export async function getGscMetrics(env,client){
-  if(!client?.gsc_property)return {configured:false,reason:'Add this website’s exact Search Console property in client settings.'};
-  if(!validProperty(client.gsc_property,client.domain))return {configured:false,reason:'The Search Console property does not match this client website.'};
   if(!env.GSC_SERVICE_ACCOUNT_JSON)return {configured:false,reason:'Connect the separate Google Search Console service account in GitHub secrets.'};
+  if(client?.gsc_property&&!validProperty(client.gsc_property,client.domain))
+    return {configured:false,reason:'The Search Console property does not match this client website.'};
   const accessToken=await gscToken(env);
+  const autoDetected=!client?.gsc_property;
+  const property=client.gsc_property||await discoverGscProperty(accessToken,client.domain);
+  if(!property)return {configured:false,reason:'No accessible Search Console property was found for this website. Add the exact property in Business settings, or share it with the Prunus service account.'};
   const from=utcDate(30),to=utcDate(3),prevFrom=utcDate(58),prevTo=utcDate(31);
   const [current,previous,queries]=await Promise.all([
-    querySearchConsole(accessToken,client.gsc_property,from,to,[],1),
-    querySearchConsole(accessToken,client.gsc_property,prevFrom,prevTo,[],1),
-    querySearchConsole(accessToken,client.gsc_property,from,to,['query'],25)
+    querySearchConsole(accessToken,property,from,to,[],1),
+    querySearchConsole(accessToken,property,prevFrom,prevTo,[],1),
+    querySearchConsole(accessToken,property,from,to,['query'],25)
   ]);
-  return {configured:true,property:client.gsc_property,period:{start:from,end:to},previousPeriod:{start:prevFrom,end:prevTo},
+  const [pagesResult,dailyResult]=await Promise.allSettled([
+    querySearchConsole(accessToken,property,from,to,['page'],25),
+    querySearchConsole(accessToken,property,from,to,['date'],50)
+  ]);
+  const queryRows=(queries.rows||[]).slice(0,25).map(r=>({query:clean(r.keys?.[0],180),...summary(r)}));
+  const opportunityQueries=queryRows.filter(r=>r.impressions>=10&&r.position>=5&&r.position<=20)
+    .sort((a,b)=>b.impressions-a.impressions).slice(0,6);
+  const warnings=[];
+  if(pagesResult.status!=='fulfilled')warnings.push('Search landing-page breakdown is temporarily unavailable.');
+  if(dailyResult.status!=='fulfilled')warnings.push('Daily Search Console trend is temporarily unavailable.');
+  return {configured:true,property,autoDetected,period:{start:from,end:to},
+    previousPeriod:{start:prevFrom,end:prevTo},
     current:summary(current.rows?.[0]),previous:summary(previous.rows?.[0]),
-    queries:(queries.rows||[]).slice(0,25).map(r=>({query:clean(r.keys?.[0],180),...summary(r)}))};
+    queries:queryRows,opportunityQueries,
+    pages:pagesResult.status==='fulfilled'
+      ?(pagesResult.value.rows||[]).map(row=>pageResult(row,client.domain)).filter(Boolean).slice(0,12)
+      :[],
+    daily:dailyResult.status==='fulfilled'
+      ?(dailyResult.value.rows||[])
+          .filter(row=>/^\d{4}-\d{2}-\d{2}$/.test(String(row?.keys?.[0]||'')))
+          .slice(0,40).map(row=>({date:row.keys[0],...summary(row)}))
+      :[],
+    warnings};
 }
 export async function gscRoute(request,env,user,url){
   if(url.pathname!=='/api/seo'||request.method!=='GET')return null;
