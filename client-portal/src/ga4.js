@@ -14,19 +14,24 @@ export const validGa4Property=value=>/^[1-9][0-9]{5,14}$/.test(String(value||'')
 function metric(row,index){
   return Math.max(0,Math.round(Number(row?.metricValues?.[index]?.value)||0));
 }
+function decimal(row,index){
+  const value=Number(row?.metricValues?.[index]?.value);
+  return Number.isFinite(value)&&value>=0?value:0;
+}
 function total(response){
   const first=response?.rows?.[0];
   return {users:metric(first,0),sessions:metric(first,1),
-    pageViews:metric(first,2),keyEvents:metric(first,3)};
+    pageViews:metric(first,2),keyEvents:metric(first,3),
+    engagementRate:decimal(first,4),avgSessionSeconds:decimal(first,5)};
 }
 function utcDate(daysBack){
   return new Date(Date.now()-daysBack*86400000).toISOString().slice(0,10);
 }
-async function report(token,property,dates,dimensions=[],metrics=['activeUsers','sessions','screenPageViews','keyEvents']){
+async function report(token,property,dates,dimensions=[],metrics=['activeUsers','sessions','screenPageViews','keyEvents','engagementRate','averageSessionDuration'],orderBys=[]){
   const res=await fetch('https://analyticsdata.googleapis.com/v1beta/properties/'+property+':runReport',{
     method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
     body:JSON.stringify({dateRanges:[dates],dimensions:dimensions.map(name=>({name})),
-      metrics:metrics.map(name=>({name})),limit:50})
+      metrics:metrics.map(name=>({name})),orderBys,limit:50})
   });
   if(!res.ok){
     if(res.status===403)throw Error('Google Analytics access denied. Enable the Google Analytics Data API for Prunus SEO Audit and confirm service-account Viewer access to this property.');
@@ -47,8 +52,20 @@ export async function getGa4Metrics(env,client){
   const [current,previous,channels]=await Promise.all([
     report(token,property,currentDates),
     report(token,property,previousDates),
-    report(token,property,currentDates,['sessionDefaultChannelGroup'],['sessions'])
+    report(token,property,currentDates,['sessionDefaultChannelGroup'],['sessions','keyEvents'],
+      [{metric:{metricName:'sessions'},desc:true}])
   ]);
+  // Secondary reports should never hide the main traffic figures if Google's
+  // API rejects a new dimension or a secondary request temporarily fails.
+  const [landingResult,dailyResult]=await Promise.allSettled([
+    report(token,property,currentDates,['landingPage'],['sessions','engagementRate','keyEvents'],
+      [{metric:{metricName:'sessions'},desc:true}]),
+    report(token,property,currentDates,['date'],['sessions'],
+      [{dimension:{dimensionName:'date'},desc:false}])
+  ]);
+  const warnings=[];
+  if(landingResult.status!=='fulfilled')warnings.push('Landing-page breakdown is temporarily unavailable.');
+  if(dailyResult.status!=='fulfilled')warnings.push('Daily traffic trend is temporarily unavailable.');
   return {
     configured:true,property,
     period:{start:utcDate(28),end:utcDate(1)},
@@ -56,8 +73,20 @@ export async function getGa4Metrics(env,client){
     current:total(current),previous:total(previous),
     channels:(channels.rows||[]).slice(0,20).map(row=>({
       channel:String(row.dimensionValues?.[0]?.value||'Unassigned').slice(0,85),
-      sessions:metric(row,0)
-    }))
+      sessions:metric(row,0),keyEvents:metric(row,1)
+    })),
+    landingPages:landingResult.status==='fulfilled'
+      ?(landingResult.value.rows||[]).filter(row=>String(row.dimensionValues?.[0]?.value||'').startsWith('/'))
+        .slice(0,12).map(row=>({
+          path:String(row.dimensionValues[0].value).slice(0,230),
+          sessions:metric(row,0),engagementRate:decimal(row,1),keyEvents:metric(row,2)
+        }))
+      :[],
+    dailySessions:dailyResult.status==='fulfilled'
+      ?(dailyResult.value.rows||[]).filter(row=>/^\d{8}$/.test(String(row.dimensionValues?.[0]?.value||'')))
+        .slice(0,40).map(row=>({day:row.dimensionValues[0].value,sessions:metric(row,0)}))
+      :[],
+    warnings
   };
 }
 export async function ga4Route(request,env,user,url){
