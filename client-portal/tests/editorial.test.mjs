@@ -276,8 +276,14 @@ test('Google Search Console data comes from an authorised API call, not made-up 
     assert.match(String(url),/www\.googleapis\.com\/webmasters\/v3\/sites\/sc-domain%3Aroofer/);
     assert.equal(options.headers.authorization,'Bearer fixture-token');
     analytics++;
-    if(JSON.parse(options.body).dimensions?.[0]==='query')
+    const dimension=JSON.parse(options.body).dimensions?.[0];
+    if(dimension==='query')
       return new Response(JSON.stringify({rows:[{keys:['roof cleaning'],clicks:7,impressions:200,ctr:.035,position:9.1}]}),{status:200});
+    if(dimension==='page')
+      return new Response(JSON.stringify({rows:[{keys:['https://roofer.example.co.uk/roof-cleaning/'],
+        clicks:5,impressions:90,ctr:.055,position:10.3}]}),{status:200});
+    if(dimension==='date')
+      return new Response(JSON.stringify({rows:[{keys:['2026-11-28'],clicks:2,impressions:10,ctr:.2,position:8.3}]}),{status:200});
     return new Response(JSON.stringify({rows:[{clicks:30,impressions:500,ctr:.06,position:12.3}]}),{status:200});
   };
   try{
@@ -285,7 +291,10 @@ test('Google Search Console data comes from an authorised API call, not made-up 
     assert.equal(r.res.status,200,JSON.stringify(r.json));
     assert.equal(r.json.current.clicks,30);
     assert.equal(r.json.queries[0].query,'roof cleaning');
-    assert.equal(analytics,3);
+    assert.equal(analytics,5);
+    assert.equal(r.json.pages[0].path,'/roof-cleaning/');
+    assert.equal(r.json.opportunityQueries[0].query,'roof cleaning');
+    assert.equal(r.json.daily.length,1);
     r=await h.call('/api/seo?client='+A,{email:'detailer@example.co.uk'});
     assert.equal(r.res.status,403,'Clients have no Search Console access in the redesigned workspace');
   }finally{globalThis.fetch=original;}
@@ -464,16 +473,24 @@ test('GA4 reports are real, per-client, agency-only and read-only',async()=>{
     assert.equal(String(url),'https://analyticsdata.googleapis.com/v1beta/properties/565830517:runReport');
     assert.equal(options.headers.authorization,'Bearer ga4-test-token');
     const body=JSON.parse(options.body); reportRequests++;
-    if(body.dimensions.length){
-      assert.equal(body.dimensions[0].name,'sessionDefaultChannelGroup');
+    const dimension=body.dimensions[0]?.name;
+    if(dimension==='sessionDefaultChannelGroup')
       return new Response(JSON.stringify({rows:[
-        {dimensionValues:[{value:'Organic Search'}],metricValues:[{value:'24'}]},
-        {dimensionValues:[{value:'Direct'}],metricValues:[{value:'6'}]}
+        {dimensionValues:[{value:'Organic Search'}],metricValues:[{value:'24'},{value:'2'}]},
+        {dimensionValues:[{value:'Direct'}],metricValues:[{value:'6'},{value:'1'}]}
       ]}),{status:200});
-    }
+    if(dimension==='landingPage')
+      return new Response(JSON.stringify({rows:[
+        {dimensionValues:[{value:'/website-design/'}],
+          metricValues:[{value:'11'},{value:'0.65'},{value:'1'}]}
+      ]}),{status:200});
+    if(dimension==='date')
+      return new Response(JSON.stringify({rows:[
+        {dimensionValues:[{value:'20261128'}],metricValues:[{value:'2'}]}
+      ]}),{status:200});
     const prior=body.dateRanges[0].startDate==='56daysAgo';
-    return new Response(JSON.stringify({rows:[{metricValues:(prior?['11','17','29','1']:['26','34','61','3'])
-      .map(value=>({value}))}]}),{status:200});
+    return new Response(JSON.stringify({rows:[{metricValues:(prior?['11','17','29','1','0.5','22.3']:
+      ['26','34','61','3','0.75','58.2']).map(value=>({value}))}]}),{status:200});
   };
   try{
     response=await h.call('/api/ga4?client='+A);
@@ -485,8 +502,16 @@ test('GA4 reports are real, per-client, agency-only and read-only',async()=>{
     assert.equal(response.json.current.pageViews,61);
     assert.equal(response.json.current.keyEvents,3);
     assert.equal(response.json.previous.sessions,17);
-    assert.deepEqual(response.json.channels,[{channel:'Organic Search',sessions:24},{channel:'Direct',sessions:6}]);
+    assert.deepEqual(response.json.channels,[
+      {channel:'Organic Search',sessions:24,keyEvents:2},
+      {channel:'Direct',sessions:6,keyEvents:1}
+    ]);
+    assert.equal(response.json.current.engagementRate,.75);
+    assert.equal(response.json.current.avgSessionSeconds,58.2);
+    assert.equal(response.json.landingPages[0].path,'/website-design/');
+    assert.equal(response.json.landingPages[0].engagementRate,.65);
+    assert.equal(response.json.dailySessions[0].sessions,2);
     assert.equal(tokenRequests,1);
-    assert.equal(reportRequests,3);
+    assert.equal(reportRequests,5);
   }finally{globalThis.fetch=original;}
 });
