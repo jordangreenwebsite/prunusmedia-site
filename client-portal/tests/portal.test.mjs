@@ -537,3 +537,27 @@ test('owner copy only covers the five owned domains and avoids a duplicate to th
   assert.deepEqual(h.outbound.at(-1).to,['private@example.com']);
   assert.equal(h.outbound.at(-1).bcc,undefined);
 });
+
+test('J Piper contact and calculator accept enquiries without a phone and keep security and notification routing',async()=>{
+ const env=environment(),h=harness(env),admin=await h.login('admin@prunusmedia.com');
+ const jpc=(await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name:'Cleaning',slug:'cleaning',domain:'jpipercleaning.com',owner_email:'owner@example.com'}})).json;
+ await h.call('/api/admin/owned-enquiry-recipient/'+jpc.client_id,{method:'PATCH',cookie:admin.cookie,data:{email:'jpipercleaning@gmail.com'}});
+ const previous=globalThis.fetch;
+ try{
+ globalThis.fetch=async(url,options)=>url.includes('siteverify')?new Response(JSON.stringify({success:true,hostname:'jpipercleaning.com',action:'jpc-contact'})):previous(url,options);
+ const send=(extra={})=>h.call('/api/public/owned-enquiry',{method:'POST',origin:'https://jpipercleaning.com',headers:{accept:'application/json','content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({name:'Test Visitor',email:'visitor@example.com',message:'Could you contact me about cleaning?',external_id:crypto.randomUUID(),'cf-turnstile-response':'valid',...extra})});
+ const before=h.outbound.length;
+ assert.equal((await send({phone:'invalid'})).res.status,400);
+ assert.equal((await send({message:''})).res.status,400);
+ assert.equal((await send({'cf-turnstile-response':''})).res.status,400);
+ assert.equal(h.outbound.length,before);
+ assert.equal((await send()).res.status,200);
+ assert.deepEqual(h.outbound.at(-1).to,['jpipercleaning@gmail.com']);
+ assert.deepEqual(h.outbound.at(-1).bcc,['contactprunusmedia@gmail.com']);
+ assert.equal((await send({message:'',form_type:'Domestic Quote Calculator',postcode:'GL7 1AA',property_type:'Detached',storeys:'2',quote_breakdown:'Estimate £60'})).res.status,200);
+ const dashboard=await h.call('/api/dashboard?client='+jpc.client_id,{cookie:admin.cookie});
+ assert.equal(dashboard.json.leads.length,2);
+ assert.ok(dashboard.json.leads.every(l=>!l.phone));
+ assert.ok(dashboard.json.leads.some(l=>l.message.includes('Estimate £60')));
+ }finally{globalThis.fetch=previous;}
+});
