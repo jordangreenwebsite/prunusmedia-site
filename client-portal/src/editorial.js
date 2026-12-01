@@ -17,7 +17,7 @@ async function canRead(env,user,clientId) {
   return !!(await env.DB.prepare('SELECT 1 FROM client_members m JOIN clients c ON c.id=m.client_id WHERE c.id=? AND c.active=1 AND m.email=? AND m.active=1').bind(clientId,user.email).first());
 }
 async function flags(env,clientId) {
-  return env.DB.prepare('SELECT id,brand,industry,service_area,voice_notes,requires_blog_approval,allow_client_ideas,allow_client_uploads,search_console_url,gsc_property FROM clients WHERE id=? AND active=1').bind(clientId).first();
+  return env.DB.prepare('SELECT id,brand,industry,service_area,voice_notes,requires_blog_approval,allow_client_ideas,allow_client_uploads,search_console_url,gsc_property,ga4_property FROM clients WHERE id=? AND active=1').bind(clientId).first();
 }
 async function bodyJson(request,max=100000) {
   if (!(request.headers.get('content-type')||'').startsWith('application/json')) throw Error('JSON required');
@@ -209,7 +209,8 @@ async function decideEditorial(request,env,user,postId) {
 }
 async function changeClientSettings(request,env,user,clientId) {
   if (!user.admin)return bad('Forbidden.',403);
-  if (!(await flags(env,clientId)))return bad('Not found.',404);
+  const originalSettings=await flags(env,clientId);
+  if (!originalSettings)return bad('Not found.',404);
   let d;try{d=await bodyJson(request,6000);}catch{return bad('Invalid client settings.');}
   const brand=['prunus','uk-trades'].includes(d.brand)?d.brand:null;
   if (!brand)return bad('Choose Prunus Media or UK Trade Websites.');
@@ -219,9 +220,11 @@ async function changeClientSettings(request,env,user,clientId) {
   const property=str(d.gsc_property,250);
   if(property&&!validProperty(property,website?.domain))
     return bad('Search Console property must be the exact HTTPS or sc-domain property for this client website.');
-  await env.DB.prepare('UPDATE clients SET brand=?,industry=?,service_area=?,voice_notes=?,requires_blog_approval=?,allow_client_ideas=?,allow_client_uploads=?,search_console_url=?,gsc_property=? WHERE id=?')
+  const ga4Property=d.ga4_property===undefined?str(originalSettings.ga4_property,30):str(d.ga4_property,30);
+  if(ga4Property&&!/^[1-9][0-9]{5,14}$/.test(ga4Property))return bad('Enter the numeric Google Analytics property ID, not a G- measurement ID.');
+  await env.DB.prepare('UPDATE clients SET brand=?,industry=?,service_area=?,voice_notes=?,requires_blog_approval=?,allow_client_ideas=?,allow_client_uploads=?,search_console_url=?,gsc_property=?,ga4_property=? WHERE id=?')
     .bind(brand,str(d.industry,160),str(d.service_area,350),str(d.voice_notes,2000),
-      d.requires_blog_approval===true?1:0,d.allow_client_ideas===true?1:0,d.allow_client_uploads===true?1:0,gsc,property,clientId).run();
+      d.requires_blog_approval===true?1:0,d.allow_client_ideas===true?1:0,d.allow_client_uploads===true?1:0,gsc,property,ga4Property,clientId).run();
   await log(env,user,'client.preferences_changed',clientId,clientId);
   return json({message:'Client preferences saved. Existing article approval requirements are unchanged.'});
 }

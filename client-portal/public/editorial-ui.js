@@ -139,6 +139,7 @@ async function loadEditorial() {
     fields.namedItem('voice_notes').value=data.config.voice_notes||'';
     fields.namedItem('search_console_url').value=data.config.search_console_url||'';
     fields.namedItem('gsc_property').value=data.config.gsc_property||'';
+    fields.namedItem('ga4_property').value=data.config.ga4_property||'';
     fields.namedItem('requires_blog_approval').checked=!!data.config.requires_blog_approval;
     fields.namedItem('allow_client_ideas').checked=!!data.config.allow_client_ideas;
     fields.namedItem('allow_client_uploads').checked=!!data.config.allow_client_uploads;

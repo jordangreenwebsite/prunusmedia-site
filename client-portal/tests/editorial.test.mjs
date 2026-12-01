@@ -12,7 +12,7 @@ const base='https://portal.prunusmedia.com';
 const A='00000000-0000-4000-8000-00000000000a', B='00000000-0000-4000-8000-00000000000b';
 function harness() {
   const sqlite=new DatabaseSync(':memory:');
-  for(const name of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0018_enquiry_triage.sql'])
+  for(const name of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0018_enquiry_triage.sql','0096_ga4_reporting.sql'])
     sqlite.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
   const db={
     prepare(sql) {
@@ -423,4 +423,70 @@ test('internal agency article ideas do not appear in client submissions until re
   r=await h.call('/api/calendar?month=2026-12&client='+A);
   assert.equal(r.res.status,200);
   assert.equal(r.json.posts.length,1,'Admin calendar sees planned editorial idea');
+});
+
+
+test('GA4 reports are real, per-client, agency-only and read-only',async()=>{
+  const h=harness(),original=globalThis.fetch;
+  const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  h.env.GSC_SERVICE_ACCOUNT_JSON=JSON.stringify({
+    type:'service_account',client_email:'site-reports@prunus-tests.iam.gserviceaccount.com',
+    private_key_id:'test',private_key:privateKey.export({type:'pkcs8',format:'pem'})
+  });
+  const setting=await h.call('/api/admin/clients/'+A+'/settings',{method:'PATCH',data:{
+    brand:'prunus',industry:'Roofing',service_area:'Swindon',voice_notes:'',
+    ga4_property:'565830517',requires_blog_approval:false,allow_client_ideas:true,allow_client_uploads:true
+  }});
+  assert.equal(setting.res.status,200,JSON.stringify(setting.json));
+  assert.equal(h.sqlite.prepare('SELECT ga4_property FROM clients WHERE id=?').get(A).ga4_property,'565830517');
+  assert.equal(h.sqlite.prepare('SELECT ga4_property FROM clients WHERE id=?').get(B).ga4_property,'',
+    'Another tenant must remain unconnected');
+  let response=await h.call('/api/ga4?client='+A,{email:'roofer@example.co.uk'});
+  assert.equal(response.res.status,403,'Clients cannot query GA4 from the private admin dashboard');
+  response=await h.call('/api/ga4?client='+B);
+  assert.equal(response.res.status,200);
+  assert.equal(response.json.configured,false,'Missing tenant property must not borrow another site');
+  const invalid=await h.call('/api/admin/clients/'+A+'/settings',{method:'PATCH',data:{
+    brand:'prunus',ga4_property:'G-QGL84J7V81'
+  }});
+  assert.equal(invalid.res.status,400,'A GA4 measurement ID is not a numeric property ID');
+  assert.equal(h.sqlite.prepare('SELECT ga4_property FROM clients WHERE id=?').get(A).ga4_property,
+    '565830517','Invalid changes must not corrupt saved property');
+  let tokenRequests=0,reportRequests=0;
+  globalThis.fetch=async(url,options)=>{
+    if(String(url)==='https://oauth2.googleapis.com/token'){
+      tokenRequests++;
+      const assertion=new URLSearchParams(options.body).get('assertion');
+      const claims=JSON.parse(Buffer.from(assertion.split('.')[1],'base64url').toString('utf8'));
+      assert.equal(claims.scope,'https://www.googleapis.com/auth/analytics.readonly');
+      return new Response(JSON.stringify({access_token:'ga4-test-token'}),{status:200});
+    }
+    assert.equal(String(url),'https://analyticsdata.googleapis.com/v1beta/properties/565830517:runReport');
+    assert.equal(options.headers.authorization,'Bearer ga4-test-token');
+    const body=JSON.parse(options.body); reportRequests++;
+    if(body.dimensions.length){
+      assert.equal(body.dimensions[0].name,'sessionDefaultChannelGroup');
+      return new Response(JSON.stringify({rows:[
+        {dimensionValues:[{value:'Organic Search'}],metricValues:[{value:'24'}]},
+        {dimensionValues:[{value:'Direct'}],metricValues:[{value:'6'}]}
+      ]}),{status:200});
+    }
+    const prior=body.dateRanges[0].startDate==='56daysAgo';
+    return new Response(JSON.stringify({rows:[{metricValues:(prior?['11','17','29','1']:['26','34','61','3'])
+      .map(value=>({value}))}]}),{status:200});
+  };
+  try{
+    response=await h.call('/api/ga4?client='+A);
+    assert.equal(response.res.status,200,JSON.stringify(response.json));
+    assert.equal(response.json.configured,true);
+    assert.equal(response.json.property,'565830517');
+    assert.equal(response.json.current.users,26);
+    assert.equal(response.json.current.sessions,34);
+    assert.equal(response.json.current.pageViews,61);
+    assert.equal(response.json.current.keyEvents,3);
+    assert.equal(response.json.previous.sessions,17);
+    assert.deepEqual(response.json.channels,[{channel:'Organic Search',sessions:24},{channel:'Direct',sessions:6}]);
+    assert.equal(tokenRequests,1);
+    assert.equal(reportRequests,3);
+  }finally{globalThis.fetch=original;}
 });

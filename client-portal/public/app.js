@@ -117,7 +117,7 @@ async function loadDashboard() {
     renderRequests(data.requests);
     renderProfile(data);
     await loadExtended();
-    if(state.session.admin)await loadSeoInsights();
+    if(state.session.admin)await Promise.all([loadSeoInsights(),loadGa4Insights()]);
     if(state.session.admin) renderAgencyOverview();
     if(window.portalBusinessDataReady)window.portalBusinessDataReady();
   } catch (e) { showMessage('change-message',e.message,true); }
