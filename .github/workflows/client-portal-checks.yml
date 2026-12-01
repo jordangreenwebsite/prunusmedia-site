@@ -36,6 +36,7 @@ jobs:
           node --check public/workspace-ui.js
           node --check public/integrations-ui.js
           node --check public/seo-keywords-ui.js
+          node --check public/seo-external-ui.js
           node --check public/portal-pages.js
       - name: Security and tenant isolation tests
         working-directory: client-portal
