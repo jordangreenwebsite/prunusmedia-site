@@ -16,6 +16,7 @@
   <script src="/workspace-ui.js" defer></script>
   <script src="/integrations-ui.js" defer></script>
   <script src="/seo-keywords-ui.js" defer></script>
+  <script src="/seo-external-ui.js" defer></script>
   <script src="/portal-pages.js" defer></script>
   <script src="/website-sales-ui.js" defer></script>
   <link rel="stylesheet" href="/website-sales.css">
@@ -476,6 +477,68 @@
               </table></div>
             </section>
           </div>
+        </section>
+        <section id="seo-external" class="seo-analytics seo-external" aria-labelledby="seo-external-heading">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">EXTERNAL COMPETITIVE INTELLIGENCE</p>
+              <h2 id="seo-external-heading">DataForSEO Research</h2>
+              <p class="subtle">Keyword demand, competitor research, independent Google top-10 checks and referring domains. This is optional paid data, separate from your free Search Console metrics.</p>
+            </div>
+            <button id="seo-dfs-refresh" type="button" class="secondary">Refresh reports</button>
+          </div>
+          <p id="seo-dfs-status" class="message" role="status">Checking provider connection...</p>
+          <div class="seo-dfs-budget" aria-label="Paid provider budget">
+            <div class="seo-dfs-budget-summary">
+              <strong id="seo-dfs-connection">API not connected</strong>
+              <span id="seo-dfs-spend">Monthly approved cap: $0.00. Paid lookups are off.</span>
+              <p class="subtle">Global across every website. Reserves are conservative allowances, not exact price quotes. Set a matching spending limit in your DataForSEO account. No scheduled paid calls.</p>
+            </div>
+            <form id="seo-dfs-budget-form" class="seo-dfs-budget-form">
+              <label>Monthly paid research limit (USD)
+                <input id="seo-dfs-budget" type="number" min="0" max="60" step="0.01" value="0" required>
+              </label>
+              <button type="submit" class="secondary">Approve limit</button>
+            </form>
+            <button type="button" id="seo-dfs-test" class="secondary">Test API credentials (free)</button>
+            <p id="seo-dfs-budget-status" class="message" role="status"></p>
+          </div>
+          <form id="seo-dfs-research-form" class="seo-dfs-research-form">
+            <label>Research tool
+              <select name="kind" id="seo-dfs-kind">
+                <option value="overview">Keyword overview: volume and difficulty</option>
+                <option value="suggestions">Keyword ideas from a seed phrase</option>
+                <option value="serp">Independent Google top 10</option>
+                <option value="competitor">Competitor ranked keywords</option>
+                <option value="backlinks">Backlink and referring-domain summary</option>
+              </select>
+            </label>
+            <label id="seo-dfs-keyword-label">Keyword / seed phrase
+              <input name="keyword" id="seo-dfs-keyword" maxlength="80" placeholder="website design for accountants" autocomplete="off">
+            </label>
+            <label id="seo-dfs-competitor-label" hidden>Competitor domain
+              <input name="competitor" id="seo-dfs-competitor" maxlength="150" placeholder="competitor.co.uk" autocomplete="off">
+            </label>
+            <label>Search market
+              <select name="market">
+                <option value="uk">United Kingdom (English)</option>
+                <option value="us">United States (English)</option>
+              </select>
+            </label>
+            <label id="seo-dfs-device-label">Device (Google top 10)
+              <select name="device"><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select>
+            </label>
+            <div class="seo-dfs-submit">
+              <button id="seo-dfs-run" class="primary" type="submit" disabled>Run one paid lookup</button>
+              <span id="seo-dfs-reserve-note" class="subtle"></span>
+            </div>
+          </form>
+          <p class="subtle">Every request requires a click and confirmation. Once approved, the server enforces your budget for the month. Report sources, locations, timestamps and API costs appear below. These are DataForSEO estimates, not your first-party Google Search Console figures.</p>
+          <div class="seo-dfs-reports-head">
+            <h3>Purchased research reports</h3>
+            <p class="subtle">Stored for the selected business so the same results can be reviewed again without another API request.</p>
+          </div>
+          <div id="seo-dfs-reports" class="seo-dfs-reports" aria-live="polite"></div>
         </section>
         <div class="seo-analytics" aria-labelledby="ga4-heading">
           <div class="panel-heading">
