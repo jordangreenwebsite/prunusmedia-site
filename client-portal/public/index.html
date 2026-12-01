@@ -370,6 +370,25 @@
             </table>
           </div>
         </div>
+        <div class="seo-analytics" style="border-top:1px solid #d9d9d2;margin-top:30px;padding-top:24px;" aria-labelledby="ga4-heading">
+          <div class="panel-heading">
+            <div><p class="eyebrow">MEASURED WEBSITE ENGAGEMENT</p><h2 id="ga4-heading">Google Analytics 4</h2></div>
+            <button id="ga4-refresh" class="secondary" type="button">Refresh analytics</button>
+          </div>
+          <p class="subtle">Actual visits and engagement from the Google Analytics Data API for this selected website. Tracks only visitors who consented to analytics where consent is required. Not estimated SEO traffic.</p>
+          <p id="ga4-status" class="message" role="status" aria-live="polite">Connect the numeric GA4 property ID to see measured website engagement.</p>
+          <div id="ga4-measurements" class="seo-measurements" hidden>
+            <p id="ga4-period" class="meta"></p>
+            <div id="ga4-metrics" class="seo-metric-grid"></div>
+            <h3>Where visits came from</h3>
+            <div class="seo-table-wrap">
+              <table class="seo-query-table">
+                <thead><tr><th>Channel</th><th>Sessions</th></tr></thead>
+                <tbody id="ga4-channel-rows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </section>
       <div class="two-col">
         <section id="enquiries" class="panel">
@@ -480,6 +499,8 @@
             <label>Client's writing style<textarea name="voice_notes" rows="3" maxlength="2000" placeholder="Friendly, practical, first person, only verified examples from our work."></textarea></label>
             <label>Google Search Console link (optional)<input name="search_console_url" type="url" maxlength="600" placeholder="https://search.google.com/search-console/..."></label>
             <label>Exact Search Console property (API)<input name="gsc_property" maxlength="250" placeholder="sc-domain:example.co.uk or https://www.example.co.uk/"></label>
+            <label>Google Analytics 4 property ID (API)<input name="ga4_property" maxlength="15" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 565830517"></label>
+            <p class="subtle">Use the numeric ID from Google Analytics → Admin → Property details, not the G- measurement ID. Grant the portal service account Viewer access to this exact property.</p>
             <p class="subtle">Grant your separate portal Google service account access to the exact property above. Access is read-only and individual to this client.</p>
             <label class="checkline"><input type="checkbox" name="requires_blog_approval"> Client must approve blogs before scheduling</label>
             <label class="checkline"><input type="checkbox" name="allow_client_ideas" checked> Client can submit blog ideas</label>
