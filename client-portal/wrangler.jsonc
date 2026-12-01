@@ -7,7 +7,7 @@
   // Preserve runtime variables intentionally configured in the Worker dashboard.
   "keep_vars": true,
   "routes": [{ "pattern": "portal.prunusmedia.com", "custom_domain": true }],
-  "triggers": { "crons": ["13 3 * * *"] },
+  "triggers": { "crons": ["13 3 * * *", "*/30 * * * *"] },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
