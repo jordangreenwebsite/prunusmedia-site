@@ -47,6 +47,8 @@ if (notify) secrets.ADMIN_NOTIFY_EMAIL=notify;
 const extra=[
   ['PORTAL_PRUNUS_TURNSTILE_SECRET','PRUNUS_TURNSTILE_SECRET'],
   ['PORTAL_GSC_SERVICE_ACCOUNT_JSON','GSC_SERVICE_ACCOUNT_JSON'],
+  ['PORTAL_DATAFORSEO_API_LOGIN','DATAFORSEO_API_LOGIN'],
+  ['PORTAL_DATAFORSEO_API_PASSWORD','DATAFORSEO_API_PASSWORD'],
   ['PORTAL_BRAVE_SEARCH_API_KEY','BRAVE_SEARCH_API_KEY'],
   ['PORTAL_MCP_ADMIN_TOKEN','MCP_ADMIN_TOKEN'],
   ['PORTAL_GITHUB_CONTENT_TOKEN','GITHUB_PRUNUS_CONTENT_TOKEN'],
@@ -74,6 +76,8 @@ if([secrets.GBP_OAUTH_CLIENT_ID,secrets.GBP_OAUTH_CLIENT_SECRET,secrets.GBP_TOKE
   if(!/^[A-Za-z0-9+/]{43}=?$/.test(base))
     throw new Error('Google Business Profile token encryption key must be 32 random bytes in base64url format.');
 }
+if(Boolean(secrets.DATAFORSEO_API_LOGIN)!==Boolean(secrets.DATAFORSEO_API_PASSWORD))
+  throw new Error('DataForSEO requires both API login and API password environment secrets.');
 if(secrets.MCP_ADMIN_TOKEN&&secrets.MCP_ADMIN_TOKEN.length<48)
   throw new Error('MCP token must be at least 48 randomly generated characters.');
 
