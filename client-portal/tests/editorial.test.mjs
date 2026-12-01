@@ -515,3 +515,52 @@ test('GA4 reports are real, per-client, agency-only and read-only',async()=>{
     assert.equal(reportRequests,5);
   }finally{globalThis.fetch=original;}
 });
+
+
+test('Search Console discovers only an explicitly shared, domain-matching property',async()=>{
+  const h=harness(),original=globalThis.fetch;
+  const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  h.env.GSC_SERVICE_ACCOUNT_JSON=JSON.stringify({
+    type:'service_account',client_email:'site-reports@prunus-tests.iam.gserviceaccount.com',
+    private_key_id:'test',private_key:privateKey.export({type:'pkcs8',format:'pem'})
+  });
+  assert.equal(h.sqlite.prepare('SELECT gsc_property FROM clients WHERE id=?').get(A).gsc_property,'');
+  let listCalls=0;
+  globalThis.fetch=async(url,options)=>{
+    if(String(url)==='https://oauth2.googleapis.com/token')
+      return new Response(JSON.stringify({access_token:'gsc-test-token'}),{status:200});
+    if(String(url)==='https://www.googleapis.com/webmasters/v3/sites'){
+      listCalls++;
+      assert.equal(options.headers.authorization,'Bearer gsc-test-token');
+      return new Response(JSON.stringify({siteEntry:[
+        {siteUrl:'sc-domain:unrelated.example.org',permissionLevel:'siteOwner'},
+        {siteUrl:'sc-domain:roofer.example.co.uk',permissionLevel:'siteRestrictedUser'},
+        {siteUrl:'https://roofer.example.co.uk/',permissionLevel:'siteRestrictedUser'}
+      ]}),{status:200});
+    }
+    assert.match(String(url),/www\.googleapis\.com\/webmasters\/v3\/sites\/sc-domain%3Aroofer\.example\.co\.uk/);
+    const dimension=JSON.parse(options.body).dimensions?.[0];
+    if(dimension==='page')return new Response(JSON.stringify({rows:[
+      {keys:['https://roofer.example.co.uk/roof/'],clicks:8,impressions:42,ctr:.19,position:7},
+      {keys:['https://another-client.example.org/private/'],clicks:99,impressions:700,ctr:.14,position:2}
+    ]}),{status:200});
+    if(dimension==='query')return new Response(JSON.stringify({rows:[
+      {keys:['roof service'],clicks:2,impressions:45,ctr:.044,position:11}
+    ]}),{status:200});
+    return new Response(JSON.stringify({rows:[{keys:['2026-11-28'],clicks:2,impressions:12,ctr:.16,position:10}]}),{status:200});
+  };
+  try{
+    const r=await h.call('/api/seo?client='+A);
+    assert.equal(r.res.status,200,JSON.stringify(r.json));
+    assert.equal(r.json.property,'sc-domain:roofer.example.co.uk');
+    assert.equal(r.json.autoDetected,true);
+    assert.equal(r.json.pages.length,1,'Off-domain landing pages cannot be exposed');
+    assert.equal(r.json.pages[0].path,'/roof/');
+    assert.equal(listCalls,1);
+    assert.equal(h.sqlite.prepare('SELECT gsc_property FROM clients WHERE id=?').get(A).gsc_property,'',
+      'Read-only discovery must not silently rewrite client settings');
+    const other=await h.call('/api/seo?client='+B);
+    assert.equal(other.res.status,200);
+    assert.equal(other.json.configured,false,'Another client must not inherit this shared property');
+  }finally{globalThis.fetch=original;}
+});
