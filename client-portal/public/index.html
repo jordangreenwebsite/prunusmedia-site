@@ -525,6 +525,18 @@
                 <option value="us">United States (English)</option>
               </select>
             </label>
+            <div class="seo-dfs-location">
+              <label>Town or city (optional)
+                <input id="seo-dfs-location-query" placeholder="e.g. Swindon, London" maxlength="60">
+              </label>
+              <button id="seo-dfs-location-search" class="secondary" type="button">Find supported locations (free)</button>
+              <label>Google search location
+                <select id="seo-dfs-location-select" name="locationCode">
+                  <option value="">Country-wide (default)</option>
+                </select>
+              </label>
+              <p id="seo-dfs-location-message" class="subtle" role="status">City-specific locations are checked against DataForSEO's free official list.</p>
+            </div>
             <label id="seo-dfs-device-label">Device (Google top 10)
               <select name="device"><option value="desktop">Desktop</option><option value="mobile">Mobile</option></select>
             </label>
