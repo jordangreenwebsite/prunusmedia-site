@@ -276,8 +276,14 @@ test('Google Search Console data comes from an authorised API call, not made-up 
     assert.match(String(url),/www\.googleapis\.com\/webmasters\/v3\/sites\/sc-domain%3Aroofer/);
     assert.equal(options.headers.authorization,'Bearer fixture-token');
     analytics++;
-    if(JSON.parse(options.body).dimensions?.[0]==='query')
+    const dimension=JSON.parse(options.body).dimensions?.[0];
+    if(dimension==='query')
       return new Response(JSON.stringify({rows:[{keys:['roof cleaning'],clicks:7,impressions:200,ctr:.035,position:9.1}]}),{status:200});
+    if(dimension==='page')
+      return new Response(JSON.stringify({rows:[{keys:['https://roofer.example.co.uk/roof-cleaning/'],
+        clicks:5,impressions:90,ctr:.055,position:10.3}]}),{status:200});
+    if(dimension==='date')
+      return new Response(JSON.stringify({rows:[{keys:['2026-11-28'],clicks:2,impressions:10,ctr:.2,position:8.3}]}),{status:200});
     return new Response(JSON.stringify({rows:[{clicks:30,impressions:500,ctr:.06,position:12.3}]}),{status:200});
   };
   try{
@@ -285,7 +291,10 @@ test('Google Search Console data comes from an authorised API call, not made-up 
     assert.equal(r.res.status,200,JSON.stringify(r.json));
     assert.equal(r.json.current.clicks,30);
     assert.equal(r.json.queries[0].query,'roof cleaning');
-    assert.equal(analytics,3);
+    assert.equal(analytics,5);
+    assert.equal(r.json.pages[0].path,'/roof-cleaning/');
+    assert.equal(r.json.opportunityQueries[0].query,'roof cleaning');
+    assert.equal(r.json.daily.length,1);
     r=await h.call('/api/seo?client='+A,{email:'detailer@example.co.uk'});
     assert.equal(r.res.status,403,'Clients have no Search Console access in the redesigned workspace');
   }finally{globalThis.fetch=original;}
@@ -464,16 +473,24 @@ test('GA4 reports are real, per-client, agency-only and read-only',async()=>{
     assert.equal(String(url),'https://analyticsdata.googleapis.com/v1beta/properties/565830517:runReport');
     assert.equal(options.headers.authorization,'Bearer ga4-test-token');
     const body=JSON.parse(options.body); reportRequests++;
-    if(body.dimensions.length){
-      assert.equal(body.dimensions[0].name,'sessionDefaultChannelGroup');
+    const dimension=body.dimensions[0]?.name;
+    if(dimension==='sessionDefaultChannelGroup')
       return new Response(JSON.stringify({rows:[
-        {dimensionValues:[{value:'Organic Search'}],metricValues:[{value:'24'}]},
-        {dimensionValues:[{value:'Direct'}],metricValues:[{value:'6'}]}
+        {dimensionValues:[{value:'Organic Search'}],metricValues:[{value:'24'},{value:'2'}]},
+        {dimensionValues:[{value:'Direct'}],metricValues:[{value:'6'},{value:'1'}]}
       ]}),{status:200});
-    }
+    if(dimension==='landingPage')
+      return new Response(JSON.stringify({rows:[
+        {dimensionValues:[{value:'/website-design/'}],
+          metricValues:[{value:'11'},{value:'0.65'},{value:'1'}]}
+      ]}),{status:200});
+    if(dimension==='date')
+      return new Response(JSON.stringify({rows:[
+        {dimensionValues:[{value:'20261128'}],metricValues:[{value:'2'}]}
+      ]}),{status:200});
     const prior=body.dateRanges[0].startDate==='56daysAgo';
-    return new Response(JSON.stringify({rows:[{metricValues:(prior?['11','17','29','1']:['26','34','61','3'])
-      .map(value=>({value}))}]}),{status:200});
+    return new Response(JSON.stringify({rows:[{metricValues:(prior?['11','17','29','1','0.5','22.3']:
+      ['26','34','61','3','0.75','58.2']).map(value=>({value}))}]}),{status:200});
   };
   try{
     response=await h.call('/api/ga4?client='+A);
@@ -485,8 +502,65 @@ test('GA4 reports are real, per-client, agency-only and read-only',async()=>{
     assert.equal(response.json.current.pageViews,61);
     assert.equal(response.json.current.keyEvents,3);
     assert.equal(response.json.previous.sessions,17);
-    assert.deepEqual(response.json.channels,[{channel:'Organic Search',sessions:24},{channel:'Direct',sessions:6}]);
+    assert.deepEqual(response.json.channels,[
+      {channel:'Organic Search',sessions:24,keyEvents:2},
+      {channel:'Direct',sessions:6,keyEvents:1}
+    ]);
+    assert.equal(response.json.current.engagementRate,.75);
+    assert.equal(response.json.current.avgSessionSeconds,58.2);
+    assert.equal(response.json.landingPages[0].path,'/website-design/');
+    assert.equal(response.json.landingPages[0].engagementRate,.65);
+    assert.equal(response.json.dailySessions[0].sessions,2);
     assert.equal(tokenRequests,1);
-    assert.equal(reportRequests,3);
+    assert.equal(reportRequests,5);
+  }finally{globalThis.fetch=original;}
+});
+
+
+test('Search Console discovers only an explicitly shared, domain-matching property',async()=>{
+  const h=harness(),original=globalThis.fetch;
+  const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  h.env.GSC_SERVICE_ACCOUNT_JSON=JSON.stringify({
+    type:'service_account',client_email:'site-reports@prunus-tests.iam.gserviceaccount.com',
+    private_key_id:'test',private_key:privateKey.export({type:'pkcs8',format:'pem'})
+  });
+  assert.equal(h.sqlite.prepare('SELECT gsc_property FROM clients WHERE id=?').get(A).gsc_property,'');
+  let listCalls=0;
+  globalThis.fetch=async(url,options)=>{
+    if(String(url)==='https://oauth2.googleapis.com/token')
+      return new Response(JSON.stringify({access_token:'gsc-test-token'}),{status:200});
+    if(String(url)==='https://www.googleapis.com/webmasters/v3/sites'){
+      listCalls++;
+      assert.equal(options.headers.authorization,'Bearer gsc-test-token');
+      return new Response(JSON.stringify({siteEntry:[
+        {siteUrl:'sc-domain:unrelated.example.org',permissionLevel:'siteOwner'},
+        {siteUrl:'sc-domain:roofer.example.co.uk',permissionLevel:'siteRestrictedUser'},
+        {siteUrl:'https://roofer.example.co.uk/',permissionLevel:'siteRestrictedUser'}
+      ]}),{status:200});
+    }
+    assert.match(String(url),/www\.googleapis\.com\/webmasters\/v3\/sites\/sc-domain%3Aroofer\.example\.co\.uk/);
+    const dimension=JSON.parse(options.body).dimensions?.[0];
+    if(dimension==='page')return new Response(JSON.stringify({rows:[
+      {keys:['https://roofer.example.co.uk/roof/'],clicks:8,impressions:42,ctr:.19,position:7},
+      {keys:['https://another-client.example.org/private/'],clicks:99,impressions:700,ctr:.14,position:2}
+    ]}),{status:200});
+    if(dimension==='query')return new Response(JSON.stringify({rows:[
+      {keys:['roof service'],clicks:2,impressions:45,ctr:.044,position:11}
+    ]}),{status:200});
+    return new Response(JSON.stringify({rows:[{keys:['2026-11-28'],clicks:2,impressions:12,ctr:.16,position:10}]}),{status:200});
+  };
+  try{
+    const r=await h.call('/api/seo?client='+A);
+    assert.equal(r.res.status,200,JSON.stringify(r.json));
+    assert.equal(r.json.property,'sc-domain:roofer.example.co.uk');
+    assert.equal(r.json.autoDetected,true);
+    assert.equal(r.json.pages.length,1,'Off-domain landing pages cannot be exposed');
+    assert.equal(r.json.pages[0].path,'/roof/');
+    assert.equal(listCalls,1);
+    assert.equal(h.sqlite.prepare('SELECT gsc_property FROM clients WHERE id=?').get(A).gsc_property,'',
+      'Read-only discovery must not silently rewrite client settings');
+    const other=await h.call('/api/seo?client='+B);
+    assert.equal(other.res.status,200);
+    assert.equal(other.json.configured,false,'Another client must not inherit this shared property');
   }finally{globalThis.fetch=original;}
 });
