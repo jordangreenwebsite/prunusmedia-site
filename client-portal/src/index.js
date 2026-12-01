@@ -3,6 +3,7 @@ import { recipientFor, canonicalDomain, validNotificationEmail, notifyOwnedEnqui
 import { ownedPublicEnquiry } from './owned-public-enquiries.js';
 import { prunusEnquiry } from './prunus-enquiries.js';
 import { marketingSchedule } from './marketing-schedule.js';
+import { MARKETING_CRON, runMarketingDelivery } from './marketing-delivery.js';
 import { marketingCalendar } from './marketing-calendar.js';
 import { marketingQueue } from './marketing-queue.js';
 import { marketingDraft } from './marketing-drafts.js';
@@ -543,6 +544,10 @@ export default {
   // under the separately agreed customer data-retention policy, never auto-deleted here.
   async scheduled(_event,env) {
     if (!env.DB) return;
+    if(_event?.cron===MARKETING_CRON){
+      try{await runMarketingDelivery(env);}catch{console.error('Marketing delivery check unavailable');}
+      return;
+    }
     const now=Date.now();
     await env.DB.batch([
       env.DB.prepare('DELETE FROM sessions WHERE expires_at<?').bind(now),
