@@ -76,7 +76,7 @@ function utcDate(daysBack){
   const d=new Date(Date.now()-daysBack*86400000);
   return d.toISOString().slice(0,10);
 }
-async function querySearchConsole(accessToken,property,startDate,endDate,dimensions=[],limit=1){
+export async function querySearchConsole(accessToken,property,startDate,endDate,dimensions=[],limit=1){
   const url='https://www.googleapis.com/webmasters/v3/sites/'+encodeURIComponent(property)+'/searchAnalytics/query';
   const result=await fetch(url,{
     method:'POST',
@@ -96,7 +96,7 @@ function summary(row){
 // Match only properties that Google reports this service account can access,
 // and only properties belonging to the selected website's exact domain.
 // Never treat the service account's access to another client as authorisation.
-async function discoverGscProperty(token,domain){
+export async function discoverGscProperty(token,domain){
   const result=await fetch('https://www.googleapis.com/webmasters/v3/sites',{
     headers:{authorization:'Bearer '+token}
   });
