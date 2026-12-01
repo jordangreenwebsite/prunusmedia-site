@@ -20,3 +20,7 @@ Delete moves an enquiry to a recoverable Deleted folder, Mark spam moves it to S
 
 ## Turnstile activation (Prunus Media)
 Public widget key 0x4AAAAAAGZd2MxUcOj4XJWv, action prunus-contact, managed widget with interaction-only appearance. In GitHub repository Settings → Environments → portal-production → Environment secrets, add PRUNUS_TURNSTILE_SECRET with the Cloudflare widget secret; never commit or paste the secret into chat. The production deployment passes this as an encrypted Worker secret. The native endpoint requires the secret and validates Siteverify success, exact request hostname and action before saving a new lead or sending email. If verification fails, the user gets a retry message; existing Formspree form stays in service until PUBLIC_PRUNUS_NATIVE_ENQUIRIES=true. Verify real browser success, wrong/missing token rejection and email delivery before enabling the build flag. The widget is not installed on other websites yet.
+
+## Owner notification copy
+
+The five explicitly owned domains retain their existing primary notification address and receive a blind copy at contactprunusmedia@gmail.com whenever the central owner notification handler sends a genuine enquiry. If that address is already the primary recipient, no duplicate copy is sent. Client routes with a server-specified recipient never receive the copy. No sign-in, API key, domain, or client notification settings change. This does not reroute the calculator's separate result emails or any legacy storage-only ingestion path. Spam quarantine still runs before notification.

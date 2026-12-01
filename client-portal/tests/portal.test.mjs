@@ -338,7 +338,7 @@ test('native Prunus enquiry saves once, sends to existing Gmail and exposes only
   assert.equal(result.res.status,200);
   assert.equal(result.res.headers.get('access-control-allow-origin'),'https://prunusmedia.com');
   assert.equal(h.outbound.length,before+1);
-  assert.equal(h.outbound.at(-1).to[0],'contactprunusmedia@gmail.com');
+  assert.equal(h.outbound.at(-1).to[0],'contactprunusmedia@gmail.com');assert.equal(h.outbound.at(-1).bcc,undefined);
   assert.equal(h.outbound.at(-1).reply_to,'person@example.com');
   assert.match(h.outbound.at(-1).text,/Test business/);
   assert.equal((await send('https://prunusmedia.com')).res.status,200);
@@ -428,12 +428,12 @@ test('owned notification settings and explicit email intake preserve client priv
   const send=(item,path,data=payload)=>h.call(path,{method:'POST',origin:null,headers:{authorization:'Bearer '+item.ingest_token},data});
   const before=h.outbound.length;
   assert.equal((await send(uk,'/api/ingest/owned-lead')).res.status,201);
-  assert.equal(h.outbound.length,before+1);assert.equal(h.outbound.at(-1).to[0],'new@example.com');assert.equal(h.outbound.at(-1).reply_to,'reply@example.com');
+  assert.equal(h.outbound.length,before+1);assert.equal(h.outbound.at(-1).to[0],'new@example.com');assert.deepEqual(h.outbound.at(-1).bcc,['contactprunusmedia@gmail.com']);assert.equal(h.outbound.at(-1).reply_to,'reply@example.com');
   assert.equal((await send(uk,'/api/ingest/owned-lead')).res.status,201);assert.equal(h.outbound.length,before+1);
   assert.equal((await send(other,'/api/ingest/owned-lead')).res.status,401);
   assert.equal((await send(art,'/api/ingest/lead')).res.status,201);assert.equal(h.outbound.length,before+1);
   assert.equal((await send(art,'/api/ingest/owned-lead',{...payload,external_id:crypto.randomUUID()})).res.status,201);
-  assert.equal(h.outbound.at(-1).to[0],'michalrebekahart@hotmail.com');
+  assert.equal(h.outbound.at(-1).to[0],'michalrebekahart@hotmail.com');assert.deepEqual(h.outbound.at(-1).bcc,['contactprunusmedia@gmail.com']);
   assert.equal((await h.call('/api/dashboard?client='+uk.client_id,{cookie:admin.cookie})).json.client.contact_email,'owner@example.com');
 });
 
@@ -495,11 +495,11 @@ test('shared public intake routes only the two approved websites, verifies hostn
   assert.equal((await send('https://jpipercleaning.com','uk-valid')).res.status,400);
   assert.equal((await send('https://jpipercleaning.com','bad-action')).res.status,400);
   assert.equal((await send('https://uktradewebsites.co.uk','uk-valid',{package:'Website and SEO'})).res.status,200);
-  assert.equal(h.outbound.at(-1).to[0],'uktradewebsites@gmail.com');
+  assert.equal(h.outbound.at(-1).to[0],'uktradewebsites@gmail.com');assert.deepEqual(h.outbound.at(-1).bcc,['contactprunusmedia@gmail.com']);
   assert.equal((await send('https://uktradewebsites.co.uk','uk-valid')).res.status,200);
   assert.equal(h.outbound.length,before+1);
   assert.equal((await send('https://jpipercleaning.com','jpc-valid',{quote_breakdown:'Estimate £60',source_page:'/request-a-quote/'})).res.status,200);
-  assert.equal(h.outbound.at(-1).to[0],'jordanjpiper@aol.com');
+  assert.equal(h.outbound.at(-1).to[0],'jordanjpiper@aol.com');assert.deepEqual(h.outbound.at(-1).bcc,['contactprunusmedia@gmail.com']);
   const dashboard=await h.call('/api/dashboard?client='+jpc.client_id,{cookie:admin.cookie});
   assert.equal(dashboard.json.leads.length,1);assert.match(dashboard.json.leads[0].message,/Estimate £60/);
 });
@@ -512,10 +512,28 @@ test('Caring Companions public form preserves tenant privacy and fixed client re
  const data=new URLSearchParams({name:'Test Visitor',email:'visitor@example.com',phone:'07700900123',postcode:'NP22 1AA',cancellation_policy_accepted:'Yes',external_id:crypto.randomUUID(),'cf-turnstile-response':'valid','services[]':'Pet sitting',message:'Please send details',recipient:'attacker@example.com'});
  const result=await h.call('/api/public/owned-enquiry',{method:'POST',origin:'https://caringcompanionspetcare.co.uk',headers:{accept:'application/json','content-type':'application/x-www-form-urlencoded'},body:data});
  assert.equal(result.res.status,200);
- assert.equal(h.outbound.at(-1).to[0],'caringcompanionspetsitting@outlook.com');
+ assert.equal(h.outbound.at(-1).to[0],'caringcompanionspetsitting@outlook.com');assert.equal(h.outbound.at(-1).bcc,undefined);
  assert.equal((await h.call('/api/dashboard?client='+created.client_id,{cookie:admin.cookie})).json.leads.length,0);
  const client=await h.login('client@example.com');
  const leads=(await h.call('/api/dashboard?client='+created.client_id,{cookie:client.cookie})).json.leads;
  assert.equal(leads.length,1);assert.match(leads[0].message,/Pet sitting/);
  assert.ok(!(await h.call('/api/admin/owned-enquiries',{cookie:admin.cookie})).json.businesses.some(x=>x.id===created.client_id));
+});
+
+test('owner copy only covers the five owned domains and avoids a duplicate to the same address',async()=>{
+  const {notifyOwnedEnquiry}=await import('../src/owned-enquiry-mail.js');
+  const env=environment(),h=harness(env),admin=await h.login('admin@prunusmedia.com');
+  const add=async(name,slug,domain)=>(await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name,slug,domain,owner_email:'owner@example.com'}})).json;
+  const calc=await add('Calculator','calculator','www.windowcleaningcalculator.co.uk');
+  const send=()=>h.call('/api/ingest/owned-lead',{method:'POST',origin:null,headers:{authorization:'Bearer '+calc.ingest_token},data:{external_id:crypto.randomUUID(),name:'Test enquiry',email:'visitor@example.com',message:'Test only',source_page:'/'}});
+  assert.equal((await send()).res.status,201);
+  assert.deepEqual(h.outbound.at(-1).to,['uktradewebsites@gmail.com']);
+  assert.deepEqual(h.outbound.at(-1).bcc,['contactprunusmedia@gmail.com']);
+  await h.call('/api/admin/owned-enquiry-recipient/'+calc.client_id,{method:'PATCH',cookie:admin.cookie,data:{email:'ContactPrunusMedia@gmail.com'}});
+  assert.equal((await send()).res.status,201);
+  assert.deepEqual(h.outbound.at(-1).to,['ContactPrunusMedia@gmail.com']);
+  assert.equal(h.outbound.at(-1).bcc,undefined);
+  await notifyOwnedEnquiry(env,{domain:'private.example.com',name:'Private',client_id:calc.client_id},{id:crypto.randomUUID(),name:'Test',email:'visitor@example.com',source:'/'},'private@example.com');
+  assert.deepEqual(h.outbound.at(-1).to,['private@example.com']);
+  assert.equal(h.outbound.at(-1).bcc,undefined);
 });

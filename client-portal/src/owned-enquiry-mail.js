@@ -4,6 +4,10 @@ export async function recipientFor(env,domain){
   const row=await env.DB.prepare('SELECT email FROM owned_enquiry_recipients WHERE domain=?').bind(canonicalDomain(domain)).first();
   return row?.email||'';
 }
+// Owner-approved copy recipient. Only the five explicitly owned websites
+// qualify; the fixed-recipient client route must never receive this copy.
+const ownerCopy='contactprunusmedia@gmail.com';
+const copyDomains=new Set(['prunusmedia.com','uktradewebsites.co.uk','jpipercleaning.com','windowcleaningcalculator.co.uk','michalrebekahart.com']);
 // Called only after a new lead has been committed. No visitor-controlled destination.
 export async function notifyOwnedEnquiry(env,site,lead,serverRecipient){
   let status='sent',failure=null;
@@ -16,6 +20,7 @@ export async function notifyOwnedEnquiry(env,site,lead,serverRecipient){
       'Service: '+(lead.service||'Website enquiry'),'Postcode: '+(lead.postcode||'Not supplied'),
       'Page: '+lead.source,'',lead.message||'','View your enquiries: https://portal.prunusmedia.com/'
     ].join('\n')};
+    if(!serverRecipient&&copyDomains.has(canonicalDomain(site.domain))&&recipient.toLowerCase()!==ownerCopy)payload.bcc=[ownerCopy];
     if(validNotificationEmail(lead.email))payload.reply_to=lead.email;
     const res=await fetch('https://api.resend.com/emails',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+env.RESEND_API_KEY,'Idempotency-Key':'owned-enquiry/'+lead.id},body:JSON.stringify(payload)});
     if(!res.ok)throw Error('Resend rejected request: '+res.status);
