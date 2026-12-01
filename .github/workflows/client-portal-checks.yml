@@ -24,6 +24,7 @@ jobs:
           node --check src/editorial.js
           node --check src/gsc.js
           node --check src/seo-keywords.js
+          node --check src/dataforseo.js
           node --check src/research.js
           node --check src/mcp.js
           node --check src/github-pr.js
