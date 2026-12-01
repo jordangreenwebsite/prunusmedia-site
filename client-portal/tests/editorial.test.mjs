@@ -12,7 +12,7 @@ const base='https://portal.prunusmedia.com';
 const A='00000000-0000-4000-8000-00000000000a', B='00000000-0000-4000-8000-00000000000b';
 function harness() {
   const sqlite=new DatabaseSync(':memory:');
-  for(const name of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0018_enquiry_triage.sql','0096_ga4_reporting.sql','0097_seo_keyword_studio.sql','0098_prunus_initial_target_keywords.sql'])
+  for(const name of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0018_enquiry_triage.sql','0096_ga4_reporting.sql','0097_seo_keyword_studio.sql','0098_prunus_initial_target_keywords.sql','0099_dataforseo_optional_provider.sql'])
     sqlite.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
   const db={
     prepare(sql) {
@@ -669,5 +669,161 @@ test('Keyword Studio uses measured GSC queries, compares periods and creates dat
     assert.equal(counters.sites,2);
     r=await h.call('/api/seo/keywords?client='+A,{email:'roofer@example.co.uk'});
     assert.equal(r.res.status,403,'The keyword research console is admin-only');
+  }finally{globalThis.fetch=original;}
+});
+
+
+test('DataForSEO provider defaults to no paid requests, uses manual approvals and isolates websites',async()=>{
+  const h=harness(),original=globalThis.fetch;
+  let response=await h.call('/api/seo/external?client='+A);
+  assert.equal(response.res.status,200,JSON.stringify(response.json));
+  assert.equal(response.json.connected,false);
+  assert.equal(response.json.budget.capCents,0,'All paid requests must start disabled');
+  response=await h.call('/api/seo/external/budget?client='+A,{method:'POST',
+    email:'roofer@example.co.uk',data:{capCents:2500}});
+  assert.equal(response.res.status,403,'Client owner cannot approve third-party spend');
+  response=await h.call('/api/seo/external/budget?client='+A,{method:'POST',data:{capCents:999999}});
+  assert.equal(response.res.status,400,'Provider cap must never exceed the configured ceiling');
+  h.env.DATAFORSEO_API_LOGIN='api_user@example.test';
+  h.env.DATAFORSEO_API_PASSWORD='api-generated-password';
+  let providerCalls=0;
+  globalThis.fetch=async(url,options)=>{
+    providerCalls++;
+    assert.equal(String(url),'https://api.dataforseo.com/v3/dataforseo_labs/google/keyword_overview/live');
+    assert.equal(options.headers.authorization,
+      'Basic '+Buffer.from('api_user@example.test:api-generated-password').toString('base64'));
+    const body=JSON.parse(options.body);
+    assert.equal(body.length,1);
+    assert.equal(body[0].location_code,2826);
+    assert.deepEqual(body[0].keywords,['roof repair swindon']);
+    return new Response(JSON.stringify({status_code:20000,tasks:[{
+      status_code:20000,cost:0.012,result:[{items:[{
+        keyword:'roof repair swindon',
+        keyword_info:{search_volume:320,cpc:1.23,competition:0.43},
+        keyword_properties:{keyword_difficulty:24},
+        search_intent_info:{main_intent:'commercial'}
+      }]}]
+    }]}),{status:200});
+  };
+  try{
+    const id='10000000-0000-4000-8000-000000000001';
+    response=await h.call('/api/seo/external/run?client='+A,{method:'POST',data:{
+      kind:'overview',keyword:'roof repair swindon',requestId:id,explicitApproval:true
+    }});
+    assert.equal(response.res.status,409,'Budget zero must block billable lookup before fetch');
+    assert.equal(providerCalls,0);
+    response=await h.call('/api/seo/external/budget?client='+A,{method:'POST',data:{capCents:300}});
+    assert.equal(response.res.status,200,JSON.stringify(response.json));
+    response=await h.call('/api/seo/external/run?client='+A,{method:'POST',data:{
+      kind:'overview',keyword:'roof repair swindon',requestId:id
+    }});
+    assert.equal(response.res.status,400,'A paid lookup requires per-call explicit approval');
+    response=await h.call('/api/seo/external/run?client='+A,{method:'POST',data:{
+      kind:'overview',keyword:'roof repair swindon',requestId:id,explicitApproval:true
+    }});
+    assert.equal(response.res.status,200,JSON.stringify(response.json));
+    assert.equal(response.json.report.result.items[0].searchVolume,320);
+    assert.equal(response.json.report.result.items[0].keywordDifficulty,24);
+    assert.equal(response.json.budget.reservedCents,0);
+    assert.equal(response.json.budget.spentCents,1.2);
+    assert.equal(providerCalls,1);
+    response=await h.call('/api/seo/external/run?client='+A,{method:'POST',data:{
+      kind:'overview',keyword:'roof repair swindon',requestId:id,explicitApproval:true
+    }});
+    assert.equal(response.res.status,409,'Duplicate idempotency key must not trigger another paid lookup');
+    assert.equal(providerCalls,1);
+    response=await h.call('/api/seo/external?client='+B);
+    assert.equal(response.res.status,200);
+    assert.equal(response.json.reports.length,0,'Other website cannot read the purchased report');
+    response=await h.call('/api/seo/external?client='+A);
+    assert.equal(response.json.reports.length,1);
+    assert.equal(response.json.reports[0].result.items[0].keyword,'roof repair swindon');
+    response=await h.call('/api/seo/external/budget?client='+A,{method:'POST',data:{capCents:0}});
+    assert.equal(response.res.status,409,'Cannot retroactively erase charged budget');
+    response=await h.call('/api/seo/external/run?client='+B,{method:'POST',email:'detailer@example.co.uk',
+      data:{kind:'overview',keyword:'car valeting swindon',requestId:crypto.randomUUID(),explicitApproval:true}});
+    assert.equal(response.res.status,403,'Client users cannot initiate paid lookups');
+  }finally{globalThis.fetch=original;}
+});
+
+test('DataForSEO parser distinguishes independent SERP ranks, competitor data and backlink estimates',async()=>{
+  const {parseDataForSeo}=await import('../src/dataforseo.js');
+  const client={domain:'prunusmedia.com'};
+  let result=parseDataForSeo('serp',{result:[{items:[
+    {type:'organic',rank_group:1,rank_absolute:2,domain:'example.org',url:'https://example.org',title:'Competitor'},
+    {type:'organic',rank_group:2,rank_absolute:3,domain:'prunusmedia.com',
+      url:'https://prunusmedia.com/industries/accountants/',title:'Websites for accountants'},
+    {type:'paid',rank_group:1,rank_absolute:1,domain:'prunusmedia.com',url:'https://prunusmedia.com',title:'Ad'}
+  ]}]},client,'website design');
+  assert.equal(result.checkedTop,10);
+  assert.equal(result.ownPosition,2);
+  assert.equal(result.ownUrl,'https://prunusmedia.com/industries/accountants/');
+  assert.equal(result.all.length,2,'Ad rank is not an organic position');
+  result=parseDataForSeo('serp',{result:[{items:[
+    {type:'organic',rank_group:1,domain:'example.org',url:'https://example.org',title:'Other'}
+  ]}]},client,'website design');
+  assert.equal(result.ownPosition,null);
+  assert.match(result.status,/not evidence of no ranking/i);
+  result=parseDataForSeo('competitor',{result:[{items:[
+    {keyword_data:{keyword:'web design business',keyword_info:{search_volume:250},
+      keyword_properties:{keyword_difficulty:35}},
+      ranked_serp_element:{serp_item:{rank_group:7,url:'https://competitor.co.uk/blog'}}}
+  ]}]},client,'competitor.co.uk');
+  assert.deepEqual(result.rows[0],{
+    keyword:'web design business',searchVolume:250,difficulty:35,competitorPosition:7,
+    url:'https://competitor.co.uk/blog'
+  });
+  result=parseDataForSeo('backlinks',{result:[{backlinks:145,referring_domains:20,
+    referring_main_domains:13,broken_backlinks:3,backlinks_spam_score:10}]},client,'prunusmedia.com');
+  assert.equal(result.referringDomains,20);
+  assert.equal(result.backlinks,145);
+});
+
+
+test('DataForSEO free locations lookup returns verified towns and no billable tasks',async()=>{
+  const h=harness(),original=globalThis.fetch;
+  h.env.DATAFORSEO_API_LOGIN='test-login';
+  h.env.DATAFORSEO_API_PASSWORD='test-secret';
+  let calls=0;
+  globalThis.fetch=async(url,options)=>{
+    calls++;
+    assert.equal(String(url),'https://api.dataforseo.com/v3/serp/google/locations/GB');
+    assert.equal(options.method,'GET');
+    return new Response(JSON.stringify({status_code:20000,tasks:[{
+      status_code:20000,cost:0,result:[
+        {location_code:1012345,location_name:'Swindon,England,United Kingdom',country_iso_code:'GB'},
+        {location_code:1012346,location_name:'Cirencester,England,United Kingdom',country_iso_code:'GB'},
+        {location_code:2840,location_name:'Swindon,Massachusetts,United States',country_iso_code:'US'}
+      ]
+    }]}),{status:200});
+  };
+  try{
+    const r=await h.call('/api/seo/external/locations?client='+A+'&market=uk&q=Swindon');
+    assert.equal(r.res.status,200,JSON.stringify(r.json));
+    assert.deepEqual(r.json.locations,[{code:1012345,name:'Swindon,England,United Kingdom'}]);
+    assert.equal(r.json.free,true);
+    assert.equal(calls,1);
+    assert.equal(h.sqlite.prepare('SELECT COUNT(*) AS n FROM seo_provider_calls').get().n,0,
+      'Free locations should not consume budget or create a billable ledger entry');
+  }finally{globalThis.fetch=original;}
+});
+
+test('Paid DataForSEO request keeps its budget reservation on uncertain external failure',async()=>{
+  const h=harness(),original=globalThis.fetch;
+  h.env.DATAFORSEO_API_LOGIN='test-login';
+  h.env.DATAFORSEO_API_PASSWORD='test-secret';
+  await h.call('/api/seo/external/budget?client='+A,{method:'POST',data:{capCents:150}});
+  globalThis.fetch=async()=>{throw new Error('Simulated remote timeout');};
+  try{
+    const r=await h.call('/api/seo/external/run?client='+A,{method:'POST',data:{
+      kind:'overview',keyword:'roofing company',requestId:'20000000-0000-4000-8000-000000000001',
+      explicitApproval:true
+    }});
+    assert.equal(r.res.status,502,JSON.stringify(r.json));
+    const status=await h.call('/api/seo/external?client='+A);
+    assert.equal(status.json.budget.reservedCents,100,
+      'Unknown charges retain conservative reservation until reconciliation');
+    assert.equal(status.json.budget.spentCents,0);
+    assert.equal(h.sqlite.prepare('SELECT state FROM seo_provider_calls').get().state,'uncertain');
   }finally{globalThis.fetch=original;}
 });

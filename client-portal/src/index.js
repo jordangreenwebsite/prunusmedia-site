@@ -12,6 +12,7 @@ import { extraRoutes, enqueueWeeklyResearch } from './editorial.js';
 import { gscRoute } from './gsc.js';
 import { ga4Route } from './ga4.js';
 import { keywordStudioRoute,captureKeywordSnapshots } from './seo-keywords.js';
+import { dataForSeoRoute } from './dataforseo.js';
 import { researchDiscoveryRoute, runAutomaticDiscovery } from './research.js';
 import { createPrRoute } from './github-pr.js';
 import { mcpHandler } from './mcp.js';
@@ -536,6 +537,8 @@ export default {
       if(analytics)return analytics;
       const keywords=await keywordStudioRoute(request,env,user,url);
       if(keywords)return keywords;
+      const externalSeo=await dataForSeoRoute(request,env,user,url);
+      if(externalSeo)return externalSeo;
       const discovery=await researchDiscoveryRoute(request,env,user,url);
       if(discovery)return discovery;
       const pr=await createPrRoute(request,env,user,url);

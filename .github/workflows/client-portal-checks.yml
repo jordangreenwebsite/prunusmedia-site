@@ -24,6 +24,7 @@ jobs:
           node --check src/editorial.js
           node --check src/gsc.js
           node --check src/seo-keywords.js
+          node --check src/dataforseo.js
           node --check src/research.js
           node --check src/mcp.js
           node --check src/github-pr.js
@@ -35,6 +36,7 @@ jobs:
           node --check public/workspace-ui.js
           node --check public/integrations-ui.js
           node --check public/seo-keywords-ui.js
+          node --check public/seo-external-ui.js
           node --check public/portal-pages.js
       - name: Security and tenant isolation tests
         working-directory: client-portal
