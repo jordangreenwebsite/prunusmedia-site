@@ -123,7 +123,7 @@ async function loadExternalSeo(){
     if(n!==dfsRequest)return;
     dfsData=data;dfsRender();
     dfsState(data.connected?'DataForSEO adapter ready. Paid research remains off until you approve a budget.':
-      'Add the two protected DataForSEO API credentials in the GitHub portal-production environment.');
+      'Add DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD in Cloudflare Worker settings.');
   }catch(e){if(n===dfsRequest)dfsState('Unable to open external SEO reports: '+e.message,true);}
 }
 function dfsResetLocations(){
