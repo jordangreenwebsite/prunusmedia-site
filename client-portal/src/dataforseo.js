@@ -108,13 +108,25 @@ export function parseDataForSeo(kind,task,client,lookup){
   }
   throw Error('Unsupported DataForSEO report.');
 }
+// Prefer the owner-configured Worker pair; retain the previous deployment
+// convention as a fallback. Never combine credentials from different pairs.
+function credentialPair(env){
+  for(const [rawLogin,rawPass] of [
+    [env.DATAFORSEO_LOGIN,env.DATAFORSEO_PASSWORD],
+    [env.DATAFORSEO_API_LOGIN,env.DATAFORSEO_API_PASSWORD]
+  ]){
+    const login=clean(rawLogin,200),pass=clean(rawPass,400);
+    if(login&&pass)return {login,pass};
+  }
+  return null;
+}
 function credentials(env){
-  return !!(clean(env.DATAFORSEO_API_LOGIN,200)&&clean(env.DATAFORSEO_API_PASSWORD,400));
+  return !!credentialPair(env);
 }
 function auth(env){
-  const login=clean(env.DATAFORSEO_API_LOGIN,200),pass=clean(env.DATAFORSEO_API_PASSWORD,400);
-  if(!login||!pass)throw Error('Connect DataForSEO API credentials in GitHub portal-production secrets.');
-  return 'Basic '+btoa(login+':'+pass);
+  const pair=credentialPair(env);
+  if(!pair)throw Error('Configure DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD in Cloudflare Worker settings.');
+  return 'Basic '+btoa(pair.login+':'+pair.pass);
 }
 async function providerApi(env,path,payload){
   const url='https://api.dataforseo.com/v3/'+path;

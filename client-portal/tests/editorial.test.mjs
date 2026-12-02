@@ -684,8 +684,14 @@ test('DataForSEO provider defaults to no paid requests, uses manual approvals an
   assert.equal(response.res.status,403,'Client owner cannot approve third-party spend');
   response=await h.call('/api/seo/external/budget?client='+A,{method:'POST',data:{capCents:999999}});
   assert.equal(response.res.status,400,'Provider cap must never exceed the configured ceiling');
-  h.env.DATAFORSEO_API_LOGIN='api_user@example.test';
-  h.env.DATAFORSEO_API_PASSWORD='api-generated-password';
+  h.env.DATAFORSEO_LOGIN='api_user@example.test';
+  h.env.DATAFORSEO_API_PASSWORD='legacy-password';
+  response=await h.call('/api/seo/external?client='+A);
+  assert.equal(response.json.connected,false,'Do not mix incomplete credential pairs');
+  h.env.DATAFORSEO_PASSWORD='api-generated-password';
+  h.env.DATAFORSEO_API_LOGIN='legacy@example.test';
+  response=await h.call('/api/seo/external?client='+A);
+  assert.equal(response.json.connected,true,'Owner-configured Worker pair is supported');
   let providerCalls=0;
   globalThis.fetch=async(url,options)=>{
     providerCalls++;
