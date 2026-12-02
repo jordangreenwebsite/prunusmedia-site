@@ -18,11 +18,9 @@ Owner-only Search Insights -> DataForSEO Research:
 
 1. Sign up at https://app.dataforseo.com/ . Provider currently advertises a $50 minimum **prepaid top-up**, no subscription and credits that do not expire. Check the live provider dashboard before paying.
 2. Under API Access, obtain the generated **API login and API password**. This is not necessarily the password used to sign in to the provider dashboard.
-3. Open https://github.com/jordangreenwebsite/prunusmedia-site/settings/environments and select `portal-production`.
-4. Add two GitHub environment secrets:
-   - `PRUNUS_DATAFORSEO_API_LOGIN`
-   - `PRUNUS_DATAFORSEO_API_PASSWORD`
-5. Rerun `Deploy Prunus client portal (manual)` on the live main branch, or merge a reviewed client-portal-only change. The deployment script transfers the credentials to the Cloudflare Worker as encrypted runtime secrets. Never paste credentials into a chat, browser form, source code, README, issue or public Github commit.
+3. In Cloudflare Workers & Pages, select `prunus-website-clients` > Settings > Variables and Secrets.
+4. Configure `DATAFORSEO_LOGIN` (login) and `DATAFORSEO_PASSWORD` (encrypted Secret). The owner-configured pair takes precedence. Never paste credentials in chat, source or logs.
+5. Deploy the Worker settings. The existing Wrangler configuration uses `keep_vars: true` to retain dashboard variables, and Wrangler retains existing secrets by default. The older GitHub `portal-production` secret pair remains a backwards-compatible fallback (not required). Verify bindings after future deployments.
 6. Sign in to https://portal.prunusmedia.com/ > select a business > Search insights > DataForSEO Research. Click **Test API credentials (free)**. This is the provider's no-cost `GET /v3/appendix/user_data` endpoint.
 7. Paid research starts with a **$0 monthly limit**. Set an explicit cap for the current UTC month ($0–$60 in this first iteration). The cap resets to $0 at the beginning of a new month, requiring renewed approval. Set a matching account-wide spending limit in the DataForSEO dashboard.
 8. Each paid lookup requires a separate explicit browser confirmation. No scheduled paid calls, autobilling or bulk paid processing.
