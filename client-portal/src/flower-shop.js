@@ -3,7 +3,7 @@ const categories=new Set(['Winter wreaths','Bouquets','Flower buckets','Other fl
 const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...extra}});
 const fail=(message,status=400)=>json({ok:false,error:message},status);
 const idPattern=/^[a-f0-9-]{36}$/i;
-const publicOrigins=new Set(['https://mysweetpeaflowers.com','https://www.mysweetpeaflowers.com','https://mysweetpea-astro-preview.pages.dev','https://mysweetpea-flowers.pages.dev']);
+const publicOrigins=new Set(['https://mysweetpeaflowers.com','https://www.mysweetpeaflowers.com','https://mysweetpea-astro-preview.pages.dev','https://mysweetpea-flowers.pages.dev','https://mysweetpea-editorial-review.pages.dev']);
 const publicFields='id,name,description,category,price_pence,stock,has_photo,updated_at';
 export async function publicFlowerShop(request,env,url){
  if(!url.pathname.startsWith('/api/public/flower-shop'))return null;

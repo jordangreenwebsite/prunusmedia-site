@@ -6,9 +6,9 @@ import worker from '../src/index.js';
 import { normalizeWebsiteDomain } from '../src/website-domain.js';
 
 const base = 'https://portal.prunusmedia.com';
-function environment() {
+function environment(extraMigrations=[]) {
   const sqlite = new DatabaseSync(':memory:');
-  for(const file of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0017_owned_enquiry_recipients.sql','0018_enquiry_triage.sql'])
+  for(const file of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0017_owned_enquiry_recipients.sql','0018_enquiry_triage.sql',...extraMigrations])
     sqlite.exec(readFileSync(new URL('../migrations/'+file,import.meta.url),'utf8'));
   const db = {
     prepare(sql) {
@@ -560,4 +560,42 @@ test('J Piper contact and calculator accept enquiries without a phone and keep s
  assert.ok(dashboard.json.leads.every(l=>!l.phone));
  assert.ok(dashboard.json.leads.some(l=>l.message.includes('Estimate £60')));
  }finally{globalThis.fetch=previous;}
+});
+
+test('My Sweet Pea owner sign-in, product publishing, private sale and tenant isolation',async()=>{
+ const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql']);
+ const {call,login,files}=harness(env);
+ const owner=await login('mysweetpeaflowers@gmail.com');
+ const session=await call('/api/session',{cookie:owner.cookie});
+ assert.equal(session.json.clients.length,1);
+ const client=session.json.clients[0].id;
+ assert.ok(client);
+ const path='/api/flower-shop?client='+encodeURIComponent(client);
+ const anonymous=await call(path);
+ assert.equal(anonymous.res.status,401);
+ const missing=await call('/api/flower-shop?client=another-tenant',{cookie:owner.cookie});
+ assert.equal(missing.res.status,404);
+ const form=new FormData();
+ form.set('name','Test wreath');form.set('description','Test only');form.set('category','Winter wreaths');form.set('price','35');form.set('stock','1');
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR3sAAAAASUVORK5CYII=','base64');
+ form.set('photo',new Blob([png],{type:'image/png'}),'wreath.png');
+ const added=await call(path,{method:'POST',body:form,cookie:owner.cookie});
+ assert.equal(added.res.status,201,JSON.stringify(added.json));
+ const id=added.json.id;
+ assert.equal(files.size,1);
+ const publicPath='/api/public/flower-shop';
+ const list=await call(publicPath,{origin:'https://www.mysweetpeaflowers.com'});
+ assert.equal(list.res.status,200);
+ assert.equal(list.res.headers.get('access-control-allow-origin'),'https://www.mysweetpeaflowers.com');
+ assert.equal(list.json.products.length,1);
+ assert.equal(list.json.products[0].price_pence,3500);
+ assert.equal(list.json.products[0].photo_key,undefined);
+ assert.equal((await call(publicPath+'/photo/'+id)).res.status,200);
+ const sold=await call('/api/flower-shop/'+id+'?client='+encodeURIComponent(client),{method:'PATCH',cookie:owner.cookie,data:{stock:0,active:true}});
+ assert.equal(sold.res.status,200);
+ assert.equal((await call(publicPath)).json.products.length,0);
+ assert.equal((await call(publicPath+'/photo/'+id)).res.status,404);
+ const ownList=await call(path,{cookie:owner.cookie});
+ assert.equal(ownList.json.products[0].stock,0);
+ assert.equal(ownList.json.products[0].active,0);
 });
