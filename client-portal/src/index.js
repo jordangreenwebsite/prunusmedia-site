@@ -2,6 +2,7 @@ import { spamReason } from './enquiry-spam.js';
 import { recipientFor, canonicalDomain, validNotificationEmail, notifyOwnedEnquiry } from './owned-enquiry-mail.js';
 import { ownedPublicEnquiry } from './owned-public-enquiries.js';
 import { flowerActivity } from './flower-activity.js';
+import {publicFlowerShop,flowerShopAdmin} from './flower-shop.js';
 import { prunusEnquiry } from './prunus-enquiries.js';
 import { marketingSchedule } from './marketing-schedule.js';
 import { MARKETING_CRON, runMarketingDelivery } from './marketing-delivery.js';
@@ -439,6 +440,7 @@ async function ingest(request, env, sendNotification=false) {
 export default {
   async fetch(request,env,context) {
     const url=new URL(request.url), path=url.pathname;
+    if(path.startsWith('/api/public/flower-shop')){try{return await publicFlowerShop(request,env,url)||error('Not found.',404)}catch{return error('Shop temporarily unavailable.',503)}}
     if(path==='/api/public/flower-activity'){
       try{return await flowerActivity(request,env);}catch{return new Response(null,{status:503});}
     }
@@ -499,6 +501,7 @@ export default {
       if (path==='/api/auth/verify' && method==='POST') return await verifyCode(request,env);
       const user=await actor(request,env);
       if (!user) return error('Sign in required.',401);
+      const flowerShop=await flowerShopAdmin(request,env,user,url,access);if(flowerShop)return flowerShop;
       const websiteAdmin=await websiteSalesAdmin(request,env,user,url);
       if(websiteAdmin)return websiteAdmin;
       if (path==='/api/auth/logout' && method==='POST') {

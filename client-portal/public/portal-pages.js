@@ -384,6 +384,9 @@ function renderBusinessHome(){
     }
   }
   const links=$('business-quick-links');links.replaceChildren();
+  if(String(state.dashboard.client.domain||'').replace(/^www\./,'')==='mysweetpeaflowers.com'){
+    const button=add(links,'button','My flower shop','secondary');button.type='button';button.addEventListener('click',()=>void openFlowerShop());
+  }
   businessShortcut(links,'calendar','Calendar','See what is coming up');
   businessShortcut(links,admin?'editorial':'content',admin?'Blog planner':'Request content',admin?'Manage articles and approvals':'Ideas, words and files in one form');
   businessShortcut(links,'submissions','Submissions','Follow the progress of requests');
@@ -666,3 +669,24 @@ window.portalAgencyDataReady=function(){
   if(portalView()==='overview')renderBusinessHome();
 };
 mountPortal();
+
+async function openFlowerShop(){
+ const client=state.clientId;if(!client)return;
+ let dialog=document.getElementById('flower-shop-dialog');if(dialog)dialog.remove();
+ dialog=document.createElement('dialog');dialog.id='flower-shop-dialog';document.body.append(dialog);
+ const head=add(dialog,'div',null);add(head,'h2','My flower shop');const close=add(head,'button','Close','secondary');close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());
+ add(dialog,'p','Upload a photograph, set a price and stock. Leave price blank for an enquiry. Online payments for unique products are not yet enabled.');
+ const form=add(dialog,'form',null);const field=(label,name,type)=>{const l=add(form,'label',label),i=add(l,'input',null);i.name=name;i.type=type;return i};
+ const name=field('Product name','name','text');name.required=true;name.maxLength=100;
+ const cat=add(add(form,'label','Category'),'select',null);cat.name='category';for(const c of ['Winter wreaths','Bouquets','Flower buckets','Other flowers']){const o=add(cat,'option',c);o.value=c}
+ const price=field('Price (£), optional','price','number');price.min='0.01';price.step='0.01';
+ const qty=field('Quantity available','stock','number');qty.value='1';qty.min='1';qty.required=true;
+ const photo=field('Photograph','photo','file');photo.accept='image/jpeg,image/png,image/webp';photo.required=true;
+ const desc=add(add(form,'label','Description (optional)'),'textarea',null);desc.name='description';desc.maxLength=1000;
+ const publish=add(form,'button','Publish to website');publish.type='submit';const status=add(dialog,'p','');status.setAttribute('role','status');const list=add(dialog,'div',null);
+ const endpoint='/api/flower-shop?client='+encodeURIComponent(client);
+ async function refresh(){list.replaceChildren();try{const result=await api(endpoint);for(const p of result.products||[]){const row=add(list,'div',null,'portal-next-row');add(row,'strong',p.name);add(row,'span',(p.price_pence==null?'Price on request':'£'+(p.price_pence/100).toFixed(2))+' · '+p.stock+' available · '+(p.active?'Published':'Hidden'));const hide=add(row,'button',p.active?'Hide':'Show','secondary');hide.addEventListener('click',()=>change(p,p.stock,!p.active));const sold=add(row,'button','Sold one privately','secondary');sold.disabled=p.stock<1;sold.addEventListener('click',()=>change(p,Math.max(0,p.stock-1),!!p.active));}}catch(e){status.textContent='Could not load products.'}}
+ async function change(p,stock,active){try{await jsonPost('/api/flower-shop/'+p.id+'?client='+encodeURIComponent(client),{stock,active},'PATCH');await refresh()}catch(e){status.textContent=e.message||'Unable to update product.'}}
+ form.addEventListener('submit',async e=>{e.preventDefault();publish.disabled=true;status.textContent='Publishing…';try{await api(endpoint,{method:'POST',body:new FormData(form)});form.reset();qty.value='1';status.textContent='Product published.';await refresh()}catch(e){status.textContent=e.message||'Unable to publish.'}finally{publish.disabled=false}});
+ dialog.showModal();await refresh();
+}
