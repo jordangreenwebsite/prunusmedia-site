@@ -377,6 +377,12 @@ function renderBusinessHome(){
       stat(stats,label+' (30 days)',Number(item?.last30||0),'Recorded activity · '+Number(item?.total||0)+' all time');
     }
   }
+  if(Array.isArray(state.dashboard.flower_activity)){
+    for(const [kind,label] of [['whatsapp_click','WhatsApp clicks'],['phone_click','Phone clicks'],['email_click','Email clicks'],['checkout_click','Purchase link clicks']]){
+      const item=state.dashboard.flower_activity.find(e=>e.event_type===kind);
+      stat(stats,label+' (30 days)',Number(item?.last30||0),'Intent only, not confirmed sales · '+Number(item?.total||0)+' all time');
+    }
+  }
   const links=$('business-quick-links');links.replaceChildren();
   businessShortcut(links,'calendar','Calendar','See what is coming up');
   businessShortcut(links,admin?'editorial':'content',admin?'Blog planner':'Request content',admin?'Manage articles and approvals':'Ideas, words and files in one form');

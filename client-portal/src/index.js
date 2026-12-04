@@ -1,6 +1,7 @@
 import { spamReason } from './enquiry-spam.js';
 import { recipientFor, canonicalDomain, validNotificationEmail, notifyOwnedEnquiry } from './owned-enquiry-mail.js';
 import { ownedPublicEnquiry } from './owned-public-enquiries.js';
+import { flowerActivity } from './flower-activity.js';
 import { prunusEnquiry } from './prunus-enquiries.js';
 import { marketingSchedule } from './marketing-schedule.js';
 import { MARKETING_CRON, runMarketingDelivery } from './marketing-delivery.js';
@@ -203,7 +204,11 @@ async function getDashboard(env, user, url) {
     const rows=(await env.DB.prepare("SELECT event_type,COUNT(*) AS total,SUM(CASE WHEN created_at>=datetime('now','-30 days') THEN 1 ELSE 0 END) AS last30,MAX(created_at) AS latest FROM calculator_activity WHERE client_id=? GROUP BY event_type").bind(clientId).all()).results;
     calculator_activity=rows;
   }
-  return response({ ok: true, client, leads, customers, requests, sites, calculator_activity, can_manage_enquiries:canManageEnquiries });
+  let flower_activity=null;
+  if(canonicalDomain(client.domain)==='mysweetpeaflowers.com'){
+    flower_activity=(await env.DB.prepare("SELECT event_type,COUNT(*) AS total,SUM(CASE WHEN created_at>=datetime('now','-30 days') THEN 1 ELSE 0 END) AS last30,MAX(created_at) AS latest FROM flower_activity WHERE client_id=? GROUP BY event_type").bind(clientId).all()).results;
+  }
+  return response({ ok: true, client, leads, customers, requests, sites, calculator_activity, flower_activity, can_manage_enquiries:canManageEnquiries });
 }
 async function ownedRecipient(request,env,user,id){
   if(!user.admin)return error('Forbidden.',403);
@@ -434,6 +439,9 @@ async function ingest(request, env, sendNotification=false) {
 export default {
   async fetch(request,env,context) {
     const url=new URL(request.url), path=url.pathname;
+    if(path==='/api/public/flower-activity'){
+      try{return await flowerActivity(request,env);}catch{return new Response(null,{status:503});}
+    }
     if(path==='/api/public/owned-enquiry'){
       try{return await ownedPublicEnquiry(request,env);}catch{return error('Enquiries are temporarily unavailable.',503);}
     }
