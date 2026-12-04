@@ -563,7 +563,7 @@ test('J Piper contact and calculator accept enquiries without a phone and keep s
 });
 
 test('My Sweet Pea owner sign-in, product publishing, private sale and tenant isolation',async()=>{
- const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql','0103_flower_catalogue_fields.sql']);
+ const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql','0103_flower_catalogue_fields.sql','0105_flower_categories.sql']);
  const {call,login,files}=harness(env);
  const owner=await login('mysweetpeaflowers@gmail.com');
  const session=await call('/api/session',{cookie:owner.cookie});
@@ -609,7 +609,7 @@ test('My Sweet Pea owner sign-in, product publishing, private sale and tenant is
 });
 
 test('My Sweet Pea enquiry sends Andrea the message and CCs the agency owner only',async()=>{
- const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql','0103_flower_catalogue_fields.sql']);
+ const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql','0103_flower_catalogue_fields.sql','0105_flower_categories.sql']);
  const h=harness(env);
  const previous=globalThis.fetch;
  globalThis.fetch=async(url,options)=>{
@@ -623,4 +623,6 @@ test('My Sweet Pea enquiry sends Andrea the message and CCs the agency owner onl
  }finally{globalThis.fetch=previous}
 });
 
-test('Imported flower catalogue preserves prices and checkout links without inventing stock',async()=>{const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql','0103_flower_catalogue_fields.sql','0104_import_flower_catalogue.sql']);const h=harness(env);const list=await h.call('/api/public/flower-shop');assert.equal(list.json.products.length,6);assert.ok(list.json.products.every(p=>p.stock_known===0));assert.equal(list.json.products.find(p=>p.legacy_slug==='seasonal-bouquet').checkout_url,'https://pay.sumup.com/b2c/QAGT6KMI');const owner=await h.login('mysweetpeaflowers@gmail.com');const session=await h.call('/api/session',{cookie:owner.cookie});const id=list.json.products[0].id;const item='/api/flower-shop/'+id+'?client='+session.json.clients[0].id;assert.equal((await h.call(item,{method:'PATCH',cookie:owner.cookie,data:{stock:0,active:true}})).res.status,200);assert.equal((await h.call('/api/public/flower-shop')).json.products.length,5);assert.equal((await h.call(item,{method:'DELETE',cookie:owner.cookie})).res.status,200);});
+test('Imported flower catalogue preserves prices and checkout links without inventing stock',async()=>{const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql','0103_flower_catalogue_fields.sql','0104_import_flower_catalogue.sql','0105_flower_categories.sql']);const h=harness(env);const list=await h.call('/api/public/flower-shop');assert.equal(list.json.products.length,6);assert.ok(list.json.products.every(p=>p.stock_known===0));assert.equal(list.json.products.find(p=>p.legacy_slug==='seasonal-bouquet').checkout_url,'https://pay.sumup.com/b2c/QAGT6KMI');const owner=await h.login('mysweetpeaflowers@gmail.com');const session=await h.call('/api/session',{cookie:owner.cookie});const id=list.json.products[0].id;const item='/api/flower-shop/'+id+'?client='+session.json.clients[0].id;assert.equal((await h.call(item,{method:'PATCH',cookie:owner.cookie,data:{stock:0,active:true}})).res.status,200);assert.equal((await h.call('/api/public/flower-shop')).json.products.length,5);assert.equal((await h.call(item,{method:'DELETE',cookie:owner.cookie})).res.status,200);});
+
+test('flower owner can add reusable custom categories and set real inventory',async()=>{const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql','0103_flower_catalogue_fields.sql','0104_import_flower_catalogue.sql','0105_flower_categories.sql']);const h=harness(env);const owner=await h.login('mysweetpeaflowers@gmail.com');const session=await h.call('/api/session',{cookie:owner.cookie});const client=session.json.clients[0].id;const query='?client='+client;const route='/api/flower-shop/categories'+query;assert.equal((await h.call(route,{method:'POST',cookie:owner.cookie,data:{name:'Dried flowers'}})).res.status,201);const list=await h.call('/api/flower-shop'+query,{cookie:owner.cookie});assert.ok(list.json.categories.includes('Dried flowers'));const p=list.json.products[0];const edit=await h.call('/api/flower-shop/'+p.id+query,{method:'PATCH',cookie:owner.cookie,data:{action:'edit',name:p.name,category:'Dried flowers',price:'35',stock:4,active:true}});assert.equal(edit.res.status,200);const updated=(await h.call('/api/public/flower-shop')).json.products.find(x=>x.id===p.id);assert.equal(updated.stock,4);assert.equal(updated.category,'Dried flowers');assert.equal(updated.stock_known,1);});

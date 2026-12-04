@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS flower_categories(client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE, name TEXT NOT NULL COLLATE NOCASE, PRIMARY KEY(client_id,name));
