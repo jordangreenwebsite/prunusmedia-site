@@ -596,3 +596,5 @@
 .seo-dfs-location button{min-height:42px;font-size:12px}
 @media(max-width:760px){.seo-dfs-location{grid-template-columns:repeat(2,minmax(0,1fr))}.seo-dfs-location button{grid-column:2;grid-row:1}}
 @media(max-width:520px){.seo-dfs-location{grid-template-columns:1fr}.seo-dfs-location button{grid-column:1;grid-row:auto}}
+
+#flower-shop-dialog{width:min(680px,calc(100% - 24px));max-height:90dvh;overflow:auto;padding:clamp(16px,3vw,30px);box-sizing:border-box}#flower-shop-dialog .flower-shop-form{display:grid;gap:12px}#flower-shop-dialog input,#flower-shop-dialog select{width:100%;max-width:100%;box-sizing:border-box}#flower-shop-dialog [hidden]{display:none!important}.flower-shop-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.flower-description-editor{border:1px solid #bbb;border-radius:4px;min-height:100px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}.flower-shop-product{display:grid;gap:8px;border-top:1px solid #ddd;padding:14px 0}.flower-shop-list{margin-top:16px}

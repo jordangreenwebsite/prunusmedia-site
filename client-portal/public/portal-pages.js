@@ -377,7 +377,16 @@ function renderBusinessHome(){
       stat(stats,label+' (30 days)',Number(item?.last30||0),'Recorded activity · '+Number(item?.total||0)+' all time');
     }
   }
+  if(Array.isArray(state.dashboard.flower_activity)){
+    for(const [kind,label] of [['whatsapp_click','WhatsApp clicks'],['phone_click','Phone clicks'],['email_click','Email clicks'],['checkout_click','Purchase link clicks']]){
+      const item=state.dashboard.flower_activity.find(e=>e.event_type===kind);
+      stat(stats,label+' (30 days)',Number(item?.last30||0),'Intent only, not confirmed sales · '+Number(item?.total||0)+' all time');
+    }
+  }
   const links=$('business-quick-links');links.replaceChildren();
+  if(String(state.dashboard.client.domain||'').replace(/^www\./,'')==='mysweetpeaflowers.com'){
+    const button=add(links,'button','My flower shop','secondary');button.type='button';button.addEventListener('click',()=>void openFlowerShop());
+  }
   businessShortcut(links,'calendar','Calendar','See what is coming up');
   businessShortcut(links,admin?'editorial':'content',admin?'Blog planner':'Request content',admin?'Manage articles and approvals':'Ideas, words and files in one form');
   businessShortcut(links,'submissions','Submissions','Follow the progress of requests');
@@ -660,3 +669,36 @@ window.portalAgencyDataReady=function(){
   if(portalView()==='overview')renderBusinessHome();
 };
 mountPortal();
+
+async function openFlowerShop(){
+ const client=state.clientId;if(!client)return;
+ document.getElementById('flower-shop-dialog')?.remove();
+ const dialog=document.createElement('dialog');dialog.id='flower-shop-dialog';document.body.append(dialog);
+ const head=add(dialog,'div',null,'flower-shop-actions');add(head,'h2','My flower shop');const close=add(head,'button','Close','secondary');close.addEventListener('click',()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove());
+ add(dialog,'p','Add your flowers to the website. Leave the price blank for price on request. New products are ordered through WhatsApp for now.');
+ const form=add(dialog,'form',null,'flower-shop-form');const title=add(form,'h3','Add a product');
+ const field=(label,key,type)=>{const l=add(form,'label',label),i=add(l,'input',null);i.name=key;i.type=type;return i};
+ const name=field('Product name','name','text');name.required=true;name.maxLength=100;
+ const cat=add(add(form,'label','Category'),'select',null);cat.name='category';for(const c of ['Winter wreaths','Bouquets','Flower buckets','Other flowers']){const o=add(cat,'option',c);o.value=c}
+ const price=field('Price (£), optional','price','number');price.min='0.01';price.step='0.01';
+ const qty=field('Quantity available','stock','number');qty.value='1';qty.min='1';qty.max='10000';qty.required=true;
+ const photo=field('Photograph','photo','file');photo.accept='image/jpeg,image/png,image/webp';photo.required=true;
+ const label=add(form,'label','Description (optional)');label.htmlFor='flower-description';
+ const toolbar=add(form,'div',null,'flower-shop-actions');const editor=add(form,'div',null,'flower-description-editor');editor.id='flower-description';editor.contentEditable='true';editor.setAttribute('role','textbox');editor.setAttribute('aria-label','Description');editor.setAttribute('aria-multiline','true');
+ for(const [command,tag] of [['bold','strong'],['italic','em']]){const b=add(toolbar,'button',null,'secondary');b.type='button';add(b,tag,command==='bold'?'Bold':'Italic');b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>{editor.focus();document.execCommand(command,false)})}
+ editor.addEventListener('paste',e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData?.getData('text/plain')||'')});
+ add(form,'small','Press Enter for a new line. Font and size match your website automatically.');
+ function restore(runs){for(const r of runs){let n=document.createTextNode(r.text);if(r.bold){const b=document.createElement('strong');b.append(n);n=b}if(r.italic){const i=document.createElement('em');i.append(n);n=i}editor.append(n)}}
+ function getRuns(){const runs=[];const push=(text,bold,italic)=>{if(!text)return;const last=runs.at(-1);if(last&&last.bold===bold&&last.italic===italic)last.text+=text;else runs.push({text,bold,italic})};function walk(n,b=false,i=false){if(n.nodeType===3){push(n.textContent,b,i);return}if(!(n instanceof HTMLElement))return;if(n.tagName==='BR'){push('\n',false,false);return}const block=n!==editor&&['DIV','P'].includes(n.tagName);if(block&&runs.length&&!runs.at(-1).text.endsWith('\n'))push('\n',false,false);for(const child of n.childNodes)walk(child,b||['B','STRONG'].includes(n.tagName)||['bold','700'].includes(n.style.fontWeight),i||['I','EM'].includes(n.tagName)||n.style.fontStyle==='italic');if(block&&!runs.at(-1)?.text.endsWith('\n'))push('\n',false,false)}walk(editor);return runs}
+ let editing=null,busy=false;
+ const actions=add(form,'div',null,'flower-shop-actions');const save=add(actions,'button','Publish to website');save.type='submit';const cancel=add(actions,'button','Cancel edit','secondary');cancel.type='button';cancel.hidden=true;
+ const status=add(dialog,'p','');status.setAttribute('role','status');const list=add(dialog,'div',null,'flower-shop-list');
+ const endpoint='/api/flower-shop?client='+encodeURIComponent(client),itemUrl=id=>'/api/flower-shop/'+id+'?client='+encodeURIComponent(client);
+ function reset(){editing=null;form.reset();editor.replaceChildren();qty.value='1';qty.min='1';photo.required=true;photo.parentElement.hidden=false;save.textContent='Publish to website';title.textContent='Add a product';cancel.hidden=true}
+ cancel.addEventListener('click',reset);
+ function edit(p){editing=p;name.value=p.name;cat.value=p.category;price.value=p.price_pence==null?'':String(p.price_pence/100);qty.min='0';qty.value=String(p.stock);photo.required=false;photo.parentElement.hidden=true;editor.replaceChildren();try{if(p.description_rich)restore(JSON.parse(p.description_rich));else editor.textContent=p.description||''}catch{editor.textContent=p.description||''}title.textContent='Edit '+p.name;save.textContent='Save changes';cancel.hidden=false;name.focus();form.scrollIntoView({block:'nearest'})}
+ async function act(p,data,remove=false){if(busy)return;busy=true;try{if(remove)await api(itemUrl(p.id),{method:'DELETE'});else await jsonPost(itemUrl(p.id),data,'PATCH');if(editing?.id===p.id)reset();status.textContent=remove?'Product deleted.':'Product updated.';await refresh()}catch(e){status.textContent=e.message||'Unable to update.'}finally{busy=false}}
+ async function refresh(){list.replaceChildren();try{const result=await api(endpoint);if(!result.products?.length)add(list,'p','No products yet. Add your first product above.');for(const p of result.products||[]){const row=add(list,'div',null,'flower-shop-product');add(row,'strong',p.name);add(row,'span',(p.price_pence==null?'Price on request':'£'+(p.price_pence/100).toFixed(2))+' · '+p.stock+' available · '+(p.active?'Published':'Hidden'));const a=add(row,'div',null,'flower-shop-actions');const button=(label,fn)=>{const b=add(a,'button',label,'secondary');b.type='button';b.addEventListener('click',fn);return b};button('Edit',()=>edit(p));button('Sold one',()=>act(p,{action:'sold-one'})).disabled=p.stock<1;button(p.active?'Hide':'Show',()=>act(p,{stock:p.stock,active:!p.active})).disabled=!p.active&&p.stock<1;button('Delete',()=>{if(confirm('Permanently delete '+p.name+'?'))void act(p,null,true)})}}catch(e){status.textContent='Could not load products.'}}
+ form.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const runs=getRuns();if(runs.map(r=>r.text).join('').length>1000){status.textContent='Description must be under 1,000 characters.';return}busy=true;save.disabled=true;try{const data=new FormData(form);data.set('description_rich',JSON.stringify(runs));if(editing)await jsonPost(itemUrl(editing.id),{action:'edit',name:name.value,category:cat.value,price:price.value,stock:Number(qty.value),active:!!editing.active,description_rich:runs},'PATCH');else await api(endpoint,{method:'POST',body:data});status.textContent=editing?'Changes saved.':'Product published.';reset();await refresh()}catch(e){status.textContent=e.message||'Unable to save.'}finally{busy=false;save.disabled=false}});
+ dialog.showModal();await refresh();
+}

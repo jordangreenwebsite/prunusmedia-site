@@ -21,6 +21,8 @@ export async function notifyOwnedEnquiry(env,site,lead,serverRecipient){
       'Page: '+lead.source,'',lead.message||'','View your enquiries: https://portal.prunusmedia.com/'
     ].join('\n')};
     if(!serverRecipient&&copyDomains.has(canonicalDomain(site.domain))&&recipient.toLowerCase()!==ownerCopy)payload.bcc=[ownerCopy];
+    // Explicit owner-approved CC for My Sweet Pea only, not other managed clients.
+    if(canonicalDomain(site.domain)==='mysweetpeaflowers.com'&&recipient.toLowerCase()!==ownerCopy)payload.cc=[ownerCopy];
     if(validNotificationEmail(lead.email))payload.reply_to=lead.email;
     const res=await fetch('https://api.resend.com/emails',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+env.RESEND_API_KEY,'Idempotency-Key':'owned-enquiry/'+lead.id},body:JSON.stringify(payload)});
     if(!res.ok)throw Error('Resend rejected request: '+res.status);
