@@ -607,3 +607,18 @@ test('My Sweet Pea owner sign-in, product publishing, private sale and tenant is
  assert.equal(ownList.json.products[0].active,0);
  assert.equal((await call(itemPath,{method:'DELETE',cookie:owner.cookie})).res.status,200);assert.equal(files.size,0);assert.equal((await call(path,{cookie:owner.cookie})).json.products.length,0);
 });
+
+test('My Sweet Pea enquiry sends Andrea the message and CCs the agency owner only',async()=>{
+ const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql']);
+ const h=harness(env);
+ const previous=globalThis.fetch;
+ globalThis.fetch=async(url,options)=>{
+ if(url==='https://challenges.cloudflare.com/turnstile/v0/siteverify')return new Response(JSON.stringify({success:true,hostname:'www.mysweetpeaflowers.com',action:'sweetpea-contact'}),{status:200});
+ return previous(url,options);
+ };
+ try{
+ const result=await h.call('/api/public/owned-enquiry',{method:'POST',origin:'https://www.mysweetpeaflowers.com',headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},body:new URLSearchParams({name:'Test Customer',email:'test@example.com',message:'Test flower enquiry',service:'Winter wreaths',source_page:'/contact-us/','cf-turnstile-response':'test-token'}).toString()});
+ assert.equal(result.res.status,200,JSON.stringify(result.json));
+ const sent=h.outbound.at(-1);assert.deepEqual(sent.to,['mysweetpeaflowers@gmail.com']);assert.deepEqual(sent.cc,['contactprunusmedia@gmail.com']);assert.equal(sent.bcc,undefined);assert.equal(sent.reply_to,'test@example.com');
+ }finally{globalThis.fetch=previous}
+});
