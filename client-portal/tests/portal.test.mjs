@@ -563,7 +563,7 @@ test('J Piper contact and calculator accept enquiries without a phone and keep s
 });
 
 test('My Sweet Pea owner sign-in, product publishing, private sale and tenant isolation',async()=>{
- const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql']);
+ const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql','0103_flower_catalogue_fields.sql']);
  const {call,login,files}=harness(env);
  const owner=await login('mysweetpeaflowers@gmail.com');
  const session=await call('/api/session',{cookie:owner.cookie});
@@ -609,7 +609,7 @@ test('My Sweet Pea owner sign-in, product publishing, private sale and tenant is
 });
 
 test('My Sweet Pea enquiry sends Andrea the message and CCs the agency owner only',async()=>{
- const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql']);
+ const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql','0103_flower_catalogue_fields.sql']);
  const h=harness(env);
  const previous=globalThis.fetch;
  globalThis.fetch=async(url,options)=>{
@@ -622,3 +622,5 @@ test('My Sweet Pea enquiry sends Andrea the message and CCs the agency owner onl
  const sent=h.outbound.at(-1);assert.deepEqual(sent.to,['mysweetpeaflowers@gmail.com']);assert.deepEqual(sent.cc,['contactprunusmedia@gmail.com']);assert.equal(sent.bcc,undefined);assert.equal(sent.reply_to,'test@example.com');
  }finally{globalThis.fetch=previous}
 });
+
+test('Imported flower catalogue preserves prices and checkout links without inventing stock',async()=>{const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql','0103_flower_catalogue_fields.sql','0104_import_flower_catalogue.sql']);const h=harness(env);const list=await h.call('/api/public/flower-shop');assert.equal(list.json.products.length,6);assert.ok(list.json.products.every(p=>p.stock_known===0));assert.equal(list.json.products.find(p=>p.legacy_slug==='seasonal-bouquet').checkout_url,'https://pay.sumup.com/b2c/QAGT6KMI');const owner=await h.login('mysweetpeaflowers@gmail.com');const session=await h.call('/api/session',{cookie:owner.cookie});const id=list.json.products[0].id;const item='/api/flower-shop/'+id+'?client='+session.json.clients[0].id;assert.equal((await h.call(item,{method:'PATCH',cookie:owner.cookie,data:{stock:0,active:true}})).res.status,200);assert.equal((await h.call('/api/public/flower-shop')).json.products.length,5);assert.equal((await h.call(item,{method:'DELETE',cookie:owner.cookie})).res.status,200);});

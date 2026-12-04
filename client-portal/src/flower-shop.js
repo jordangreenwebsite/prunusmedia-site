@@ -4,7 +4,7 @@ const json=(data,status=200,extra={})=>new Response(JSON.stringify(data),{status
 const fail=(message,status=400)=>json({ok:false,error:message},status);
 const idPattern=/^[a-f0-9-]{36}$/i;
 const publicOrigins=new Set(['https://mysweetpeaflowers.com','https://www.mysweetpeaflowers.com','https://mysweetpea-astro-preview.pages.dev','https://mysweetpea-flowers.pages.dev','https://mysweetpea-editorial-review.pages.dev']);
-const publicFields='id,name,description,description_rich,category,price_pence,stock,has_photo,updated_at';
+const publicFields='id,name,description,description_rich,category,price_pence,stock,stock_known,has_photo,legacy_image,legacy_slug,checkout_url,checkout_price_pence,min_qty,updated_at';
 function details(d){
  const name=String(d.name||'').trim(),category=String(d.category||''),price=String(d.price??'').trim();
  let rich=null,description=String(d.description||'').trim();
@@ -18,12 +18,12 @@ export async function publicFlowerShop(request,env,url){
  const origin=request.headers.get('origin')||'';
  const headers=publicOrigins.has(origin)?{'access-control-allow-origin':origin,'vary':'Origin'}:{'vary':'Origin'};
  if(url.pathname==='/api/public/flower-shop'){
- const rows=(await env.DB.prepare("SELECT "+publicFields+" FROM flower_products WHERE active=1 AND stock>0 ORDER BY updated_at DESC LIMIT 100").all()).results;
+ const rows=(await env.DB.prepare("SELECT "+publicFields+" FROM flower_products WHERE active=1 AND (stock>0 OR stock_known=0) ORDER BY updated_at DESC LIMIT 100").all()).results;
  return json({ok:true,products:rows},200,headers);
  }
  const match=url.pathname.match(/^\/api\/public\/flower-shop\/photo\/([a-f0-9-]{36})$/i);
  if(!match)return fail('Not found',404);
- const row=await env.DB.prepare('SELECT photo_key FROM flower_products WHERE id=? AND active=1 AND stock>0 AND has_photo=1').bind(match[1]).first();
+ const row=await env.DB.prepare('SELECT photo_key FROM flower_products WHERE id=? AND active=1 AND (stock>0 OR stock_known=0) AND has_photo=1').bind(match[1]).first();
  if(!row)return fail('Not found',404);
  const object=await env.UPLOADS.get(row.photo_key);if(!object)return fail('Not found',404);
  return new Response(object.body,{headers:{'content-type':object.httpMetadata?.contentType||'image/jpeg','cache-control':'no-store','x-content-type-options':'nosniff',...headers}});
@@ -53,19 +53,22 @@ export async function flowerShopAdmin(request,env,user,url,access){
  if(request.method==='DELETE'){
  const row=await env.DB.prepare('DELETE FROM flower_products WHERE id=? AND client_id=? RETURNING photo_key').bind(id,clientId).first();
  if(!row)return fail('Not found',404);
- try{await env.UPLOADS.delete(row.photo_key)}catch{console.error('Flower photo cleanup required')}
+ try{if(row.photo_key)await env.UPLOADS.delete(row.photo_key)}catch{console.error('Flower photo cleanup required')}
  return json({ok:true});
  }
  if(request.method!=='PATCH')return fail('Method not permitted',405);
- if(Number(request.headers.get('content-length')||0)>24000)return fail('Invalid request',413);
- const data=await request.json();
- if(data.action==='sold-one'){const row=await env.DB.prepare("UPDATE flower_products SET stock=MAX(0,stock-1),active=CASE WHEN stock<=1 THEN 0 ELSE active END,updated_at=datetime('now') WHERE id=? AND client_id=? RETURNING id,stock").bind(id,clientId).first();return row?json({ok:true,stock:row.stock}):fail('Not found',404)}
- const stock=Number(data.stock),active=data.active;
+ if(Number(request.headers.get('content-length')||0)>((request.headers.get('content-type')||'').includes('multipart/form-data')?6000000:24000))return fail('Invalid request',413);
+ const data=(request.headers.get('content-type')||'').includes('multipart/form-data')?Object.fromEntries(await request.formData()):await request.json();
+ if(data.action==='sold-one'){const row=await env.DB.prepare("UPDATE flower_products SET stock=MAX(0,stock-1),active=CASE WHEN stock<=1 THEN 0 ELSE active END,updated_at=datetime('now') WHERE id=? AND client_id=? AND stock_known=1 RETURNING id,stock").bind(id,clientId).first();return row?json({ok:true,stock:row.stock}):fail('Not found',404)}
+ const known=data.stock!==null&&data.stock!==''&&data.stock!==undefined,stock=known?Number(data.stock):0,active=data.active==='true'?true:data.active==='false'?false:data.active;
  if(!Number.isInteger(stock)||stock<0||stock>10000||typeof active!=='boolean')return fail('Invalid quantity.');
  let row;
  if(data.action==='edit'){
  const d=details(data);if(!d)return fail('Check product details.');
- row=await env.DB.prepare("UPDATE flower_products SET name=?,description=?,description_rich=?,category=?,price_pence=?,stock=?,active=?,updated_at=datetime('now') WHERE id=? AND client_id=? RETURNING id").bind(d.name,d.description,d.rich,d.category,d.price,stock,active&&stock>0?1:0,id,clientId).first();
- }else row=await env.DB.prepare("UPDATE flower_products SET stock=?,active=?,updated_at=datetime('now') WHERE id=? AND client_id=? RETURNING id").bind(stock,active&&stock>0?1:0,id,clientId).first();
+ const current=await env.DB.prepare('SELECT photo_key FROM flower_products WHERE id=? AND client_id=?').bind(id,clientId).first();if(!current)return fail('Not found',404);
+ let key=null;const photo=data.photo;if(photo&&typeof photo.arrayBuffer==='function'&&photo.size){if(photo.size<12||photo.size>5000000)return fail('Upload a JPEG, PNG or WebP photo up to 5 MB.');const bytes=new Uint8Array(await photo.arrayBuffer()),type=imageType(bytes);if(!type)return fail('Unsupported photo format.');key='flower-shop/'+clientId+'/'+crypto.randomUUID();await env.UPLOADS.put(key,bytes,{httpMetadata:{contentType:type}})}
+ try{row=await env.DB.prepare("UPDATE flower_products SET name=?,description=?,description_rich=?,category=?,price_pence=?,stock=?,stock_known=?,active=?,photo_key=COALESCE(?,photo_key),has_photo=CASE WHEN ? IS NULL THEN has_photo ELSE 1 END,updated_at=datetime('now') WHERE id=? AND client_id=? RETURNING id").bind(d.name,d.description,d.rich,d.category,d.price,stock,known?1:0,active&&(!known||stock>0)?1:0,key,key,id,clientId).first()}catch(e){if(key)await env.UPLOADS.delete(key);throw e}
+ if(key&&current.photo_key)try{await env.UPLOADS.delete(current.photo_key)}catch{console.error('Old flower photo cleanup required')}
+ }else row=await env.DB.prepare("UPDATE flower_products SET stock=?,stock_known=?,active=?,updated_at=datetime('now') WHERE id=? AND client_id=? RETURNING id").bind(stock,known?1:0,active&&(!known||stock>0)?1:0,id,clientId).first();
  return row?json({ok:true}):fail('Not found',404);
 }
