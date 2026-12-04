@@ -619,7 +619,7 @@ test('My Sweet Pea enquiry sends Andrea the message and CCs the agency owner onl
  try{
  const result=await h.call('/api/public/owned-enquiry',{method:'POST',origin:'https://www.mysweetpeaflowers.com',headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},body:new URLSearchParams({name:'Test Customer',email:'test@example.com',message:'Test flower enquiry',service:'Winter wreaths',source_page:'/contact-us/','cf-turnstile-response':'test-token'}).toString()});
  assert.equal(result.res.status,200,JSON.stringify(result.json));
- const sent=h.outbound.at(-1);assert.deepEqual(sent.to,['mysweetpeaflowers@gmail.com']);assert.deepEqual(sent.cc,['contactprunusmedia@gmail.com']);assert.equal(sent.bcc,undefined);assert.equal(sent.reply_to,'test@example.com');
+ const sent=h.outbound.at(-1);assert.deepEqual(sent.to,['mysweetpeaflowers@gmail.com']);assert.deepEqual(sent.cc,['contactprunusmedia@gmail.com']);assert.equal(sent.bcc,undefined);assert.equal(sent.reply_to,'test@example.com');assert.match(sent.html,/PRUNUS MEDIA/);assert.match(sent.html,/Reply by email/);assert.match(sent.html,/Recommended next step/);assert.doesNotMatch(sent.html,/Reply on WhatsApp/);
  }finally{globalThis.fetch=previous}
 });
 
