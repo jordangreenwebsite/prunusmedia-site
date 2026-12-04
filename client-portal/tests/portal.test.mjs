@@ -563,7 +563,7 @@ test('J Piper contact and calculator accept enquiries without a phone and keep s
 });
 
 test('My Sweet Pea owner sign-in, product publishing, private sale and tenant isolation',async()=>{
- const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql']);
+ const env=environment(['0100_my_sweet_pea_workspace.sql','0101_flower_products.sql','0102_flower_description_rich.sql']);
  const {call,login,files}=harness(env);
  const owner=await login('mysweetpeaflowers@gmail.com');
  const session=await call('/api/session',{cookie:owner.cookie});
@@ -591,11 +591,19 @@ test('My Sweet Pea owner sign-in, product publishing, private sale and tenant is
  assert.equal(list.json.products[0].price_pence,3500);
  assert.equal(list.json.products[0].photo_key,undefined);
  assert.equal((await call(publicPath+'/photo/'+id)).res.status,200);
- const sold=await call('/api/flower-shop/'+id+'?client='+encodeURIComponent(client),{method:'PATCH',cookie:owner.cookie,data:{stock:0,active:true}});
+ const itemPath='/api/flower-shop/'+id+'?client='+encodeURIComponent(client);
+ const rich=[{text:'New wreath',bold:true,italic:false},{text:'\nNatural foliage',bold:false,italic:true}];
+ const edit=await call(itemPath,{method:'PATCH',cookie:owner.cookie,data:{action:'edit',name:'Updated wreath',category:'Winter wreaths',price:'39.50',stock:2,active:true,description_rich:rich}});
+ assert.equal(edit.res.status,200,JSON.stringify(edit.json));
+ const updated=(await call(publicPath)).json.products[0];assert.equal(updated.price_pence,3950);assert.equal(updated.stock,2);assert.deepEqual(JSON.parse(updated.description_rich),rich);
+ assert.equal((await call(itemPath,{method:'PATCH',cookie:owner.cookie,data:{action:'edit',name:'Bad',category:'Winter wreaths',stock:1,active:true,description_rich:[{text:'bad',bold:true,italic:false,html:'<script>'}]}})).res.status,400);
+ const one=await call(itemPath,{method:'PATCH',cookie:owner.cookie,data:{action:'sold-one'}});assert.equal(one.json.stock,1);
+ const sold=await call(itemPath,{method:'PATCH',cookie:owner.cookie,data:{action:'sold-one'}});
  assert.equal(sold.res.status,200);
  assert.equal((await call(publicPath)).json.products.length,0);
  assert.equal((await call(publicPath+'/photo/'+id)).res.status,404);
  const ownList=await call(path,{cookie:owner.cookie});
  assert.equal(ownList.json.products[0].stock,0);
  assert.equal(ownList.json.products[0].active,0);
+ assert.equal((await call(itemPath,{method:'DELETE',cookie:owner.cookie})).res.status,200);assert.equal(files.size,0);assert.equal((await call(path,{cookie:owner.cookie})).json.products.length,0);
 });
