@@ -16,3 +16,11 @@ test('rejects cross-tenant links and published items with no link',()=>{
  const noLink=structuredClone(data);delete noLink.businesses[0].articles[1].url;assert.throws(()=>validateMirror(noLink));
 });
 test('no token does not attempt remote access',async()=>assert.equal((await loadBlogMirror({})).status,'not-configured'));
+
+test('accepts established journal and guide routes only for their registered domains',()=>{
+ const article={id:'a',title:'Verified article',date:'2026-12-03',status:'published'};
+ const fixture={version:1,as_of:'2026-12-03',businesses:[{domain:'michalrebekahart.com',articles:[{...article,url:'https://www.michalrebekahart.com/journal/example/'}]},{domain:'windowcleaningcalculator.co.uk',articles:[{...article,url:'https://windowcleaningcalculator.co.uk/guides/example/'}]}]};
+ assert.equal(validateMirror(fixture).businesses.length,2);
+ const wrong=structuredClone(fixture);wrong.businesses[0].articles[0].url='https://michalrebekahart.com/guides/example/';assert.throws(()=>validateMirror(wrong));
+ const foreign=structuredClone(fixture);foreign.businesses[0].articles[0].url='https://windowcleaningcalculator.co.uk/guides/example/';assert.throws(()=>validateMirror(foreign));
+});
