@@ -13,7 +13,7 @@ export function validateMirror(raw){
     const articles=b.articles.map(a=>{
       if(typeof a.id!=='string'||!(/^[a-zA-Z0-9_-]{1,120}$/).test(a.id)||ids.has(a.id)||typeof a.title!=='string'||!a.title.trim()||a.title.length>300||!/^\d{4}-\d{2}-\d{2}$/.test(a.date)||!Number.isFinite(Date.parse(a.date))||!['planned','awaiting','published'].includes(a.status))throw Error('Invalid schedule article');
       ids.add(a.id);let url='';
-      if(a.url){const u=new URL(a.url);if(u.protocol!=='https:'||u.username||u.password||domainKey(u.hostname)!==domain||!u.pathname.startsWith('/blog/'))throw Error('Invalid article link');url=u.href;}
+      if(a.url){const u=new URL(a.url);if(u.protocol!=='https:'||u.username||u.password||domainKey(u.hostname)!==domain||!(u.pathname.startsWith('/blog/')||(domain==='michalrebekahart.com'&&u.pathname.startsWith('/journal/'))||(domain==='windowcleaningcalculator.co.uk'&&u.pathname.startsWith('/guides/'))))throw Error('Invalid article link');url=u.href;}
       if(a.status==='published'&&!url)throw Error('Published article missing verified URL');
       return {id:a.id,title:a.title,date:a.date,status:a.status,url};
     });return {domain,articles};
