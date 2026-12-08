@@ -232,17 +232,17 @@ export function cleanPageHtml(originalHtml, filename) {
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3)>a.breakdance-dropdown-link{
     display:flex!important;align-items:center!important;justify-content:center!important;
     min-height:44px!important;padding:10px 12px!important;
-    border:1px solid #646464!important;border-radius:5px!important;
-    background:#404040!important;color:#f7ead2!important;
+    border:1px solid #d9d2c6!important;border-radius:5px!important;
+    background:#f0e8de!important;color:#303a32!important;
     box-shadow:none!important;text-align:center!important;
   }
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li.prunus-pricing-dropdown-item>a.breakdance-dropdown-link{
-    background:#404040!important;color:#f7ead2!important;border-color:#646464!important;
+    background:#f0e8de!important;color:#303a32!important;border-color:#d9d2c6!important;
   }
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li.prunus-pricing-dropdown-item>a,
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li.prunus-pricing-dropdown-item>a *,
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li.prunus-pricing-dropdown-item .breakdance-dropdown-link__text{
-    color:#ffffff!important;-webkit-text-fill-color:#ffffff!important;
+    color:#303a32!important;-webkit-text-fill-color:#303a32!important;
   }
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3) .breakdance-dropdown-link__label{
     width:auto!important;display:inline-block!important;margin:0!important;padding:0!important;
@@ -264,7 +264,7 @@ export function cleanPageHtml(originalHtml, filename) {
   }
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links{
     display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:18px 18px!important;margin:0!important;padding:16px!important;
+    gap:12px 18px!important;margin:0!important;padding:16px!important;
     width:100%!important;max-width:100%!important;box-sizing:border-box
   }
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3){
@@ -276,31 +276,31 @@ export function cleanPageHtml(originalHtml, filename) {
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(3){grid-column:3}
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3) a{
     display:block!important;min-width:0!important;width:100%!important;
-    background:#414141!important;border:1px solid #626262!important;
+    background:#f0e8de!important;border:1px solid #d9d2c6!important;
     border-radius:5px!important;padding:10px 12px!important;
-    color:#f8e8c3!important;font:600 13px/1.35 "Space Grotesk",Arial,sans-serif!important;
+    color:#303a32!important;font:600 13px/1.35 "Space Grotesk",Arial,sans-serif!important;
     text-decoration:none!important;text-align:center;box-sizing:border-box
   }
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3) a:hover,
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3) a:focus-visible{
-    background:#555!important;outline:2px solid #e8c778;outline-offset:1px
+    background:#e3e9df!important;outline:2px solid #526b56;outline-offset:1px
   }
   .bde-menu-dropdown-27-153 .breakdance-dropdown-links>.pm-industry-menu-group{
     display:block!important;min-width:0!important;max-width:100%;
     padding:0!important;margin:0!important;list-style:none
   }
-  .pm-industry-menu-heading{display:block;color:#e8c778;
+  .pm-industry-menu-heading{display:block;color:#526b56;
     font:700 12px/1.45 "Space Grotesk",Arial,sans-serif;
     letter-spacing:.035em;margin:0 0 8px}
   .pm-industry-menu-group ul{list-style:none;margin:0;padding:0}
   .pm-industry-menu-group li{list-style:none;margin:0}
   .pm-industry-menu-group a{
-    display:block;padding:6px 2px!important;color:#f7f2ec!important;
+    display:block;padding:4px 2px!important;color:#303a32!important;
     text-decoration:none;font:500 12.5px/1.4 "Space Grotesk",Arial,sans-serif;
     white-space:normal!important;overflow-wrap:anywhere
   }
   .pm-industry-menu-group a:hover,.pm-industry-menu-group a:focus-visible{
-    color:#e8c778!important;text-decoration:underline
+    color:#526b56!important;text-decoration:underline
   }
   @media(max-width:780px){
     .bde-menu-dropdown-27-153 .breakdance-dropdown-floater{
@@ -330,6 +330,48 @@ export function cleanPageHtml(originalHtml, filename) {
       margin:20px 0!important
     }
     .pm-industry-menu-group a{padding:10px 3px!important;font-size:14px}
+  }
+
+  header .bde-menu-dropdown-27-153 .breakdance-dropdown-body{
+    background:#faf6ee!important;color:#303a32!important;
+    border:1px solid #ded7cb!important;border-radius:12px;
+    box-shadow:0 12px 36px #303a3220!important;
+    padding:0!important;
+  }
+  header .bde-menu-dropdown-27-153 .breakdance-dropdown-links>.prunus-pricing-dropdown-item{
+    margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important;
+  }
+  @media(min-width:1120px){
+    header .bde-menu-dropdown-27-153{position:static!important}
+    header .bde-menu-27-139,header .bde-menu-27-139 .breakdance-menu,
+    header .bde-menu-27-139 .breakdance-menu-list,
+    header .bde-menu-27-139 .breakdance-menu-item:has(.bde-menu-dropdown-27-153){position:static!important}
+    header .bde-menu-dropdown-27-153 .breakdance-dropdown-floater{
+      left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+      width:min(960px,calc(100vw - 48px))!important;
+      max-width:calc(100vw - 48px)!important;
+    }
+    header .bde-menu-dropdown-27-153 .breakdance-dropdown-body{
+      max-height:min(640px,calc(100dvh - 145px));overflow-y:auto!important;overflow-x:hidden!important;
+    }
+  }
+  @media(max-width:1119px){
+    header .bde-menu-dropdown-27-153 .breakdance-dropdown-floater{
+      position:static!important;width:100%!important;max-width:100%!important;
+      transform:none!important;
+    }
+    header .bde-menu-dropdown-27-153 .breakdance-dropdown-body{
+      max-height:none!important;overflow:visible!important;box-shadow:none!important;
+    }
+    header .bde-menu-dropdown-27-153 .breakdance-dropdown-links{
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    header .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3){
+      grid-row:auto!important;grid-column:auto!important;
+    }
+  }
+  @media(max-width:560px){
+    header .bde-menu-dropdown-27-153 .breakdance-dropdown-links{display:block!important}
   }
   </style>`;
   html = html.replace('</head>', industryMenuCss + '</head>');
