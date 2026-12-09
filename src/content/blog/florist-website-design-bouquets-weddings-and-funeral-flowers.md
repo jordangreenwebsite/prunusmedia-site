@@ -6,8 +6,8 @@ author: "Prunus Media"
 tags:
   - website design
   - small business websites
-image: "/images/blog/florist-mobile-enquiries.jpg"
-imageAlt: "Person using a phone beside an arrangement of flowers"
+image: "/images/blog/florist-arranging-a-bouquet.webp"
+imageAlt: "A florist arranging a bouquet at a flower shop counter"
 draft: false
 ---
 

@@ -6,8 +6,8 @@ author: "Prunus Media"
 tags:
   - website design
   - small business websites
-image: "/images/blog/estate-agency-consultation.jpg"
-imageAlt: "Two people discussing information beside a laptop in an office"
+image: "/images/blog/estate-agency-handover-keys.webp"
+imageAlt: "One person handing house keys to another over a desk"
 draft: false
 ---
 
