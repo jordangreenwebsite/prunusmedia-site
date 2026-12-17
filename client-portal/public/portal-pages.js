@@ -197,6 +197,8 @@ function portalRender(){
   portalClearScreens();
   const page=$('screen-'+view)||$('screen-'+(admin?'dashboard':'overview'));
   page.hidden=false;
+  if(admin&&view==='dashboard')void renderSeoManager();
+  if(admin&&view==='insights')openSeoDashboard();
   if(view==='sales'&&admin&&typeof loadWebsiteSales==='function')void loadWebsiteSales();
   if(view==='my-enquiries'&&admin)void loadMyEnquiries();
   $('overview').hidden=agency;
@@ -231,7 +233,7 @@ function portalRender(){
   const names={dashboard:'Your businesses',businesses:'All businesses','my-enquiries':'My enquiries',ai:'AI & MCP',team:'Team and alerts',
     overview:'Overview',calendar:'Calendar',editorial:'Blog planner',content:'Content request',
     change:'Request a change',submissions:'Submissions',enquiries:'Enquiries',customers:'Customers',files:'Photos and documents',
-    insights:'Search insights',settings:'Business settings'};
+    insights:'SEO Dashboard',settings:'Business settings'};
   document.title=names[view]+' | Client portal';
   if(admin&&agency)renderAgencyHome();
   if(businessViews.has(view))renderBusinessHome();

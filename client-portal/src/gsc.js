@@ -126,7 +126,7 @@ function pageResult(row,domain){
     return {url:url.origin+url.pathname,path:url.pathname.slice(0,220),...summary(row)};
   }catch{return null;}
 }
-export async function getGscMetrics(env,client){
+export async function getGscMetrics(env,client,days=28){
   if(!env.GSC_SERVICE_ACCOUNT_JSON)return {configured:false,reason:'Connect the separate Google Search Console service account in GitHub secrets.'};
   if(client?.gsc_property&&!validProperty(client.gsc_property,client.domain))
     return {configured:false,reason:'The Search Console property does not match this client website.'};
@@ -134,15 +134,15 @@ export async function getGscMetrics(env,client){
   const autoDetected=!client?.gsc_property;
   const property=client.gsc_property||await discoverGscProperty(accessToken,client.domain);
   if(!property)return {configured:false,reason:'No accessible Search Console property was found for this website. Add the exact property in Business settings, or share it with the Prunus service account.'};
-  const from=utcDate(30),to=utcDate(3),prevFrom=utcDate(58),prevTo=utcDate(31);
+  const from=utcDate(days+2),to=utcDate(3),prevFrom=utcDate(days*2+2),prevTo=utcDate(days+3);
   const [current,previous,queries]=await Promise.all([
     querySearchConsole(accessToken,property,from,to,[],1),
     querySearchConsole(accessToken,property,prevFrom,prevTo,[],1),
     querySearchConsole(accessToken,property,from,to,['query'],25)
   ]);
   const [pagesResult,dailyResult]=await Promise.allSettled([
-    querySearchConsole(accessToken,property,from,to,['page'],25),
-    querySearchConsole(accessToken,property,from,to,['date'],50)
+    querySearchConsole(accessToken,property,from,to,['page'],100),
+    querySearchConsole(accessToken,property,from,to,['date'],days)
   ]);
   const queryRows=(queries.rows||[]).slice(0,25).map(r=>({query:clean(r.keys?.[0],180),...summary(r)}));
   const opportunityQueries=queryRows.filter(r=>r.impressions>=10&&r.position>=5&&r.position<=20)
@@ -155,23 +155,25 @@ export async function getGscMetrics(env,client){
     current:summary(current.rows?.[0]),previous:summary(previous.rows?.[0]),
     queries:queryRows,opportunityQueries,
     pages:pagesResult.status==='fulfilled'
-      ?(pagesResult.value.rows||[]).map(row=>pageResult(row,client.domain)).filter(Boolean).slice(0,12)
+      ?(pagesResult.value.rows||[]).map(row=>pageResult(row,client.domain)).filter(Boolean).slice(0,100)
       :[],
     daily:dailyResult.status==='fulfilled'
       ?(dailyResult.value.rows||[])
           .filter(row=>/^\d{4}-\d{2}-\d{2}$/.test(String(row?.keys?.[0]||'')))
-          .slice(0,40).map(row=>({date:row.keys[0],...summary(row)}))
+          .slice(0,days).map(row=>({date:row.keys[0],...summary(row)}))
       :[],
     warnings};
 }
 export async function gscRoute(request,env,user,url){
   if(url.pathname!=='/api/seo'||request.method!=='GET')return null;
   if(!user.admin)return json({error:'Search Console is an agency-only view.'},403);
+  const days=Number(url.searchParams.get('days')??28);
+  if(![7,28,90].includes(days))return json({error:'Choose 7, 28 or 90 days.'},400);
   const clientId=clean(url.searchParams.get('client'),100);
   const client=await allowedClient(env,user,clientId);
   if(!client)return json({error:'Not found.'},404);
   try{
-    return json({client_id:client.id,...await getGscMetrics(env,client)});
+    return json({client_id:client.id,...await getGscMetrics(env,client,days)});
   }catch(err){
     const message=clean(err.message,180);
     return json({error:message.startsWith('Search Console')||message.startsWith('Google')?message:'Unable to load Search Console data.'},502);

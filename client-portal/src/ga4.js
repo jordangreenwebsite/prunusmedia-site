@@ -31,7 +31,7 @@ async function report(token,property,dates,dimensions=[],metrics=['activeUsers',
   const res=await fetch('https://analyticsdata.googleapis.com/v1beta/properties/'+property+':runReport',{
     method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
     body:JSON.stringify({dateRanges:[dates],dimensions:dimensions.map(name=>({name})),
-      metrics:metrics.map(name=>({name})),orderBys,limit:50})
+      metrics:metrics.map(name=>({name})),orderBys,limit:dimensions.includes('date')?90:50})
   });
   if(!res.ok){
     if(res.status===403)throw Error('Google Analytics access denied. Enable the Google Analytics Data API for Prunus SEO Audit and confirm service-account Viewer access to this property.');
@@ -41,14 +41,14 @@ async function report(token,property,dates,dimensions=[],metrics=['activeUsers',
   }
   return res.json();
 }
-export async function getGa4Metrics(env,client){
+export async function getGa4Metrics(env,client,days=28){
   const property=String(client?.ga4_property||'').trim();
   if(!property)return {configured:false,reason:'Add the numeric GA4 property ID in this website’s client settings.'};
   if(!validGa4Property(property))return {configured:false,reason:'GA4 property ID must be numeric (not a G- measurement ID).'};
   if(!env.GSC_SERVICE_ACCOUNT_JSON)return {configured:false,reason:'Add PRUNUS_GSC_SERVICE_ACCOUNT_JSON to GitHub portal-production environment secrets.'};
   const token=await gscToken(env,'https://www.googleapis.com/auth/analytics.readonly');
-  const currentDates={startDate:'28daysAgo',endDate:'yesterday'};
-  const previousDates={startDate:'56daysAgo',endDate:'29daysAgo'};
+  const currentDates={startDate:days+'daysAgo',endDate:'yesterday'};
+  const previousDates={startDate:(2*days)+'daysAgo',endDate:(days+1)+'daysAgo'};
   const [current,previous,channels]=await Promise.all([
     report(token,property,currentDates),
     report(token,property,previousDates),
@@ -68,7 +68,7 @@ export async function getGa4Metrics(env,client){
   if(dailyResult.status!=='fulfilled')warnings.push('Daily traffic trend is temporarily unavailable.');
   return {
     configured:true,property,
-    period:{start:utcDate(28),end:utcDate(1)},
+    period:{start:utcDate(days),end:utcDate(1)},
     previousPeriod:{start:utcDate(56),end:utcDate(29)},
     current:total(current),previous:total(previous),
     channels:(channels.rows||[]).slice(0,20).map(row=>({
@@ -84,7 +84,7 @@ export async function getGa4Metrics(env,client){
       :[],
     dailySessions:dailyResult.status==='fulfilled'
       ?(dailyResult.value.rows||[]).filter(row=>/^\d{8}$/.test(String(row.dimensionValues?.[0]?.value||'')))
-        .slice(0,40).map(row=>({day:row.dimensionValues[0].value,sessions:metric(row,0)}))
+        .slice(0,days).map(row=>({day:row.dimensionValues[0].value,sessions:metric(row,0)}))
       :[],
     warnings
   };
@@ -98,7 +98,9 @@ export async function ga4Route(request,env,user,url){
     'SELECT id,name,domain,ga4_property FROM clients WHERE id=? AND active=1'
   ).bind(clientId).first();
   if(!client)return json({error:'Not found.'},404);
-  try{return json({client_id:client.id,...await getGa4Metrics(env,client)});}
+  const days=Number(url.searchParams.get('days')??28);
+  if(![7,28,90].includes(days))return json({error:'Choose 7, 28 or 90 days.'},400);
+  try{return json({client_id:client.id,...await getGa4Metrics(env,client,days)});}
   catch(err){
     const message=String(err?.message||'');
     return json({error:message.startsWith('Google')?message:'Unable to load Google Analytics data.'},502);

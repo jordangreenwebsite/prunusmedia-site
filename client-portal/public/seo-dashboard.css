@@ -1,0 +1,29 @@
+#seo [hidden],#seo-measurements:not(.show-pages) [aria-labelledby="seo-pages-title"],
+#seo-measurements.show-pages > :is(#seo-metrics,[aria-labelledby="seo-trend-title"],[aria-labelledby="seo-opportunities-title"]){display:none!important}
+#seo,#agency-seo,#seo-studio,#seo-measurements{min-width:0;overflow-wrap:anywhere}
+.report-nav,#seo-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.report-nav{padding-bottom:16px;border-bottom:1px solid #dfd5c8}
+.report-nav button{border:1px solid #dfd5c8;background:transparent;color:#493c3b;border-radius:24px;font:600 14px Arial;padding:11px 16px;cursor:pointer;width:auto}
+.report-nav button:hover{background:#f6ede2}
+.report-nav button[aria-pressed=true]{background:#493538;color:white;border-color:#493538}
+#seo-controls{justify-content:space-between;margin:18px 0}
+#seo-controls label{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0}
+#seo-controls select{width:auto;margin:0}
+#seo .seo-chart-bars{gap:clamp(1px,.2vw,3px)}
+#seo .gain,#agency-seo .gain{color:#206547;font-weight:bold}
+#seo .loss,#agency-seo .loss{color:#a02e36;font-weight:bold}
+#seo-studio,#seo-external{margin-top:0;padding-top:12px;border:0}
+#seo-heading{font-size:1.55rem;margin-bottom:6px}
+.seo-business{display:grid;grid-template-columns:1.25fr 1fr .85fr 1.5fr;align-items:center;gap:14px;font:14px/1.45 Arial;color:#453531;text-decoration:none;padding:15px 8px;border-top:1px solid #e7ded4}
+.seo-business small{display:block;color:#675952;font-size:12px}
+.seo-business:hover,.seo-business:focus-visible{background:#f9efe5}
+@media(max-width:700px){
+.seo-business{grid-template-columns:1fr 1fr;gap:9px}
+.report-nav button{padding:10px 12px;font-size:13px}
+#seo .seo-chart-bars{gap:1px}
+#seo-controls>*{width:100%;justify-content:space-between}
+#seo .seo-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#seo .seo-measure{padding:11px}
+#seo .seo-measure-number{font-size:1.65rem}
+}
+#seo summary{cursor:pointer;font:600 1.4rem "EB Garamond",Georgia,serif;padding:8px 0}#seo summary:hover{text-decoration:underline}

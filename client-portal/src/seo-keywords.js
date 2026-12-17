@@ -6,7 +6,7 @@
  */
 import {gscToken,discoverGscProperty,validProperty} from './gsc.js';
 
-const WINDOW_OPTIONS=[28,90];
+const WINDOW_OPTIONS=[7,28,90];
 const CACHE_MS=8*60*60*1000;
 const MAX_KEYWORDS=2000,MAX_PAGE_PAIRS=800,MAX_TARGETS=120;
 const json=(data,status=200)=>new Response(JSON.stringify({ok:status<400,...data}),{
@@ -104,7 +104,18 @@ async function fetchFromGoogle(env,client,days,existingProperty=''){
     const prior=priorMap.get(row.norm);
     return {...row,prior:prior?metric(prior):null,pages:pageMap.get(row.norm)||[]};
   });
-  return {configured:true,property,periodDays:days,period:{start,end},previousPeriod:{
+  let overview=null;
+  if(days===28){
+    try{
+      const [now,before]=await Promise.all([
+        gscRows(token,property,start,end,[],1),
+        gscRows(token,property,previousStart,previousEnd,[],1)
+      ]);
+      const best=queries.map(opportunity).filter(Boolean).sort((a,b)=>b.score-a.score)[0];
+      overview={end,current:metric(now[0]),previous:metric(before[0]),focus:best?.query||''};
+    }catch{warnings.push('Agency summary unavailable.');}
+  }
+  return {configured:true,overview,property,periodDays:days,period:{start,end},previousPeriod:{
     start:previousStart,end:previousEnd},queries,warnings,
     coverage:{returned:queries.length,maxRequested:MAX_KEYWORDS,
       possiblyTruncated:current.length>=MAX_KEYWORDS,notExhaustive:true,
@@ -166,6 +177,8 @@ async function snapshotReport(env,clientId,report){
   await env.DB.batch(operations);
 }
 async function keywordReport(env,client,days,refresh=false){
+  // The existing D1 cache accepts 28 and 90 only.
+  if(days===7)return fetchFromGoogle(env,client,days);
   const cached=await env.DB.prepare(
     'SELECT payload,fetched_at,property FROM seo_keyword_cache WHERE client_id=? AND period_days=?'
   ).bind(client.id,days).first();
@@ -173,7 +186,7 @@ async function keywordReport(env,client,days,refresh=false){
   try{if(cached)old=JSON.parse(cached.payload);}catch{}
   if(old&&validProperty(cached.property,client.domain)&&
       (!client.gsc_property||client.gsc_property===cached.property)&&
-      !refresh&&Date.now()-Date.parse(cached.fetched_at)<CACHE_MS){
+      !refresh&&(days!==28||old.overview)&&Date.now()-Date.parse(cached.fetched_at)<CACHE_MS){
     return {...old,fromCache:true};
   }
   try{
@@ -251,6 +264,10 @@ async function targetWrite(request,env,client,existing){
 }
 export async function keywordStudioRoute(request,env,user,url){
   const path=url.pathname,method=request.method;
+  if(path==='/api/seo/manager'&&method==='GET'){
+    if(!user?.admin)return json({error:'Agency access required.'},403);
+    return manager(env);
+  }
   const valid=path==='/api/seo/keywords'||path==='/api/seo/targets'||
     /^\/api\/seo\/targets\/[a-f0-9-]{36}$/i.test(path);
   if(!valid)return null;
@@ -259,7 +276,7 @@ export async function keywordStudioRoute(request,env,user,url){
   if(!client)return json({error:'Website not found.'},404);
   if(path==='/api/seo/keywords'&&method==='GET'){
     const days=Number(url.searchParams.get('days')||28);
-    if(!WINDOW_OPTIONS.includes(days))return json({error:'Choose 28 or 90 days.'},400);
+    if(!WINDOW_OPTIONS.includes(days))return json({error:'Choose 7, 28 or 90 days.'},400);
     try{
       const [data,targets]=await Promise.all([
         keywordReport(env,client,days,url.searchParams.get('refresh')==='1'),
@@ -288,20 +305,30 @@ export async function keywordStudioRoute(request,env,user,url){
   }
   return json({error:'Method not allowed.'},405);
 }
-// Existing 03:13 daily portal cron. Ingest a rotating, bounded number of
-// authorised sites to build snapshots without overloading Google's API.
-// No invented zero ranks; failed sites are skipped and retried in a later run.
-export async function captureKeywordSnapshots(env){
+
+// Four sites per half hour. The existing trigger runs 48 times per UTC day.
+export async function captureKeywordSnapshots(env,time=Date.now()){
   if(!env.DB||!env.GSC_SERVICE_ACCOUNT_JSON)return;
-  const rows=(await env.DB.prepare(
-    'SELECT c.id,c.name,c.domain,c.gsc_property FROM clients c WHERE c.active=1 AND (c.gsc_property<>\'\' OR EXISTS (SELECT 1 FROM seo_keyword_cache x WHERE x.client_id=c.id)) ORDER BY c.id LIMIT 150'
-  ).all()).results;
-  if(!rows.length)return;
-  const day=Math.floor(Date.now()/86400000);
-  const start=(day*5)%rows.length;
-  const batch=Array.from({length:Math.min(5,rows.length)},(_,i)=>rows[(start+i)%rows.length]);
-  for(const client of batch){
+  const slot=Math.floor(time/1800000)%48;
+  const {results}=await env.DB.prepare(
+    'SELECT id,name,domain,gsc_property FROM clients WHERE active=1 ORDER BY id LIMIT 4 OFFSET ?'
+  ).bind(slot*4).all();
+  for(const client of results){
     try{await keywordReport(env,client,28,true);}
     catch{console.error('Daily SEO snapshot unavailable for one authorised website.');}
   }
+}
+
+// Only return summary figures, never query lists or credentials across sites.
+async function manager(env){
+  const {results}=await env.DB.prepare(`
+    SELECT c.id,c.domain,c.gsc_property,k.property,k.fetched_at,
+      CASE WHEN json_valid(k.payload) THEN json_extract(k.payload,'$.overview') END AS overview
+    FROM clients c LEFT JOIN seo_keyword_cache k ON k.client_id=c.id AND k.period_days=28
+    WHERE c.active=1 ORDER BY c.name`).all();
+  return json({sites:results.map(r=>{
+    if(!r.overview||!validProperty(r.property,r.domain)||
+      (r.gsc_property&&r.gsc_property!==r.property))return {id:r.id};
+    return {id:r.id,updated:r.fetched_at,...JSON.parse(r.overview)};
+  })});
 }

@@ -566,6 +566,8 @@ export default {
     if (!env.DB) return;
     if(_event?.cron===MARKETING_CRON){
       try{await runMarketingDelivery(env);}catch{console.error('Marketing delivery check unavailable');}
+      try{await captureKeywordSnapshots(env,_event.scheduledTime);}
+      catch{console.error('SEO keyword snapshot runner unavailable.');}
       return;
     }
     const now=Date.now();
@@ -578,9 +580,6 @@ export default {
     // Daily idempotent scheduling creates one weekly research task per active client.
     // Research itself requires human/source verification and is never invented here.
     await enqueueWeeklyResearch(env);
-    // Daily bounded Search Console keyword snapshots; agency-only records.
-    try{await captureKeywordSnapshots(env);}
-    catch{console.error('SEO keyword snapshot runner unavailable.');}
     try{await repairWebsiteSales(env);}catch{console.error('Website sales billing reconciliation unavailable');}
     // Optional external Brave API discovery: source candidates only, never
     // a verified claim, approval, draft publication, or GitHub deployment.
