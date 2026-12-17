@@ -11,12 +11,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/seo-dashboard.css">
   <script src="/app.js" defer></script>
   <script src="/editorial-ui.js" defer></script>
   <script src="/workspace-ui.js" defer></script>
   <script src="/integrations-ui.js" defer></script>
   <script src="/seo-keywords-ui.js" defer></script>
   <script src="/seo-external-ui.js" defer></script>
+  <script src="/seo-dashboard.js" defer></script>
   <script src="/portal-pages.js" defer></script>
   <script src="/website-sales-ui.js" defer></script>
   <link rel="stylesheet" href="/website-sales.css">
@@ -121,7 +123,7 @@
         <a href="/?view=enquiries" data-portal-route="enquiries" data-context="business" data-permission="own-enquiries" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>Enquiries</span></a>
         <a href="/?view=customers" data-portal-route="customers" data-context="business" data-permission="own-enquiries" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Customers</span></a>
         <a href="/?view=files" data-portal-route="files" data-context="business" data-permission="both" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-files"></use></svg><span>Photos & documents</span></a>
-        <a href="/?view=insights" data-portal-route="insights" data-context="business" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Search insights</span></a>
+        <a href="/?view=insights" data-portal-route="insights" data-context="business" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>SEO Dashboard</span></a>
         <a href="/?view=settings" data-portal-route="settings" data-context="business" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Business settings</span></a>
         <a href="https://audit.prunusmedia.com/" data-private-audit-link hidden class="workspace-nav-link" data-audit-context="business"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website audits</span></a>
         <div class="sidebar-footer"><span>Secure client portal</span><small>Your permissions determine the pages you can access</small></div>
@@ -156,7 +158,7 @@
           <a href="/?view=enquiries" data-portal-route="enquiries" data-context="business" data-permission="own-enquiries" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>Enquiries</span></a>
         <a href="/?view=customers" data-portal-route="customers" data-context="business" data-permission="own-enquiries" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Customers</span></a>
           <a href="/?view=files" data-portal-route="files" data-context="business" data-permission="both" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-files"></use></svg><span>Photos & documents</span></a>
-          <a href="/?view=insights" data-portal-route="insights" data-context="business" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Search insights</span></a>
+          <a href="/?view=insights" data-portal-route="insights" data-context="business" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>SEO Dashboard</span></a>
           <a href="/?view=settings" data-portal-route="settings" data-context="business" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Business settings</span></a>
           <a href="https://audit.prunusmedia.com/" data-private-audit-link hidden class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website audits</span></a>
           <a href="/?view=businesses" data-back-businesses class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>← All businesses</span></a>
@@ -176,6 +178,11 @@
         <p class="eyebrow">AGENCY DASHBOARD</p><h1>Your businesses</h1>
         <p class="subtle">Choose a business to manage its calendar, content and website. Your agency controls stay separate from what the client sees.</p>
         <div id="agency-stat-cards" class="portal-stat-grid" aria-live="polite"></div>
+        <section class="panel" id="agency-seo">
+          <h2>SEO Manager</h2>
+          <p class="subtle">Daily Google reports comparing the last 28 days with the previous 28. Sites with work to review appear first. Open a business for details.</p>
+          <div id="seo-roster" aria-live="polite"></div>
+        </section>
         <div class="portal-screen-head"><h2>Your websites and clients</h2><a href="/?view=businesses" data-portal-route="businesses" class="secondary portal-inline-link">Manage businesses →</a></div>
         <div id="agency-dashboard-cards" class="portal-business-grid" aria-live="polite"></div>
       </section>
@@ -272,7 +279,7 @@
         </section>
       </section>
       <section id="screen-files" class="portal-screen" hidden><p class="eyebrow">MEDIA LIBRARY</p><h1>Photos &amp; documents</h1><div id="business-files-slot"></div></section>
-      <section id="screen-insights" class="portal-screen" hidden><p class="eyebrow">AGENCY / SEO</p><h1>Search insights</h1><div id="business-seo-slot"></div></section>
+      <section id="screen-insights" class="portal-screen" hidden><p class="eyebrow">AGENCY / SEO</p><h1>SEO Dashboard</h1><div id="business-seo-slot"></div></section>
       <section id="screen-settings" class="portal-screen" hidden>
         <p class="eyebrow">AGENCY / BUSINESS</p><h1>Business settings</h1>
         <p class="subtle">Only the agency can manage publishing destinations and external connections. A saved repository is not automatically authorised for uploads.</p>
@@ -355,57 +362,49 @@
       </section>
       
       <section id="seo" class="panel seo-panel" aria-labelledby="seo-heading">
-        <div class="panel-heading">
-          <div><p class="eyebrow">MEASURED SEARCH PERFORMANCE</p><h2 id="seo-heading">Google Search Console</h2></div>
-          <button id="seo-refresh" class="secondary" type="button">Refresh insights</button>
+        <nav class="report-nav" aria-label="SEO reports"><button type="button" data-report="overview" aria-pressed="true">Overview</button><button type="button" data-report="keywords" aria-pressed="false">Keywords</button><button type="button" data-report="opportunities" aria-pressed="false">Opportunities</button><button type="button" data-report="pages" aria-pressed="false">Pages</button><button type="button" data-report="research" aria-pressed="false">Research</button></nav>
+        <div id="seo-controls">
+          <label>Reporting period <select id="seo-kw-period"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option></select></label>
+          <button id="seo-refresh" class="secondary" type="button">Refresh Google data</button>
         </div>
-        <p class="subtle">Actual Google Search Console data for the selected website, not estimated rankings. The most recent few days may not be final.</p>
+        <div id="search-summary">
+        <h2 id="seo-heading" >Google Search Console</h2>
         <p id="seo-status" class="message" role="status" aria-live="polite">Add a Search Console property to connect performance data.</p>
         <div id="seo-measurements" class="seo-measurements" hidden>
           <p id="seo-period" class="meta"></p>
           <div id="seo-metrics" class="seo-metric-grid"></div>
           <p id="seo-source-note" class="subtle seo-source-note"></p>
           <p id="seo-partial-warning" class="subtle seo-source-note" hidden></p>
-          <section class="seo-subsection" aria-labelledby="seo-opportunities-title">
-            <h3 id="seo-opportunities-title">Queries worth reviewing</h3>
-            <p class="subtle">Searches with at least 10 impressions and average positions 5–20. These are candidates for research, not promises of a ranking improvement.</p>
-            <div id="seo-opportunities" class="seo-opportunities-list" aria-live="polite"></div>
-          </section>
           <section class="seo-subsection" aria-labelledby="seo-trend-title">
             <h3 id="seo-trend-title">Google Search clicks by day</h3>
             <div id="seo-trend" class="seo-visual-chart" role="img" aria-label="No Search Console trend available yet"></div>
           </section>
-          <h3>Top search queries</h3>
-          <div class="seo-table-wrap">
-            <table class="seo-query-table">
-              <thead><tr><th>Search query</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Position</th></tr></thead>
-              <tbody id="seo-query-rows"></tbody>
-            </table>
-          </div>
+          <section class="seo-subsection" aria-labelledby="seo-opportunities-title">
+            <h3 id="seo-opportunities-title">What needs attention?</h3>
+            <p class="subtle">Start with these searches. Open Opportunities for suggested changes and matching pages.</p>
+            <div id="seo-opportunities" class="seo-opportunities-list" aria-live="polite"></div>
+          </section>
           <section class="seo-subsection" aria-labelledby="seo-pages-title">
             <h3 id="seo-pages-title">Pages appearing in Google Search</h3>
-            <p class="subtle">Measured clicks and impressions for individual pages, not general website visits.</p>
+            <p class="subtle">Up to 100 pages reported by Google. Compare clicks with the number of times each page appeared.</p>
+            <label>Sort pages <select id="seo-page-order"><option value="clicks">Most clicks</option><option value="impressions">Most impressions</option><option value="low">Fewest clicks, highest impressions first</option></select></label>
             <div class="seo-table-wrap">
               <table class="seo-query-table">
-                <thead><tr><th>Page</th><th>Clicks</th><th>Impressions</th><th>Avg. position</th></tr></thead>
+                <thead><tr><th>Page</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Avg. position</th></tr></thead>
                 <tbody id="seo-page-rows"></tbody>
               </table>
             </div>
           </section>
         </div>
-        <section id="seo-studio" class="seo-studio seo-analytics" aria-labelledby="seo-studio-heading">
+        </div><section hidden id="seo-studio" class="seo-studio seo-analytics" aria-labelledby="seo-studio-heading">
           <div class="panel-heading">
             <div>
               <p class="eyebrow">ORGANIC SEARCH INTELLIGENCE</p>
               <h2 id="seo-studio-heading">Keyword Studio</h2>
-              <p class="subtle">What Google actually shows your website for, what to improve, and the keywords you want to win.</p>
+              <p class="subtle">Google reports leading searches and omits some low-volume queries.</p>
             </div>
           </div>
           <div class="seo-studio-toolbar">
-            <label>Period
-              <select id="seo-kw-period"><option value="28">Last 28 completed days</option><option value="90">Last 90 completed days</option></select>
-            </label>
-            <button id="seo-kw-refresh" type="button" class="secondary">Refresh Google data</button>
             <button id="seo-kw-csv" type="button" class="secondary" disabled>Export CSV</button>
           </div>
           <p id="seo-kw-status" class="message" role="status">Select a website to see keyword visibility.</p>
@@ -414,7 +413,7 @@
             <div id="seo-kw-stats" class="seo-metric-grid"></div>
             <nav class="seo-studio-tabs" aria-label="Keyword analysis views">
               <button type="button" data-kw-tab="discovered" class="is-selected" aria-pressed="true">Search queries</button>
-              <button type="button" data-kw-tab="opportunities" aria-pressed="false">Opportunities</button>
+              <button hidden type="button" data-kw-tab="opportunities" aria-pressed="false">Opportunities</button>
               <button type="button" data-kw-tab="targets" aria-pressed="false">Target keywords</button>
               <button type="button" data-kw-tab="history" aria-pressed="false">History</button>
             </nav>
@@ -478,7 +477,7 @@
             </section>
           </div>
         </section>
-        <section id="seo-external" class="seo-analytics seo-external" aria-labelledby="seo-external-heading">
+        <section hidden id="seo-external" class="seo-analytics seo-external" aria-labelledby="seo-external-heading">
           <div class="panel-heading">
             <div>
               <p class="eyebrow">EXTERNAL COMPETITIVE INTELLIGENCE</p>
@@ -552,10 +551,11 @@
           </div>
           <div id="seo-dfs-reports" class="seo-dfs-reports" aria-live="polite"></div>
         </section>
-        <div class="seo-analytics" aria-labelledby="ga4-heading">
+        <details class="seo-analytics" aria-labelledby="ga4-heading">
+          <summary>Website traffic and conversions</summary>
           <div class="panel-heading">
             <div><p class="eyebrow">MEASURED WEBSITE ENGAGEMENT</p><h2 id="ga4-heading">Google Analytics 4</h2></div>
-            <button id="ga4-refresh" class="secondary" type="button">Refresh analytics</button>
+
           </div>
           <p class="subtle">Actual visits and engagement from the Google Analytics Data API for this selected website. Tracks only visitors who consented to analytics where consent is required. Not estimated SEO traffic.</p>
           <p id="ga4-status" class="message" role="status" aria-live="polite">Connect the numeric GA4 property ID to see measured website engagement.</p>
@@ -577,7 +577,7 @@
             </div>
             <section class="seo-subsection" aria-labelledby="ga4-pages-title">
               <h3 id="ga4-pages-title">Landing pages bringing people in</h3>
-              <p class="subtle">The first page of each website session, from all sources. Search Console above shows pages appearing in Google results.</p>
+              <p class="subtle">The first page of each website session, from all sources. The Pages tab shows pages appearing in Google results.</p>
               <div class="seo-table-wrap">
                 <table class="seo-query-table">
                   <thead><tr><th>Landing page</th><th>Sessions</th><th>Engagement</th><th>Key events</th></tr></thead>
@@ -586,7 +586,7 @@
               </div>
             </section>
           </div>
-        </div>
+        </details>
       </section>
       <div class="two-col">
         <section id="enquiries" class="panel">

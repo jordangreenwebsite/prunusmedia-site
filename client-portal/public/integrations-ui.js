@@ -31,7 +31,7 @@ function seoEmptyRow(parent,message,columnCount){
 function seoBarChart(node,values,dateKey,countKey,description){
   node.replaceChildren();
   const valuesInOrder=(values||[]).slice().sort((a,b)=>String(a[dateKey]).localeCompare(String(b[dateKey])));
-  const points=valuesInOrder.filter(d=>Number.isFinite(Number(d[countKey]))).slice(-35);
+  const points=valuesInOrder.filter(d=>Number.isFinite(Number(d[countKey]))).slice(-90);
   if(!points.length){
     node.setAttribute('aria-label','No '+description.toLowerCase()+' recorded for this period.');
     add(node,'p','There is not enough dated data to draw a trend yet.','subtle');
@@ -55,15 +55,15 @@ function seoBarChart(node,values,dateKey,countKey,description){
   add(axis,'span',String(points[points.length-1][dateKey]));
 }
 async function loadSeoInsights(){
-  const target=$('seo-status'),grid=$('seo-metrics'),root=$('seo-query-rows');
+  const target=$('seo-status'),grid=$('seo-metrics');
   const requestId=++seoRequest;
-  grid.replaceChildren();root.replaceChildren();
+  grid.replaceChildren();
   $('seo-measurements').hidden=true;
   target.classList.remove('error');
   if(!state.clientId){target.textContent='Select a website to see measured search performance.';return;}
   target.textContent='Checking Search Console…';
   try{
-    const data=await api('/api/seo?client='+encodeURIComponent(state.clientId));
+    const data=await api('/api/seo?client='+encodeURIComponent(state.clientId)+'&days='+seoDays());
     if(requestId!==seoRequest)return;
     if(!data.configured){
       target.textContent=data.reason||'Search Console is not connected for this website.';
@@ -72,7 +72,7 @@ async function loadSeoInsights(){
     target.textContent='';
     $('seo-measurements').hidden=false;
     $('seo-period').textContent=data.period.start+' to '+data.period.end+
-      ' · Finalised Search Console data · Comparison with preceding 28 days';
+      ' · Finalised Search Console data · Comparison with preceding '+seoDays()+' days';
     $('seo-source-note').textContent=(data.autoDetected?'Automatically matched shared property: ':'Search Console property: ')+data.property;
     const gscWarning=$('seo-partial-warning');
     gscWarning.hidden=!data.warnings?.length;
@@ -81,41 +81,31 @@ async function loadSeoInsights(){
     measure(grid,'Search impressions',number(data.current.impressions),seoDelta(data.current.impressions,data.previous.impressions));
     measure(grid,'Average CTR',seoPercent(data.current.ctr),'Share of impressions generating Google clicks');
     measure(grid,'Average position',data.current.position?data.current.position.toFixed(1):'—','Average across search impressions, not a fixed keyword ranking');
+    seoChanges(grid,data);
     const opportunities=$('seo-opportunities');
     opportunities.replaceChildren();
-    for(const item of data.opportunityQueries||[]){
+    if(data.current.clicks<data.previous.clicks)
+      add(opportunities,'p','Clicks fell by '+number(data.previous.clicks-data.current.clicks)+'. Review the Pages report for high-visibility pages with few clicks.');
+    for(const item of (data.opportunityQueries||[]).slice(0,3)){
       const card=add(opportunities,'div',null,'seo-opportunity-item');
-      add(card,'strong',item.query);
+      add(card,'strong',(item.clicks?'Review page content for “':'Check the title and description for “')+item.query+'”');
       add(card,'span',number(item.impressions)+' impressions · '+number(item.clicks)+
         ' clicks · Avg. position '+item.position.toFixed(1),'subtle');
     }
-    if(!data.opportunityQueries?.length){
+    if(!data.opportunityQueries?.length&&!opportunities.children.length){
       add(opportunities,'p','No qualifying opportunities yet. We will surface search terms once Google has enough impressions and position data.','subtle');
     }
     seoBarChart($('seo-trend'),data.daily,'date','clicks','Google Search clicks');
-    for(const item of data.queries||[]){
-      seoRow(root,[item.query,number(item.clicks),number(item.impressions),
-        seoPercent(item.ctr),item.position.toFixed(1)]);
-    }
-    if(!data.queries?.length)seoEmptyRow(root,'No search queries returned for this reporting period.',5);
-    const pageRows=$('seo-page-rows');
-    pageRows.replaceChildren();
-    for(const item of data.pages||[]){
-      const row=add(pageRows,'tr'),cell=add(row,'td');
-      const link=add(cell,'a',item.path||'/');
-      link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
-      add(row,'td',number(item.clicks));
-      add(row,'td',number(item.impressions));
-      add(row,'td',item.position.toFixed(1));
-    }
-    if(!data.pages?.length)seoEmptyRow(pageRows,'No Google Search page data reported for this period.',4);
+    const pages=data.pages||[];
+    $('seo-page-order').onchange=()=>renderSearchPages(pages);
+    renderSearchPages(pages);
   }catch(err){
     if(requestId!==seoRequest)return;
     target.textContent='Search Console unavailable: '+err.message;
     target.classList.add('error');
   }
 }
-$('seo-refresh').addEventListener('click',()=>loadSeoInsights());
+
 
 // Independent GA4 panel; an unconnected Search Console property must not
 // prevent measured website engagement from loading, and vice versa.
@@ -129,7 +119,7 @@ async function loadGa4Insights(){
   if(!state.clientId){target.textContent='Select a website to view its Analytics report.';return;}
   target.textContent='Checking Google Analytics…';
   try{
-    const data=await api('/api/ga4?client='+encodeURIComponent(state.clientId));
+    const data=await api('/api/ga4?client='+encodeURIComponent(state.clientId)+'&days='+seoDays());
     if(requestId!==ga4Request)return;
     if(!data.configured){
       target.textContent=data.reason||'Google Analytics is not connected for this website.';
@@ -138,7 +128,7 @@ async function loadGa4Insights(){
     target.textContent='';
     $('ga4-measurements').hidden=false;
     $('ga4-period').textContent=data.period.start+' to '+data.period.end+
-      ' · GA4 (last 28 completed days) · Previous 28 days comparison';
+      ' · Analytics · Compared with the previous '+seoDays()+' days';
     const organicSessions=(data.channels||[]).filter(item=>item.channel==='Organic Search')
       .reduce((sum,item)=>sum+Number(item.sessions||0),0);
     measure(grid,'Active users',number(data.current.users),seoDelta(data.current.users,data.previous.users));
@@ -171,7 +161,7 @@ async function loadGa4Insights(){
     target.classList.add('error');
   }
 }
-$('ga4-refresh').addEventListener('click',()=>loadGa4Insights());
+
 
 
 // A reviewed PR is only available for the current live Prunus Media website.
@@ -204,4 +194,21 @@ function renderGitHubPrControl(box,post){
     }catch(err){message.textContent=err.message;message.classList.add('error');}
     finally{button.disabled=false;}
   });
+}
+
+function renderSearchPages(pages){
+    const key=$('seo-page-order').value;
+    pages.sort((a,b)=>key==='low'?a.clicks-b.clicks||b.impressions-a.impressions:b[key]-a[key]);
+    const pageRows=$('seo-page-rows');
+    pageRows.replaceChildren();
+    for(const item of pages){
+      const row=add(pageRows,'tr'),cell=add(row,'td');
+      const link=add(cell,'a',item.path||'/');
+      link.href=item.url;link.target='_blank';link.rel='noopener noreferrer';
+      add(row,'td',number(item.clicks));
+      add(row,'td',number(item.impressions));
+      add(row,'td',seoPercent(item.ctr));
+      add(row,'td',item.position.toFixed(1));
+    }
+    if(!pages.length)seoEmptyRow(pageRows,'No Google Search page data reported for this period.',5);
 }

@@ -84,7 +84,7 @@ function kwRows(){
     kwCell(row,kwNum(item.clicks));
     kwCell(row,kwPct(item.ctr));
     kwCell(row,kwPos(item.position));
-    kwCell(row,kwPositionChange(item));
+    rankColour(kwCell(row,kwPositionChange(item)),item);
     const url=add(row,'td');
     kwPageLink(url,item.pages?.[0]?.path);
     const actions=add(row,'td');
@@ -225,15 +225,15 @@ function kwRender(){
       ' · Google reports top queries, not every search or a precise daily SERP position.')
     :String(kwData.reason||'Google Search Console is not connected.');
   kwRenderSummary();kwRows();kwOpportunities();kwTargetRows();kwHistory();
-  if(!kwData.configured)kwTabShow('targets');
+  if(!kwData.configured&&kwTab!=='opportunities')kwTabShow('targets');
   else kwTabShow(kwTab);
 }
 async function loadKeywordStudio(refresh=false){
   const seq=++kwRequest;
-  kwData=null;kwGet('report').hidden=true;
+  kwData=null;kwGet('report').hidden=true;kwGet('source').textContent='';kwGet('csv').disabled=true;
   if(!state.clientId){kwMessage('Select a website.');return;}
   kwMessage('Reading measured Google keyword data…');
-  kwGet('refresh').disabled=true;
+
   try{
     const query='/api/seo/keywords?client='+encodeURIComponent(state.clientId)+
       '&days='+encodeURIComponent(kwGet('period').value)+(refresh?'&refresh=1':'');
@@ -247,7 +247,7 @@ async function loadKeywordStudio(refresh=false){
   }catch(error){
     if(seq!==kwRequest)return;
     kwMessage('Keyword Studio unavailable: '+error.message,true);
-  }finally{if(seq===kwRequest)kwGet('refresh').disabled=false;}
+  }
 }
 async function kwTargetAction(method,id,payload){
   if(!state.clientId)return;
@@ -268,7 +268,7 @@ async function kwTrack(keyword,targetPath){
       keyword,priority:'medium',intent:'commercial',target_path:targetPath||''
     });
     kwResetTarget();
-    await loadKeywordStudio();kwTabShow('targets');
+    await loadKeywordStudio();showSeoSection('keywords');kwTabShow('targets');
     kwGet('target-message').textContent='Added '+keyword+' to target keywords.';
   }catch(err){kwMessage('Unable to track keyword: '+err.message,true);}
 }
@@ -294,8 +294,8 @@ function kwExport(){
 }
 for(const button of document.querySelectorAll('[data-kw-tab]'))
   button.addEventListener('click',()=>kwTabShow(button.dataset.kwTab));
-kwGet('period').addEventListener('change',()=>loadKeywordStudio());
-kwGet('refresh').addEventListener('click',()=>loadKeywordStudio(true));
+
+
 kwGet('filter').addEventListener('input',()=>{kwVisible=150;kwRows();});
 kwGet('sort').addEventListener('change',()=>{kwVisible=150;kwRows();});
 kwGet('history-keyword').addEventListener('change',kwHistoryDraw);
@@ -314,7 +314,7 @@ kwGet('target-form').addEventListener('submit',async event=>{
   kwGet('target-message').classList.remove('error');
   try{
     await jsonPost(endpoint+'?client='+encodeURIComponent(state.clientId),data,method);
-    kwResetTarget();await loadKeywordStudio();kwTabShow('targets');
+    kwResetTarget();await loadKeywordStudio();showSeoSection('keywords');kwTabShow('targets');
     kwGet('target-message').textContent=id?'Target updated.':'Keyword added to targets.';
   }catch(err){
     kwGet('target-message').textContent=err.message;

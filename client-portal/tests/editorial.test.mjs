@@ -513,6 +513,11 @@ test('GA4 reports are real, per-client, agency-only and read-only',async()=>{
     assert.equal(response.json.dailySessions[0].sessions,2);
     assert.equal(tokenRequests,1);
     assert.equal(reportRequests,5);
+    for(const days of [7,90]){
+      const report=await h.call('/api/ga4?client='+A+'&days='+days);
+      const {start,end}=report.json.period;
+      assert.equal((Date.parse(end)-Date.parse(start))/86400000+1,days);
+    }
   }finally{globalThis.fetch=original;}
 });
 
@@ -624,6 +629,9 @@ test('Keyword Studio uses measured GSC queries, compares periods and creates dat
     assert.match(u,/webmasters\/v3\/sites\/sc-domain%3Aroofer\.example\.co\.uk\/searchAnalytics\/query/);
     assert.equal(options.headers.authorization,'Bearer keyword-test-token');
     const body=JSON.parse(options.body);
+    if(!body.dimensions.length){
+      return Response.json({rows:[{clicks:17,impressions:230,position:8,ctr:.074}]});
+    }
     if(body.dimensions.length===2){
       counters.page++;
       return new Response(JSON.stringify({rows:[
@@ -667,8 +675,33 @@ test('Keyword Studio uses measured GSC queries, compares periods and creates dat
     assert.equal(r.json.configured,false,'No access to other client Google data without a matching authorised property');
     assert.equal(r.json.targets.length,0);
     assert.equal(counters.sites,2);
+    const manager=await h.call('/api/seo/manager');
+    assert.equal(manager.json.sites.find(x=>x.id===A).current.clicks,17);
+    assert.equal(manager.json.sites.find(x=>x.id===B).current,undefined);
+    assert.equal((await h.call('/api/seo/manager',{email:'roofer@example.co.uk'})).res.status,403);
+    for(const endpoint of ['seo','ga4','seo/keywords']){
+      assert.equal((await h.call('/api/'+endpoint+'?client='+A+'&days=365')).res.status,400);
+    }
+    for(const days of [7,90]){
+      const kw=await h.call('/api/seo/keywords?client='+A+'&days='+days);
+      assert.equal(kw.json.periodDays,days);
+      const report=await h.call('/api/seo?client='+A+'&days='+days);
+      const {start,end}=report.json.period;
+      assert.equal((Date.parse(end)-Date.parse(start))/86400000+1,days);
+    }
+
     r=await h.call('/api/seo/keywords?client='+A,{email:'roofer@example.co.uk'});
     assert.equal(r.res.status,403,'The keyword research console is admin-only');
+    const {captureKeywordSnapshots}=await import('../src/seo-keywords.js');
+    h.sqlite.exec('DELETE FROM seo_keyword_cache');
+    const requests=counters.query;
+    await captureKeywordSnapshots(h.env,1800000);
+    assert.equal(counters.query,requests,'Later slots skip the first four sites');
+    await captureKeywordSnapshots(h.env,0);
+    assert.equal(counters.query,requests+2,'The daily batch discovers shared properties');
+    h.sqlite.prepare('UPDATE clients SET gsc_property=? WHERE id=?').run('https://roofer.example.co.uk/',A);
+    const changed=await h.call('/api/seo/manager');
+    assert.equal(changed.json.sites.find(x=>x.id===A).current,undefined,'Ignore a former property');
   }finally{globalThis.fetch=original;}
 });
 
