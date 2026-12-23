@@ -259,8 +259,45 @@ export const industryPages = [
     ],
     "work": [],
     "image": null,
+    "relatedIndustry": { "slug": "air-conditioning-installers", "label": "See our dedicated website design service for air conditioning installers" },
     "seoH1": "HVAC Website Design for Heating and Ventilation Companies",
     "seoH2": "Heating, ventilation and air conditioning websites built around your services"
+  },
+  {
+    "slug": "air-conditioning-installers",
+    "label": "Air Conditioning Installers",
+    "group": "contractors",
+    "layout": "technical",
+    "colors": {
+      "ink": "#173F48",
+      "bg": "#E9F2F1",
+      "accent": "#C89D71"
+    },
+    "headline": "Make a site survey the next natural step.",
+    "intro": "From a bedroom installation to a shop or office fit-out, customers need to know which air conditioning services you offer, where you work and how to request a site survey.",
+    "decision": "Separate domestic systems, commercial installations, repairs and planned servicing if you provide them. Show installation photographs, explain the survey and quotation process, and publish only the manufacturer partnerships, qualifications and certifications your business can substantiate.",
+    "seo": "Focus on real local searches such as air conditioning installation, air conditioning servicing and commercial air conditioning in the towns you actually cover. Keep installation and repair intent distinct. Use helpful system and maintenance explanations, genuine project photographs, an accurate service-area structure and relevant local information. Track enquiry performance and actual search data before expanding coverage.",
+    "pages": [
+      "Domestic air conditioning",
+      "Commercial air conditioning",
+      "Servicing and maintenance",
+      "Repairs and replacement",
+      "Installations and areas covered",
+      "Site surveys and quotations"
+    ],
+    "features": [
+      "Survey request with property type and postcode",
+      "Phone-friendly quote enquiries",
+      "Genuine installation galleries",
+      "Manufacturer and certification information",
+      "Repeat servicing enquiries"
+    ],
+    "work": [],
+    "image": null,
+    "seoDescription": "Bespoke websites for UK air conditioning installers, with clear service pages, local SEO and site-survey enquiry routes.",
+    "relatedIndustry": { "slug": "hvac", "label": "Explore website design for wider HVAC services" },
+    "seoH1": "Website Design for Air Conditioning Installers",
+    "seoH2": "Air conditioning websites that turn service searches into site-survey enquiries"
   },
   {
     "slug": "security-alarm-installers",
@@ -1284,6 +1321,7 @@ export const industrySlugByName = {
   "Care Providers": "care-providers",
   "Facilities Management": "facilities-management",
   "HVAC": "hvac",
+  "Air Conditioning Installers": "air-conditioning-installers",
   "Security & Alarm Installers": "security-alarm-installers",
   "High-End Trades": "high-end-trades",
   "Roofing": "roofing",

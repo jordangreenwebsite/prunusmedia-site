@@ -647,7 +647,7 @@ try {
   if (routeErrors.length) failures.push(...routeErrors);
 
 
-  // All 37 industry pages: check hero boundaries on both desktop and mobile.
+  // All industry pages: check hero boundaries on both desktop and mobile.
   // The three older Breakdance routes need a separate selector from Astro routes.
   const industryRoutes = [
     ...['accountants','private-clinics','physiotherapists'].map(slug=>({slug,legacy:true})),
@@ -733,7 +733,7 @@ try {
           legacy:!!document.querySelector('.bde-section-522-100')};
       });
       if(!result.found||result.legacy)industryFindings.push('directory '+width+'px: legacy directory still visible');
-      if(result.linkCount!==37)industryFindings.push('directory '+width+'px: expected 37 links, got '+result.linkCount);
+      if(result.linkCount!==industryRoutes.length)industryFindings.push('directory '+width+'px: expected '+industryRoutes.length+' links, got '+result.linkCount);
       if(result.headingCount!==1)industryFindings.push('directory '+width+'px: H1 count '+result.headingCount);
       if(result.docWidth>width+8)industryFindings.push('directory '+width+'px: horizontal page overflow '+result.docWidth);
       if(result.badLinks)industryFindings.push('directory '+width+'px: '+result.badLinks+' cards too narrow, tall or clipped');
@@ -836,7 +836,7 @@ try {
     }
   }
 
-  // Beyond the 37 sector pages, inspect ALL other public Astro/legacy routes
+  // Beyond the sector pages, inspect ALL other public Astro/legacy routes
   // at mobile and desktop widths. The previous industry-only test missed
   // overflow on shared pages, so treat this as a permanent regression guard.
   const allPublicRoutes=[];

@@ -217,7 +217,8 @@ export function cleanPageHtml(originalHtml, filename) {
       dropdownEntry('/industries/', 'All Industries') + groupedIndustryLinks + end);
   });
   const menuIndustryCount = (html.match(/<a href="\/industries\/[a-z-]+\/">Websites for /g) || []).length;
-  if (menuIndustryCount !== 37) throw new Error('Expected 37 industry menu links; found ' + menuIndustryCount + ' on ' + filename);
+  const expectedIndustryMenuCount = industryGroups.reduce((total, group) => total + group.legacy.length, 0) + industryPages.length;
+  if (menuIndustryCount !== expectedIndustryMenuCount) throw new Error('Expected ' + expectedIndustryMenuCount + ' industry menu links; found ' + menuIndustryCount + ' on ' + filename);
   const industryMenuCss = `<style id="pm-industry-menu-styles">
   /* Keep the wide industry menu inside the viewport rather than expanding right
      from the Our Work trigger. Make all groups accessible by scrolling. */

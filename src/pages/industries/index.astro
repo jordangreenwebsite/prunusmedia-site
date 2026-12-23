@@ -43,11 +43,11 @@ const industries = groups.map(group => ({
   pages: [...group.original, ...industryPages.filter(page => page.group === group.key)]
 }));
 const count = industries.reduce((sum,group) => sum + group.pages.length, 0);
-if (count !== 37) throw new Error('Industry directory should contain 37 routes; found ' + count);
+if (count !== industryPages.length + 3) throw new Error('Industry directory route count mismatch; found ' + count);
 ---
 <EditorialLayout
   title="Website Design by Industry"
-  description="Explore 37 industry-specific website design services from Prunus Media. Websites for accountants, roofers, florists, clinics, local trades and more."
+  description={`Explore ${count} industry-specific website design services from Prunus Media. Websites for accountants, roofers, florists, clinics, air conditioning installers and more.`}
   pathname="/industries/"
 >
   <div class="pm-industry-directory">
