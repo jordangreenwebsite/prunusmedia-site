@@ -1,6 +1,7 @@
 ---
 import EditorialLayout from '../../layouts/EditorialLayout.astro';
 import { industryPages } from '../../data/industry-pages.mjs';
+import { industryConcepts, additionalIndustryConcepts } from '../../data/industry-concepts.mjs';
 
 export function getStaticPaths() {
   return industryPages.map((industry) => ({
@@ -9,12 +10,19 @@ export function getStaticPaths() {
   }));
 }
 
-const { industry } = Astro.props;
+const { industry: original } = Astro.props;
+const preferred = industryConcepts[original.slug];
+const extra = [...(original.additionalDemos || []), ...(additionalIndustryConcepts[original.slug] || [])];
+// Keep previously published live/related examples visible, without mistaking them for concept builds.
+if (preferred && original.demo && original.demo.url !== preferred.url) extra.unshift(original.demo);
+const demo = preferred || original.demo;
+const industry = { ...original, demo, additionalDemos: extra.filter((item, index, all) => item.url !== demo?.url && all.findIndex(other => other.url === item.url) === index) };
+const demoRel = status => status === 'concept' ? 'nofollow noopener noreferrer' : 'noopener noreferrer';
 const { ink, bg, accent } = industry.colors;
 const pathname = '/industries/' + industry.slug + '/';
 const demoScreenshot = industry.demo?.screenshot || null;
 const pageTitle = industry.seoH1 + ' | Prunus Media';
-const description = industry.seoH1 + ' from Prunus Media. ' + industry.intro + ' Explore our website examples and SEO-led page plans.';
+const description = industry.seoDescription || (industry.seoH1 + ' from Prunus Media. ' + industry.intro + ' Explore our website examples and SEO-led page plans.');
 const demoType = { live: 'LIVE CLIENT WEBSITE', concept: 'WEBSITE CONCEPT', archived: 'ARCHIVED WEBSITE', owned: 'RELATED LIVE WEBSITE' };
 const styleVars = '--sector-ink:' + ink + ';--sector-bg:' + bg + ';--sector-accent:' + accent + ';';
 const displayGroup = {
@@ -33,28 +41,28 @@ const displayGroup = {
         <h1 id="pm-sector-title">{industry.seoH1}</h1>
         <p class="pm-sector__intro">{industry.intro}</p>
         <div class="pm-sector__actions">
-          <a class="pm-sector__button" href={'/contact/?industry=' + encodeURIComponent(industry.slug)}>Talk about your website <span aria-hidden="true">→</span></a>
+          <a class="pm-sector__button" href={'/contact/?industry=' + encodeURIComponent(industry.slug)}>Talk about your website</a>
           <a class="pm-sector__textlink" href="#website-plan">How we'd build it</a>
         </div>
-        <p class="pm-sector__proof">Bespoke website design <span>•</span> Useful SEO-led content <span>•</span> Built for UK businesses</p>
+        <p class="pm-sector__proof">Bespoke website design with useful SEO-led content for UK businesses.</p>
       </div>
       {industry.demo?.url ? <div class="pm-sector__demo-preview" aria-label={industry.demo.name + ' website demo'}>
         <div class="pm-sector__demo-top"><span>{demoType[industry.demo.status] || 'WEBSITE EXAMPLE'}</span><strong>{industry.demo.name}</strong></div>
         <div class="pm-sector__demo-viewport">
-          <a class="pm-sector__demo-screenshot" href={industry.demo.url} target="_blank" rel="noopener noreferrer" aria-label={'Open ' + industry.demo.name + ' website demo in a new tab'}>
+          <a class="pm-sector__demo-screenshot" href={industry.demo.url} target="_blank" rel={demoRel(industry.demo.status)} aria-label={'Open ' + industry.demo.name + ' in a new tab'}>
             <span class="pm-sector__demo-fallback" aria-hidden="true"><strong>{industry.demo.name}</strong><small>View the complete example website</small></span>
-            {demoScreenshot && <img src={demoScreenshot} alt={'Screenshot preview of ' + industry.demo.name + ' website'} loading="lazy" decoding="async" />}
+            {demoScreenshot && <img src={demoScreenshot} alt={'Actual homepage screenshot: ' + industry.demo.name} loading="eager" decoding="async" fetchpriority="high" />}
           </a>
         </div>
-        <a class="pm-sector__demo-link" href={industry.demo.url} target="_blank" rel="noopener noreferrer">View the website</a>
+        <a class="pm-sector__demo-link" href={industry.demo.url} target="_blank" rel={demoRel(industry.demo.status)}>{industry.demo.status === 'concept' ? 'See concept build' : 'View the website'}</a>
         <p class="pm-sector__demo-note">{industry.demo.status === 'live' ? 'A live client website from our portfolio.' : industry.demo.status === 'owned' ? 'A live business website from our portfolio.' : industry.demo.status === 'archived' ? 'An earlier completed website, retained as archived work.' : 'A website concept, not a commissioned live client site.'}</p>
         {industry.additionalDemos?.length ? <div class="pm-sector__other-demos" aria-label="More industry website examples">
-          {industry.additionalDemos.map(example => <a class="pm-sector__other-demo" href={example.url} target="_blank" rel="noopener noreferrer">
+          {industry.additionalDemos.map(example => <a class="pm-sector__other-demo" href={example.url} target="_blank" rel={demoRel(example.status)}>
             <span class="pm-sector__other-thumb">
               <span class="pm-sector__other-fallback">{example.name}</span>
               {example.screenshot && <img src={example.screenshot} alt={'Preview of ' + example.name} loading="lazy" decoding="async" />}
             </span>
-            <span class="pm-sector__other-title"><strong>{example.name}</strong><small>{example.status === 'live' ? 'Live florist website' : 'Website concept'} · View website</small></span>
+            <span class="pm-sector__other-title"><strong>{example.name}</strong><small>{example.status === 'live' ? 'Live client website' : example.status === 'owned' ? 'Related live website' : example.status === 'archived' ? 'Archived website' : 'Website concept'}: View website</small></span>
           </a>)}
         </div> : null}
       </div> : null}
@@ -74,23 +82,24 @@ const displayGroup = {
     </section>
 
     <section class="pm-sector__intro-section" aria-labelledby="pm-sector-decision">
-      <p class="pm-sector__eyebrow">A website built around the decision</p>
+      
       <div>
         <h2 id="pm-sector-decision">{industry.seoH2}</h2>
         <p>{industry.decision}</p>
+        {industry.relatedIndustry && <p><a href={'/industries/' + industry.relatedIndustry.slug + '/'}>{industry.relatedIndustry.label}</a></p>}
       </div>
     </section>
 
     <section class="pm-sector__plan" id="website-plan" aria-labelledby="pm-sector-plan-title">
       <div class="pm-sector__section-heading">
-        <p class="pm-sector__eyebrow">Structure before decoration</p>
+        
         <h2 id="pm-sector-plan-title">Essential pages for a {industry.label.toLowerCase()} website</h2>
         <p>We would tailor the site map to your actual services and customer searches, rather than publishing pages for things the business does not offer.</p>
       </div>
       <div class="pm-sector__page-grid">
-        {industry.pages.map((page, index) =>
+        {industry.pages.map((page) =>
           <div class="pm-sector__page" aria-label={'Suggested site section: ' + page}>
-            <span class="pm-sector__number">{String(index + 1).padStart(2,'0')}</span>
+            
             <h3>{page}</h3>
             <span class="pm-sector__page-rule" aria-hidden="true"></span>
           </div>
@@ -100,14 +109,14 @@ const displayGroup = {
 
     <section class="pm-sector__strategy" aria-label="SEO and content planning">
       <div class="pm-sector__strategy-block">
-        <p class="pm-sector__eyebrow">Search visibility</p>
+        
         <h2>SEO for {industry.label.toLowerCase()}.</h2>
         <p>{industry.seo}</p>
         <p>We plan useful service pages, internal links and clear page titles around the searches that matter to the business. Ongoing work should then be guided by real search and enquiry data.</p>
-        <a href="/seo-agency-uk/">See how our SEO works <span aria-hidden="true">→</span></a>
+        <a href="/seo-agency-uk/">See how our SEO works</a>
       </div>
       <div class="pm-sector__strategy-block">
-        <p class="pm-sector__eyebrow">Practical features</p>
+        
         <h2>Website features for {industry.label.toLowerCase()}</h2>
         <ul>
           {industry.features.map((feature) => <li>{feature}</li>)}
@@ -118,12 +127,12 @@ const displayGroup = {
 
     <section class="pm-sector__examples" aria-labelledby="pm-sector-examples-title">
       <div class="pm-sector__section-heading">
-        <p class="pm-sector__eyebrow">Visual direction and relevant work</p>
+        
         <h2 id="pm-sector-examples-title">{industry.label} website examples and design ideas</h2>
         <p>Every industry deserves its own visual identity. This is an illustrative design direction, not a claim that we've built a website for every sector.</p>
       </div>
       <div class="pm-sector__sample" aria-label={'Illustrative design concept for ' + industry.label}>
-        <div class="pm-sector__sample-top"><span class="pm-sector__sample-dots" aria-hidden="true">● ● ●</span><span>Example layout / Concept only</span></div>
+        <div class="pm-sector__sample-top"><span>Example layout / Concept only</span></div>
         <div class="pm-sector__sample-body">
           <div>
             <span class="pm-sector__sample-eyebrow">{industry.label} / Example homepage</span>
@@ -143,7 +152,7 @@ const displayGroup = {
                   <span class="pm-sector__work-tag">{project.label}</span>
                   <h4><a href={'/our-work/' + project.slug + '/'}>{project.slug.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ')}</a></h4>
                   <p>{project.description}</p>
-                  <a href={'/our-work/' + project.slug + '/'} class="pm-sector__work-link">View project details <span aria-hidden="true">→</span></a>
+                  <a href={'/our-work/' + project.slug + '/'} class="pm-sector__work-link">View project details</a>
                 </article>
               )}
             </div>
@@ -153,7 +162,7 @@ const displayGroup = {
     </section>
 
     <section class="pm-sector__faq" aria-labelledby="pm-sector-faq-title">
-      <p class="pm-sector__eyebrow">Questions worth asking</p>
+      
       <h2 id="pm-sector-faq-title">Planning your {industry.label.toLowerCase()} website.</h2>
       <details>
         <summary>Does every service need a separate page?</summary>
@@ -170,11 +179,11 @@ const displayGroup = {
     </section>
 
     <aside class="pm-sector__cta" aria-label="Start a Prunus Media project">
-      <p class="pm-sector__eyebrow">A useful website starts with a conversation</p>
+      
       <h2>Get a website designed for your {industry.label.toLowerCase()} business</h2>
       <p>Tell us what you do, what customers ask and where you want to grow. We'll talk through a sensible design and SEO structure.</p>
       <div class="pm-sector__actions">
-        <a class="pm-sector__button" href={'/contact/?industry=' + encodeURIComponent(industry.slug)}>Start your project <span aria-hidden="true">→</span></a>
+        <a class="pm-sector__button" href={'/contact/?industry=' + encodeURIComponent(industry.slug)}>Start your project</a>
         <a class="pm-sector__textlink" href="/industries/">Explore other industries</a>
       </div>
     </aside>
@@ -273,7 +282,7 @@ const displayGroup = {
 .pm-sector__demo-preview{box-sizing:border-box;min-width:0;width:100%;padding:12px;border:1px solid #d7dfd9;border-radius:10px;background:#f7faf7;box-shadow:0 16px 40px #142e2520}
 .pm-sector__demo-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:6px 6px 12px;font:600 12px/1.4 "Space Grotesk",Arial,sans-serif;color:#254b3b}
 .pm-sector__demo-top span{font-size:10px;letter-spacing:.08em}
-.pm-sector__demo-viewport{position:relative;width:100%;height:clamp(300px,30vw,420px);overflow:hidden;border:1px solid #d9e2db;border-radius:5px;background:#e8efea}
+.pm-sector__demo-viewport{position:relative;width:100%;aspect-ratio:1.456;min-height:0;overflow:hidden;border:1px solid #d9e2db;border-radius:5px;background:#e8efea}
 .pm-sector__demo-screenshot{position:absolute;inset:0;z-index:1;display:block;overflow:hidden}
 .pm-sector__demo-screenshot img{position:absolute;inset:0;z-index:2;display:block;width:100%;height:100%;object-fit:cover;object-position:top center;transition:transform .25s ease}
 .pm-sector__demo-screenshot:hover img{transform:scale(1.025)}
@@ -301,6 +310,7 @@ const displayGroup = {
 .pm-sector__hero-visual img{min-height:460px;object-fit:cover}
 .pm-sector__visual-editorial{min-height:460px}
 .pm-sector__demo-preview{align-self:center}
+.pm-sector__intro-section{grid-template-columns:1fr;max-width:920px}
 @media(max-width:900px){
   .pm-sector__hero,.pm-sector--architectural .pm-sector__hero{
     grid-template-columns:minmax(0,1fr) minmax(0,1fr);
@@ -320,7 +330,7 @@ const displayGroup = {
   .pm-sector__hero-visual,.pm-sector__hero-visual img,.pm-sector__visual-editorial{
     min-height:290px;max-height:430px
   }
-  .pm-sector__demo-viewport{height:340px}
+  .pm-sector__demo-viewport{height:auto;aspect-ratio:1.456}
 }
 @media(max-width:420px){.pm-sector__hero,.pm-sector--architectural .pm-sector__hero{padding:56px 18px 35px}}
 
