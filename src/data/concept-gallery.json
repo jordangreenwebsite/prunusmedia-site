@@ -126,5 +126,245 @@
     "description": "Sports massage, cupping, taping and event-treatment enquiries.",
     "colour": "#402b23",
     "previewUrl": "https://uktradewebsites.co.uk/concept-websites/ib-sport-therapy/"
+  },
+  {
+    "id": "apex-midlands-pest-control",
+    "title": "Pest control in Birmingham and the Midlands",
+    "category": "Pest control",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/apex-midlands-pest-control.webp",
+    "imageAlt": "Actual homepage screenshot: Pest control website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/apex-midlands-pest-control/"
+  },
+  {
+    "id": "breadstone-vets",
+    "title": "Independent veterinary care near Berkeley",
+    "category": "Veterinary practice",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/breadstone-vets.webp",
+    "imageAlt": "Actual homepage screenshot: Veterinary practice website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/breadstone-vets/"
+  },
+  {
+    "id": "cain-and-fuller",
+    "title": "Independent estate agents in Cirencester",
+    "category": "Estate agents",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/cain-and-fuller.webp",
+    "imageAlt": "Actual homepage screenshot: Estate agency website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/cain-and-fuller/"
+  },
+  {
+    "id": "cdi-facilities",
+    "title": "Facilities management and building hygiene in Gloucestershire",
+    "category": "Facilities management",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#17344b",
+    "image": "/images/website-previews/concepts/cdi-facilities.webp",
+    "imageAlt": "Actual homepage screenshot: Facilities management website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/cdi-facilities/"
+  },
+  {
+    "id": "chase-financial-management",
+    "title": "Independent financial planning in Gloucester",
+    "category": "Financial planning",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/chase-financial-management.webp",
+    "imageAlt": "Actual homepage screenshot: Financial planning website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/chase-financial-management/"
+  },
+  {
+    "id": "cheltenham-chiro-and-physio",
+    "title": "Physiotherapy and chiropractic care in Cheltenham",
+    "category": "Physiotherapy",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/cheltenham-chiro-and-physio.webp",
+    "imageAlt": "Actual homepage screenshot: Physiotherapy and chiropractic website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/cheltenham-chiro-and-physio/"
+  },
+  {
+    "id": "freshly-clean",
+    "title": "Commercial and property cleaning in South East London",
+    "category": "Commercial cleaning",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/freshly-clean.webp",
+    "imageAlt": "Actual homepage screenshot: Commercial cleaning website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/freshly-clean/"
+  },
+  {
+    "id": "jem-drain-care",
+    "title": "Drain unblocking, CCTV surveys and drain repair in Gloucestershire",
+    "category": "Drainage",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#142b34",
+    "image": "/images/website-previews/concepts/jem-drain-care.webp",
+    "imageAlt": "Actual homepage screenshot: Drainage specialist website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/jem-drain-care/"
+  },
+  {
+    "id": "js-electrical-renewables",
+    "title": "Solar panels, battery storage and electricians in Nottingham",
+    "category": "Solar PV",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#18281e",
+    "image": "/images/website-previews/concepts/js-electrical-renewables.webp",
+    "imageAlt": "Actual homepage screenshot: Solar and renewable energy website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/js-electrical-renewables/"
+  },
+  {
+    "id": "k-and-c-home-care",
+    "title": "Personal home care in Swindon",
+    "category": "Domiciliary home care",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/k-and-c-home-care.webp",
+    "imageAlt": "Actual homepage screenshot: Home care website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/k-and-c-home-care/"
+  },
+  {
+    "id": "millfield-residential-surveying",
+    "title": "Residential property surveys and valuations in Bromsgrove",
+    "category": "Building surveyors",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#183d3c",
+    "image": "/images/website-previews/concepts/millfield-residential-surveying.webp",
+    "imageAlt": "Actual homepage screenshot: Residential property surveying website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/millfield-residential-surveying/"
+  },
+  {
+    "id": "mjc-scaffolding-solutions",
+    "title": "Scaffolding and access solutions across Whitby and the North East",
+    "category": "Scaffolding",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#121820",
+    "image": "/images/website-previews/concepts/mjc-scaffolding-solutions.webp",
+    "imageAlt": "Actual homepage screenshot: Scaffolding and access website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/mjc-scaffolding-solutions/"
+  },
+  {
+    "id": "plus-two-three-three",
+    "title": "Residential architecture and design in London",
+    "category": "Architecture",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#322f29",
+    "image": "/images/website-previews/concepts/plus-two-three-three.webp",
+    "imageAlt": "Actual homepage screenshot: Architecture practice website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/plus-two-three-three/"
+  },
+  {
+    "id": "sa-total-solutions",
+    "title": "Air conditioning, refrigeration and ventilation services in Midlothian",
+    "category": "HVAC",
+    "description": "Air conditioning, ventilation and refrigeration services presented with local service coverage and quote enquiries.",
+    "colour": "#16334b",
+    "image": "/images/website-previews/concepts/sa-total-solutions.webp",
+    "imageAlt": "Actual homepage screenshot: HVAC and air conditioning website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/sa-total-solutions/"
+  },
+  {
+    "id": "safespace-fire-solutions",
+    "title": "Fire protection products and consultancy in Gloucestershire",
+    "category": "Fire protection",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#202329",
+    "image": "/images/website-previews/concepts/safespace-fire-solutions.webp",
+    "imageAlt": "Actual homepage screenshot: Fire protection website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/safespace-fire-solutions/"
+  },
+  {
+    "id": "salway-services",
+    "title": "Commercial waste collection and rubbish clearance in Highbridge",
+    "category": "Waste management",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#243d27",
+    "image": "/images/website-previews/concepts/salway-services.webp",
+    "imageAlt": "Actual homepage screenshot: Waste management website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/salway-services/"
+  },
+  {
+    "id": "sh-dental-care",
+    "title": "Private dental care in Skegness",
+    "category": "Dental practice",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/sh-dental-care.webp",
+    "imageAlt": "Actual homepage screenshot: Private dentistry website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/sh-dental-care/"
+  },
+  {
+    "id": "sp-solicitors",
+    "title": "Solicitors for people and businesses in Leicester",
+    "category": "Solicitors",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/sp-solicitors.webp",
+    "imageAlt": "Actual homepage screenshot: Solicitor website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/sp-solicitors/"
+  },
+  {
+    "id": "stanley-fire-and-security",
+    "title": "Fire alarms, CCTV and security system installation in Hampshire",
+    "category": "Security & alarms",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#111f30",
+    "image": "/images/website-previews/concepts/stanley-fire-and-security.webp",
+    "imageAlt": "Actual homepage screenshot: Security and alarm installation website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/stanley-fire-and-security/"
+  },
+  {
+    "id": "stuart-training-and-logistics",
+    "title": "Materials handling equipment training in Leicester",
+    "category": "Workplace training",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/stuart-training-and-logistics.webp",
+    "imageAlt": "Actual homepage screenshot: Workplace training website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/stuart-training-and-logistics/"
+  },
+  {
+    "id": "three-bridges-private-practice",
+    "title": "Private GP care in Harringworth, near Corby",
+    "category": "Private medical clinic",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/three-bridges-private-practice.webp",
+    "imageAlt": "Actual homepage screenshot: Private GP practice website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/three-bridges-private-practice/"
+  },
+  {
+    "id": "trionex-engineering",
+    "title": "Industrial automation and control systems engineering in Norfolk",
+    "category": "Industrial automation",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#10283b",
+    "image": "/images/website-previews/concepts/trionex-engineering.webp",
+    "imageAlt": "Actual homepage screenshot: Industrial engineering website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/trionex-engineering/"
+  },
+  {
+    "id": "wright-skips",
+    "title": "Skip hire in Gloucester and Gloucestershire",
+    "category": "Skip hire",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#38544c",
+    "image": "/images/website-previews/concepts/wright-skips.webp",
+    "imageAlt": "Actual homepage screenshot: Skip hire website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/wright-skips/"
+  },
+  {
+    "id": "yorkshire-dales-drainage-solutions",
+    "title": "Septic tank installation, servicing and surveys in the Yorkshire Dales",
+    "category": "Septic tanks",
+    "description": "A sector-specific independent design concept with clear service pages, local coverage and enquiry journeys.",
+    "colour": "#2e3d36",
+    "image": "/images/website-previews/concepts/yorkshire-dales-drainage-solutions.webp",
+    "imageAlt": "Actual homepage screenshot: Septic tank services website concept",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/yorkshire-dales-drainage-solutions/"
   }
 ]

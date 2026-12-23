@@ -394,19 +394,19 @@ export function cleanPageHtml(originalHtml, filename) {
       tone:'#233947'
     },
     'industries/private-clinics/index.html': {
-      id:'576', slug:'private-clinics', label:'Ioana Aesthetics London',
-      url:'https://ioana-aesthetics-london.pages.dev/',
-      image:'/images/website-previews/ioana-aesthetics-london.jpg',
+      id:'576', slug:'private-clinics', label:'Private GP practice website concept',
+      url:'https://uktradewebsites.co.uk/concept-websites/three-bridges-private-practice/',
+      image:'/images/website-previews/concepts/three-bridges-private-practice.webp',
       badge:'Website concept',
-      note:'A Prunus Media website concept, not a commissioned client website.',
+      note:'An independent Prunus Media concept, not a commissioned client website.',
       tone:'#605969'
     },
     'industries/physiotherapists/index.html': {
-      id:'587', slug:'physiotherapists', label:'Charley Hayes SMR',
-      url:'https://charleyhayessmr.pages.dev/',
-      image:'/images/website-previews/charley-hayes-smr.jpg',
-      badge:'Archived website',
-      note:'An earlier sports massage website build. It is not a verified physiotherapy clinic client.',
+      id:'587', slug:'physiotherapists', label:'Physiotherapy and chiropractic website concept',
+      url:'https://uktradewebsites.co.uk/concept-websites/cheltenham-chiro-and-physio/',
+      image:'/images/website-previews/concepts/cheltenham-chiro-and-physio.webp',
+      badge:'Website concept',
+      note:'An independent Prunus Media concept, not a commissioned client website.',
       tone:'#2c6163'
     }
   };
@@ -649,7 +649,9 @@ export function cleanPageHtml(originalHtml, filename) {
     const [copy,url,label] = legacyIndustryExamples[filename];
     const note = '<section class="pm-legacy-industry-example" aria-label="Relevant example work">' +
       '<div><p>EXAMPLE WEBSITES / PORTFOLIO</p><h2>Explore a related project.</h2>' +
-      '<p>' + copy + '</p><a href="' + url + '">' + label + ' <span aria-hidden="true">→</span></a></div></section>';
+      '<p>' + copy + '</p><a href="' + url + '">' + label + ' <span aria-hidden="true">→</span></a>' +
+      (filename === 'industries/private-clinics/index.html' ? '<p>Related aesthetic practice website concept: Ioana Aesthetics London. This is an independent concept, not a commissioned private-clinic website.</p><a href="https://ioana-aesthetics-london.pages.dev/" rel="nofollow noopener noreferrer" target="_blank">View the related aesthetic practice concept</a>' : '') +
+      '</div></section>';
     const css = '<style id="pm-legacy-industry-example-css">' +
       '.pm-legacy-industry-example{background:#faf4ee;color:#2e2e2e;padding:62px 20px}' +
       '.pm-legacy-industry-example>div{max-width:1040px;margin:auto}' +
