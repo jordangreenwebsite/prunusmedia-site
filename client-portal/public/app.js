@@ -256,23 +256,29 @@ function renderBacklinks(root, item) {
   const rows = (item.body || '').split('\n').map(line => line.split('|').map(v => v.trim()));
   const card = add(root, 'article', null, 'item');
   add(card, 'h3', 'Backlink tracker');
-  add(card, 'p', 'Updated ' + date(item.updated_at) + ' · Links checked manually', 'meta');
-  for (const status of ['Live', 'Accepted', 'Sent', 'Bounced', 'Declined', 'Removed']) {
+  add(card, 'p', 'Updated ' + date(item.updated_at) + ' · Includes backlink and referral enquiries', 'meta');
+  const stats = add(card, 'div', null, 'portal-stat-grid');
+  for (const [label, statuses] of [['Live links', ['Live']], ['Accepted', ['Accepted']], ['Awaiting reply', ['Sent']], ['To do', ['Planned', 'Needs access']]]) {
+    const metric = add(stats, 'div', null, 'portal-stat');
+    add(metric, 'span', label, 'portal-stat-label');
+    add(metric, 'strong', String(rows.filter(row => statuses.includes(row[0]) && row[1]).length), 'portal-stat-number');
+  }
+  for (const status of ['Live', 'Accepted', 'Sent', 'Needs access', 'Planned', 'Bounced', 'Declined', 'Removed']) {
     const group = rows.filter(row => row[0] === status && row[1]);
-    if (!group.length && ['Bounced','Declined','Removed'].includes(status)) continue;
+    if (!group.length && ['Needs access','Planned','Bounced','Declined','Removed'].includes(status)) continue;
     const section = add(card, 'details');
     section.open = group.length > 0;
     const summary = add(section, 'summary');
-    add(summary, 'strong', ({Bounced:'Email delivery failed',Live:'Live links', Accepted:'Accepted · awaiting publication', Sent:'Sent · awaiting reply'}[status] || status) + ' (' + group.length + ')');
+    add(summary, 'strong', ({Planned:'Planned directory submissions','Needs access':'Needs business account access',Bounced:'Email delivery failed',Live:'Live links', Accepted:'Accepted · awaiting publication', Sent:'Sent · awaiting reply'}[status] || status) + ' (' + group.length + ')');
     for (const [,name,when,note,url] of group) {
       const entry = add(section,'div',null,'item');
       add(entry,'strong',name);
       add(entry,'div',[when,note].filter(Boolean).join(' · '),'meta');
-      if (status === 'Live' && url) {
+      if (['Live', 'Needs access', 'Planned'].includes(status) && url) {
         try {
           const target = new URL(url);
           if (target.protocol !== 'https:' || target.username || target.password) continue;
-          const link = add(entry,'a','View link on ' + target.hostname);
+          const link = add(entry,'a',(status === 'Live' ? 'View live link on ' : 'View directory on ') + target.hostname);
           link.href = target.href;
           link.target = '_blank';
           link.rel = 'noopener noreferrer';
