@@ -30,7 +30,7 @@ function collect(folder, segments = []) {
     if (entry.isDirectory()) {
       collect(next, [...segments, entry.name]);
     } else if (entry.isFile() && entry.name === 'index.html') {
-      if (segments.some((s) => ['author','qs','page','client-login','buy-now'].includes(s))) continue;
+      if (segments.some((s) => ['author','qs','page','client-login','buy-now','concept-websites'].includes(s))) continue;
       urls.push('/' + (segments.length ? segments.join('/') + '/' : ''));
     }
   }
@@ -78,7 +78,7 @@ function installAnalyticsConsent(folder, segments = []) {
     if (entry.isDirectory()) {
       installAnalyticsConsent(next, [...segments, entry.name]);
     } else if (entry.isFile() && entry.name === 'index.html' &&
-      !['buy-now', 'client-login'].includes(segments[0])) {
+      !['buy-now', 'client-login', 'concept-websites'].includes(segments[0])) {
       const original = readFileSync(next, 'utf8');
       if (!/<\/head>/i.test(original)) throw new Error('Missing head in ' + next);
       if (original.includes('/assets/prunus-scripts/analytics-consent.js')) {
@@ -93,4 +93,12 @@ function installAnalyticsConsent(folder, segments = []) {
 }
 installAnalyticsConsent(dist);
 console.log('Installed consent-first Google Tag Manager loader on ' + analyticsPages +
-  ' public marketing pages; excluded checkout and client login.');
+  ' public marketing pages; excluded checkout, client login and concepts.');
+
+
+// Generate genuine prospect photos and versioned favicon only for Enigma.
+if(existsSync(path.join(dist,'concept-websites','enigma-electrical'))){
+ const sharp=(await import('sharp')).default; const dir=path.join(dist,'concept-websites','enigma-electrical');
+ for(const [i,name] of ["exterior","staff-aisle","central-aisle","shelving"].entries()){const input=path.join(root,'concept-source','enigma-electrical',name+'.png');await sharp(input).extract([{"left":75,"top":92,"width":1120,"height":601},{"left":1,"top":70,"width":1271,"height":615},{"left":1,"top":70,"width":1271,"height":615},{"left":70,"top":72,"width":1190,"height":615}][i]).resize({width:1200,withoutEnlargement:true}).webp({quality:82}).toFile(path.join(dir,'warehouse-'+name+'.webp'));}
+ const logo=path.join(dir,'mark.svg'); await sharp(logo).resize(64,64).png().toFile(path.join(dir,'enigma-icon-v4.png'));await sharp(logo).resize(180,180).png().toFile(path.join(dir,'enigma-touch-v4.png'));const png=await sharp(logo).resize(32,32).png().toBuffer();const header=Buffer.alloc(22);header.writeUInt16LE(1,2);header.writeUInt16LE(1,4);header[6]=32;header[7]=32;header.writeUInt16LE(1,10);header.writeUInt16LE(32,12);header.writeUInt32LE(png.length,14);header.writeUInt32LE(22,18);writeFileSync(path.join(dir,'enigma-icon-v4.ico'),Buffer.concat([header,png]));
+ function icons(folder){for(const e of readdirSync(folder,{withFileTypes:true})){const p=path.join(folder,e.name);if(e.isDirectory())icons(p);else if(e.name==='index.html'){const prefix=path.relative(folder,dir).split(path.sep).join('/')||'.';let html=readFileSync(p,'utf8');html=html.replace(/<link rel="(?:icon|shortcut icon|alternate icon|apple-touch-icon)"[^>]*>/g,'');html=html.replace('</head>', '<link rel="icon" type="image/png" sizes="64x64" href="'+prefix+'/enigma-icon-v4.png"><link rel="shortcut icon" href="'+prefix+'/enigma-icon-v4.ico"><link rel="apple-touch-icon" sizes="180x180" href="'+prefix+'/enigma-touch-v4.png"></head>');html=html.replace('Warehouse and product imagery is illustrative.','Warehouse photographs are supplied originals; product artwork is illustrative.');writeFileSync(p,html);}}}icons(dir);console.log('Enigma: four cropped original warehouse photos and versioned favicon generated.');}

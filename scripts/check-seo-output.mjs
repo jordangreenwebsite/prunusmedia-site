@@ -21,6 +21,16 @@ visit(root);
 let failures=[];
 const checkoutRoutes=new Set(['/buy-now/','/buy-now/success/']);
 const checkoutSitemap=readFileSync(path.join(root,'page-sitemap.xml'),'utf8');
+const isEnigmaConcept=route=>/^\/concept-websites\/enigma-electrical\//.test(route);
+const enigmaPages=pages.filter(p=>isEnigmaConcept(p.name));
+if(enigmaPages.length && enigmaPages.length!==15) failures.push('Enigma concept expected fifteen rendered routes');
+for(const {name,source} of enigmaPages){
+ if(!/<meta\s+name="robots"\s+content="noindex,nofollow,noarchive"/i.test(source)) failures.push(name+' concept missing noindex,nofollow,noarchive');
+ if(checkoutSitemap.includes('https://prunusmedia.com'+name+'</loc>')) failures.push(name+' concept included in sitemap');
+ if(!/<title>[^<]+<\/title>/i.test(source)||!/<meta\s+name="description"\s+content="[^\"]+"/i.test(source)) failures.push(name+' concept missing metadata');
+ if(!source.includes('id="menu"')||!source.includes('aria-controls="nav"')) failures.push(name+' concept missing accessible mobile navigation');
+ if(!source.includes('Prepared by UK Trades &amp; Prunus Media')) failures.push(name+' concept missing attribution');
+}
 for(const route of checkoutRoutes){
  const html=pages.find(p=>p.name===route)?.source;
  if(!html){failures.push('Missing checkout route '+route);continue;}
@@ -84,7 +94,7 @@ function checkHours(specifications,route,label){
 }
 for(const {name,source} of pages){
   // The noindex client-login holding page is not a public search landing page.
-  if(name==='/404.html'||name==='/client-login/'||checkoutRoutes.has(name))continue;
+  if(name==='/404.html'||name==='/client-login/'||checkoutRoutes.has(name)||isEnigmaConcept(name))continue;
   const scripts=[...source.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
   let nodes=[];
   for(const match of scripts){
@@ -185,7 +195,7 @@ for(const route of ['//','/seo-agency-uk/','/social-media-marketing-uk/']){
 // A legacy export with a second Industries column must never regress again.
 for(const {name,source} of pages){
   const publicRoute=!/^\/(?:page|author|qs|client-login)\//.test(name);
-  if(!publicRoute || name==='/404.html' || checkoutRoutes.has(name)) continue;
+  if(!publicRoute || name==='/404.html' || checkoutRoutes.has(name) || isEnigmaConcept(name)) continue;
   const header=source.match(/<header\b[^>]*>[\s\S]*?<\/header>/i)?.[0];
   if(!header){failures.push(name+' missing shared header');continue;}
   const columns=(header.match(/<div class="breakdance-dropdown-column\s*"/g)||[]).length;
