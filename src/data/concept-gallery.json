@@ -94,5 +94,29 @@
     "description": "Tailored carpentry, kitchens, flooring and property care in the Forest of Dean.",
     "colour": "#80532e",
     "previewUrl": "https://uktradewebsites.co.uk/concept-websites/chandler-brown-carpentry-property-services/"
+  },
+  {
+    "id": "maxed-finish",
+    "title": "Car valeting in Swindon",
+    "category": "Automotive",
+    "description": "Interior and exterior vehicle care, with a customer-focused booking journey.",
+    "colour": "#090909",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/maxed-finish/"
+  },
+  {
+    "id": "yarrow-and-fern",
+    "title": "Botanical shop and creative workshops in Stroud",
+    "category": "Retail & lifestyle",
+    "description": "Handmade soaps, flowers and creative workshop enquiries.",
+    "colour": "#55684f",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/yarrow-and-fern/"
+  },
+  {
+    "id": "col-de-cafe",
+    "title": "Mobile coffee catering in the Five Valleys",
+    "category": "Hospitality",
+    "description": "Speciality coffee and event catering with a tailored enquiry journey.",
+    "colour": "#244437",
+    "previewUrl": "https://uktradewebsites.co.uk/concept-websites/col-de-cafe/"
   }
 ]
