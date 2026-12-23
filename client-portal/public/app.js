@@ -257,13 +257,13 @@ function renderBacklinks(root, item) {
   const card = add(root, 'article', null, 'item');
   add(card, 'h3', 'Backlink tracker');
   add(card, 'p', 'Updated ' + date(item.updated_at) + ' · Links checked manually', 'meta');
-  for (const status of ['Live', 'Accepted', 'Sent', 'Declined', 'Removed']) {
+  for (const status of ['Live', 'Accepted', 'Sent', 'Bounced', 'Declined', 'Removed']) {
     const group = rows.filter(row => row[0] === status && row[1]);
-    if (!group.length && ['Declined','Removed'].includes(status)) continue;
+    if (!group.length && ['Bounced','Declined','Removed'].includes(status)) continue;
     const section = add(card, 'details');
     section.open = group.length > 0;
     const summary = add(section, 'summary');
-    add(summary, 'strong', ({Live:'Live links', Accepted:'Accepted · awaiting publication', Sent:'Sent · awaiting reply'}[status] || status) + ' (' + group.length + ')');
+    add(summary, 'strong', ({Bounced:'Email delivery failed',Live:'Live links', Accepted:'Accepted · awaiting publication', Sent:'Sent · awaiting reply'}[status] || status) + ' (' + group.length + ')');
     for (const [,name,when,note,url] of group) {
       const entry = add(section,'div',null,'item');
       add(entry,'strong',name);
