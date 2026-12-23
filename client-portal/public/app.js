@@ -250,10 +250,46 @@ function renderCustomers(customers){
     if(wa)contactAction(links,'WhatsApp','https://wa.me/'+wa,'whatsapp',true);
   }
 }
+// A client-scoped work request stores the tracker as readable, pipe-separated rows.
+// Status | organisation | date | activity | optional verified source URL
+function renderBacklinks(root, item) {
+  const rows = (item.body || '').split('\n').map(line => line.split('|').map(v => v.trim()));
+  const card = add(root, 'article', null, 'item');
+  add(card, 'h3', 'Backlink tracker');
+  add(card, 'p', 'Updated ' + date(item.updated_at) + ' · Links checked manually', 'meta');
+  for (const status of ['Live', 'Accepted', 'Sent', 'Declined', 'Removed']) {
+    const group = rows.filter(row => row[0] === status && row[1]);
+    if (!group.length && ['Declined','Removed'].includes(status)) continue;
+    const section = add(card, 'details');
+    section.open = group.length > 0;
+    const summary = add(section, 'summary');
+    add(summary, 'strong', ({Live:'Live links', Accepted:'Accepted · awaiting publication', Sent:'Sent · awaiting reply'}[status] || status) + ' (' + group.length + ')');
+    for (const [,name,when,note,url] of group) {
+      const entry = add(section,'div',null,'item');
+      add(entry,'strong',name);
+      add(entry,'div',[when,note].filter(Boolean).join(' · '),'meta');
+      if (status === 'Live' && url) {
+        try {
+          const target = new URL(url);
+          if (target.protocol !== 'https:' || target.username || target.password) continue;
+          const link = add(entry,'a','View link on ' + target.hostname);
+          link.href = target.href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+        } catch { /* Invalid source stays plain text. */ }
+      }
+    }
+  }
+}
+
 function renderRequests(requests) {
   const root=$('request-list'); root.replaceChildren();
   if (!requests.length) { add(root,'p','No website changes or blog drafts submitted yet.','empty');return; }
   for (const item of requests) {
+    if (String(item.id).startsWith('backlinks-')) {
+      renderBacklinks(root, item);
+      continue;
+    }
     const box=add(root,'article',null,'item');
     const top=add(box,'div',null,'row');
     add(top,'strong',item.title);
