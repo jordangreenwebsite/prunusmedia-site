@@ -24,3 +24,13 @@ test('accepts established journal and guide routes only for their registered dom
  const wrong=structuredClone(fixture);wrong.businesses[0].articles[0].url='https://michalrebekahart.com/guides/example/';assert.throws(()=>validateMirror(wrong));
  const foreign=structuredClone(fixture);foreign.businesses[0].articles[0].url='https://windowcleaningcalculator.co.uk/guides/example/';assert.throws(()=>validateMirror(foreign));
 });
+
+test('accepts flower journal only within the registered Sweet Pea domain',()=>{
+ const article={id:'flowers-one',title:'Verified flower journal',date:'2026-12-24',status:'published'};
+ const fixture={version:1,as_of:'2026-12-24',businesses:[{domain:'mysweetpeaflowers.com',articles:[{...article,url:'https://www.mysweetpeaflowers.com/flower-journal/example/'}]},{domain:'other.example.com',articles:[{...article,url:'https://other.example.com/blog/example/'}]}]};
+ const result=validateMirror(fixture);assert.equal(result.businesses[0].articles[0].url,fixture.businesses[0].articles[0].url);
+ assert.equal(mirrorPosts(result,{id:'flowers',domain:'www.mysweetpeaflowers.com'}).length,1);
+ const wrong=structuredClone(fixture);wrong.businesses[1].articles[0].url='https://other.example.com/flower-journal/example/';assert.throws(()=>validateMirror(wrong));
+ const foreign=structuredClone(fixture);foreign.businesses[0].articles[0].url='https://other.example.com/flower-journal/example/';assert.throws(()=>validateMirror(foreign));
+ const prefix=structuredClone(fixture);prefix.businesses[0].articles[0].url='https://mysweetpeaflowers.com/flower-journal-invalid/example/';assert.throws(()=>validateMirror(prefix));
+});
