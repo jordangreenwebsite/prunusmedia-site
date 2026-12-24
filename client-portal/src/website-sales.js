@@ -242,6 +242,17 @@ export async function websiteSalesPublic(request,env,url){
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'access-control-allow-origin':MARKETING,'access-control-allow-methods':'GET, POST, OPTIONS','access-control-allow-headers':'Content-Type','vary':'Origin'}});
  if(path==='/api/website-sales/extras'&&request.method==='GET')return json({ok:true,disabled:await disabledExtras(env)},200,true);
  if(path==='/api/website-sales/currency'&&request.method==='GET')return currencyEstimate(request,url);
+ if(path==='/api/website-sales/progress'&&request.method==='POST'){
+   if(!request.headers.get('content-type')?.startsWith('application/json')||Number(request.headers.get('content-length'))>1300)return fail('Invalid progress',400,true);
+   const data=await request.json().catch(()=>null);
+   if(data?.optIn!==true||!['view','package','features','agency','quote','checkout'].includes(data.stage)||!['essential',...planIds()].includes(data.plan))return fail('Invalid stage',400,true);
+   const p=await prospect(env,text(data.ref,65),text(data.concept,102));if(!p)return fail('Unavailable',404,true);
+   const allowed=['page','profile','email','blog','bookings','shop','portal','crm','automation','software',...EXTRAS.map(x=>x.id)];
+   const selections=allowed.filter(x=>Array.isArray(data.selections)&&data.selections.includes(x));
+   // One bounded, unverified signal per prospect. Never used to establish orders or payments.
+   await setSetting(env,'journey:'+p.token,JSON.stringify({stage:data.stage,plan:data.plan,selections,time:Date.now()}));
+   return json({ok:true},200,true);
+ }
  if(path==='/api/website-sales/quote'&&request.method==='GET'){
    const token=url.searchParams.get('ref'),concept=url.searchParams.get('concept'),isPublic=publicRequest(token,concept);
    const p=isPublic?null:await prospect(env,token,concept);if(!isPublic&&!p)return fail('This purchase link is not available. Speak to our team.',404,true);
@@ -315,7 +326,7 @@ export async function websiteSalesAdmin(request,env,user,url){
  if(path==='/api/admin/website-sales'&&request.method==='GET'){
    const disabled=await disabledExtras(env);
    const [prospects,offers,orders]=await Promise.all([
-    q(env,'SELECT * FROM website_sales_prospects WHERE preview_url NOT LIKE ? ORDER BY created_ms DESC LIMIT 250',MARKETING+'/buy-now/#public-%').all(),
+    q(env,'SELECT p.*, (SELECT value FROM website_sales_settings s WHERE s.key=\'journey:\'||p.token) AS journey FROM website_sales_prospects p WHERE preview_url NOT LIKE ? ORDER BY created_ms DESC LIMIT 250',MARKETING+'/buy-now/#public-%').all(),
     q(env,'SELECT * FROM website_sales_offers ORDER BY created_ms DESC LIMIT 100').all(),
     q(env,"SELECT o.id,o.plan,o.status,o.quote_json,o.created_ms,o.updated_ms,o.customer_email,o.invoice_url,o.billing_issue,o.schedule_id,(SELECT COUNT(*) FROM website_sales_paid_invoices i WHERE i.order_id=o.id AND i.billing_reason IN ('subscription_create','subscription_cycle')) AS paid_invoices,p.name,p.brand FROM website_sales_orders o JOIN website_sales_prospects p ON p.token=o.prospect_token ORDER BY o.created_ms DESC LIMIT 250").all()]);
    return json({ok:true,enabled:await configured(env),enabled_plans:await enabledPlans(env),extras:EXTRAS.map(e=>({id:e.id,title:e.short,price:e.price,enabled:!disabled.includes(e.id)})),prospects:prospects.results,offers:offers.results,orders:orders.results});

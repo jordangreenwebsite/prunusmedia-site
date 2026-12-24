@@ -23,6 +23,14 @@
    for(const x of [prospects,offers,orders])x.replaceChildren();
    for(const p of j.prospects){
     const box=item(prospects,p.name,p.brand+' · '+(p.active?'Active':'Paused'));
+    if(p.journey){
+      try{
+        const state=JSON.parse(p.journey);
+        const label={view:'Viewed checkout',package:'Chose package',features:'Reviewed features',agency:'Explored Prunus',quote:'Opened quote link',checkout:'Opened Stripe'}[state.stage];
+        if(label)add(box,'p',[label,state.plan,...state.selections,fmt(state.time)].join(' · '));
+        if(['agency','quote'].includes(state.stage))add(box,'small','Check for a message before following up. This is a click, not a confirmed enquiry.');
+      }catch{}
+    }
     const url='https://prunusmedia.com/buy-now/?ref='+p.token;
     const link=add(box,'a','Open checkout preview');link.href=url;link.target='_blank';link.rel='noopener noreferrer';
     action(box,'Copy link',async()=>{await navigator.clipboard.writeText(url);status('Link copied.');});

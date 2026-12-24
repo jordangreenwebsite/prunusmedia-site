@@ -2,7 +2,7 @@
 // This catalogue is specifically for the agreed UK Trades concept offer, not Prunus bespoke projects.
 export const CONCEPT_PLANS = Object.freeze({
   starter: Object.freeze({ name: 'Starter Website', pages: '1–5 pages', build: 14900, hosting: 3900 }),
-  growth: Object.freeze({ name: 'Trade Growth Website', pages: '5–9 pages', build: 24900, hosting: 3900 }),
+  growth: Object.freeze({ name: 'Trade Growth Website', pages: 'Up to 10 pages', build: 24900, hosting: 3900 }),
   seo: Object.freeze({ name: 'Website + SEO', pages: 'Up to 9 initial pages', build: 0, hosting: 0, monthly: 19500, minimumMonths: 6 })
 });
 const integer = (n) => Number.isSafeInteger(n) && n >= 0;

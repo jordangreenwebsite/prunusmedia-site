@@ -90,6 +90,14 @@ try {
       await tab.goto(local+'/buy-now/?brand=uk-trades&concept=checkout-test',{waitUntil:'domcontentloaded'});
       await tab.locator('#prospect').waitFor({state:'visible',timeout:10000});
       if (await tab.locator('#summary-brand').textContent()!=='UK Trade Websites') failures.push('Checkout '+width+': explicit brand override ignored');
+      await tab.locator('input[value="growth"]').check();
+      await tab.locator('[data-service="Online shop"]').check();
+      if(await tab.locator('#pay').isVisible() || !await tab.locator('#estimate-total').isVisible()) failures.push('Custom quote offered direct payment');
+      await tab.locator('#explore-agency').click();
+      if(!(await tab.locator('#estimate-total').textContent()).includes('1,090.00') || !(await tab.locator('#ask-project').getAttribute('href')).includes('Checkout%20test')) failures.push('Agency quote lost project details');
+      if(await tab.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2)) failures.push('Agency estimate overflows at '+width);
+      await tab.locator('#clear-summary').click();
+      if(!await tab.locator('input[value="growth"]').isChecked() || !await tab.locator('#pay').isVisible()) failures.push('Original payment option was not restored');
       failNextQuote=true;
       await tab.goto(local+'/buy-now/?concept=checkout-test',{waitUntil:'domcontentloaded'});
       await tab.locator('#retry-quote').waitFor({state:'visible',timeout:10000});
