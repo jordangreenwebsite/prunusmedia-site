@@ -26,7 +26,7 @@ const gbp=(n)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).
 <p>Choose any extras you need. We’ll confirm the scope and price before you pay.</p>
 <label id="essential-row" hidden><input type="checkbox" id="essential"/> Start with Prunus Essential from £595 and £50/month care instead of a managed package</label>
 <div class="service-grid">
-{[['page','Extra content page',25],['profile','Google Business Profile setup',99],['email','Business email setup',49],['blog','Editable blog',149],['bookings','Custom online booking',395],['shop','Online shop',495],['portal','Customer portal',295],['crm','Customer management system',795],['automation','Business automation',395],['software','Bespoke software',1495]].map(([id,title,price],index)=><label><input type="checkbox" value={id} data-service={title} data-price={price} data-agency={index>=3?'yes':'no'}/><span>{title}<small>From £{price}</small></span></label>)}
+{[['page','Extra content page',25],['profile','Google Business Profile setup',99],['email','Business email setup',49],['blog','Editable blog',149],['bookings','Custom booking system',395],['shop','Online shop',495],['portal','Customer portal',295],['crm','Customer management system',795],['automation','Business automation',395],['software','Bespoke software',1495]].map(([id,title,price],index)=><label><input type="checkbox" value={id} data-service={title} data-price={price} data-agency={index>=3?'yes':'no'}/><span>{title}<small>From £{Number(price).toLocaleString('en-GB')}</small></span></label>)}
 </div>
 <label for="other-task">Is there a job you’d like to spend less time on?</label>
 <textarea id="other-task" maxlength="350" rows="2" placeholder="For example, I type each booking into three different places."></textarea>
@@ -38,7 +38,7 @@ const gbp=(n)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).
 <section class="care-guide" aria-labelledby="care-heading">
   <p class="eyebrow">AFTER YOUR WEBSITE GOES LIVE</p>
   <h2 id="care-heading">What are you paying for each month?</h2>
-  <p>A website needs hosting to stay online. Your monthly payment covers the infrastructure that serves your website, along with ongoing care from our team. You do not need to arrange separate hosting.</p>
+  <p>A website needs hosting to stay online. Your monthly payment covers the infrastructure that serves your website, along with ongoing care from our team. Prunus Essential includes hosting, backups, technical upkeep and minor edits for £50/month. Choose managed care for proactive checks and reporting.</p>
   <div class="care-grid">
     <article class="care-card">
       <div class="care-title"><h3>UK Trade Websites</h3><strong>£39<small>/month</small></strong></div>
@@ -52,7 +52,7 @@ const gbp=(n)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).
       <p class="care-note">Designed for straightforward trade websites. Ongoing keyword research, new content and SEO reporting are not included in this plan.</p>
     </article>
     <article class="care-card care-prunus">
-      <div class="care-title"><h3>Prunus Media</h3><strong>£99<small>/month</small></strong></div>
+      <div class="care-title"><h3>Prunus Managed</h3><strong>£99<small>/month</small></strong></div>
       <p class="care-sub">Hosting with proactive website care</p>
       <ul>
         <li>Everything included in essential hosting.</li>
@@ -72,7 +72,7 @@ const gbp=(n)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).
         <li>Monthly website updates based on findings, including improvements to existing page content, headings and internal links.</li>
         <li>Monthly reporting on keyword positions, search visibility, website performance, work completed and recommended next steps.</li>
       </ul>
-      <p class="care-note">Six-month minimum. Hosting is included while SEO is active, so you do not pay a separate £39 or £99 hosting fee. Search rankings are not guaranteed.</p>
+      <p class="care-note">Six-month minimum. Hosting is included while SEO is active, so you do not pay a separate hosting fee. Search rankings are not guaranteed.</p>
     </article>
   </div>
   <p class="fine care-foot">Domain registration, major redesigns, new functionality and work outside your agreed package are discussed and priced separately. The financed UK Trade Websites plan includes build repayments for the first 12 months.</p>
@@ -121,7 +121,7 @@ const referral=()=>((el('referral') as HTMLSelectElement)?.value||'');
 function renderExtras(plan:string,monthly:number){const items=extrasReady?eligibleExtras(brand,plan,disabledExtras):[];const allowed=new Set(items.map(e=>e.id));document.querySelectorAll<HTMLFieldSetElement>('[data-extra]').forEach(box=>{box.hidden=!allowed.has(box.dataset.extra||'');if(box.hidden)box.querySelectorAll<HTMLInputElement>('input:checked').forEach(i=>i.checked=false);});const guide=el('extras-guide'),agency=el('agency-extras');if(guide)guide.hidden=!extrasReady;if(agency)agency.hidden=!items.some(e=>e.agency);const a=answers();for(const item of items){const msg=document.querySelector<HTMLElement>('[data-answer="'+item.id+'"]');if(msg){msg.hidden=!a[item.id];msg.textContent=a[item.id]?String(item[a[item.id] as 'yes'|'no'|'unsure']||''):'';}}const totals=estimateExtras(items,a);const est=el('extras-estimate');if(est)est.hidden=!totals.selected.length;set('extra-once',gbp(totals.once));set('extra-monthly',gbp(totals.monthly));set('extra-annual',gbp(totals.annual));set('extra-combined',gbp(monthly+totals.monthly));return {items,a,totals};}
 async function loadExtras(){try{const res=await fetch(API+'extras',{credentials:'omit',cache:'no-store'}),data=await res.json();if(!res.ok||!data.ok||!Array.isArray(data.disabled))return;disabledExtras=data.disabled;extrasReady=true;render();}catch{}}
 function selectBrand(next:string,preferredPlan?:string){
- if(!['uk-trades','prunus'].includes(next))return;brand=next;essential.checked=brand==='prunus'&&(!brandChosen||initialParams.get('project')==='essential')&&!preferredPlan;
+ if(!['uk-trades','prunus'].includes(next))return;brand=next;essential.checked=brand==='prunus'&&initialParams.get('project')==='essential'&&!preferredPlan;
  document.querySelectorAll<HTMLButtonElement>('[data-brand]').forEach(b=>{const active=b.dataset.brand===brand;b.setAttribute('aria-pressed',String(active));const state=b.querySelector('.brand-state');if(state)state.textContent=active?'Selected':'View packages';});
  const budget=el('budget-switch'),note=el('budget-note');if(budget)budget.hidden=brand!=='prunus';if(note)note.hidden=brand!=='uk-trades';
  const label=brand==='prunus'?'Prunus Media':'UK Trade Websites';set('package-heading','Choose your '+label+' package');set('summary-brand',label);
