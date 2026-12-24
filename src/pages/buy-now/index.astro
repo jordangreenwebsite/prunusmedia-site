@@ -3,7 +3,7 @@ import CheckoutBrands from '../../components/CheckoutBrands.astro';
 import { EXTRAS,SOURCES } from '../../../client-portal/src/website-sales-extras.js';
 import { WEBSITE_CATALOGUE } from '../../../client-portal/src/website-sales-catalogue.js';
 const plans=WEBSITE_CATALOGUE;
-const brands=[{id:'uk-trades',label:'UK Trade Websites',tag:'Lower-cost websites',description:'Focused websites for trades and small businesses, with streamlined builds and essential hosting.',price:'Builds from £149 · hosting £39/month'},{id:'prunus',label:'Prunus Media',tag:'Bespoke websites',description:'Larger, individually scoped websites, deeper search-led planning and proactive website care.',price:'Builds from £995 · hosting £99/month'}];
+const brands=[{id:'uk-trades',label:'UK Trade Websites',tag:'Lower-cost websites',description:'Built in-house for trades and small businesses. Includes essential hosting support.',price:'Builds from £149 · hosting £39/month'},{id:'prunus',label:'Prunus Media',tag:'Bespoke websites',description:'Bespoke websites and business systems. We can bring in additional specialists when needed.',price:'Essential from £595 · care from £50/month'}];
 const gbp=(n)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n/100);
 ---
 <!doctype html>
@@ -16,10 +16,23 @@ const gbp=(n)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).
 <body>
 <header><CheckoutBrands /><div class="header-help"><small>Two brands. One team.</small><a href="tel:+447789545807">Call us</a><a class="wa-link" href="https://wa.me/447789545807?text=Hi%2C%20I%20have%20a%20question%20about%20my%20website.">WhatsApp</a></div></header>
 <main>
-<section class="intro"><p class="eyebrow">YOUR WEBSITE, SIMPLIFIED</p><h1>Let's make your website a reality.</h1><p>Two website brands, one team. Choose a straightforward, lower-cost website with UK Trade Websites or a larger bespoke website with Prunus Media. You can switch between them below.</p><p class="notice" id="notice" role="status">Choose a package below and pay securely online. Personalised offers are applied automatically.</p><button type="button" id="retry-quote" hidden>Retry personalised checkout</button><article id="prospect" class="prospect" hidden><div><p class="eyebrow">PREPARED FOR</p><h2 id="prospect-name"></h2></div><a id="preview" href="/" target="_blank" rel="noopener noreferrer">View your website concept</a></article><div id="offer" class="offer" hidden><p id="offer-title"></p><strong id="countdown" aria-label="Offer time remaining"></strong></div></section>
+<section class="intro"><p class="eyebrow">YOUR WEBSITE, SIMPLIFIED</p><h1>Turn your website visitors into enquiries.</h1><p>Choose a package, check what it costs and tell us about any extra work you need.</p><p class="notice" id="notice" role="status">Choose a package below and pay securely online. Personalised offers are applied automatically.</p><button type="button" id="retry-quote" hidden>Retry personalised checkout</button><article id="prospect" class="prospect" hidden><div><p class="eyebrow">PREPARED FOR</p><h2 id="prospect-name"></h2></div><a id="preview" href="/" target="_blank" rel="noopener noreferrer">View your website concept</a></article><div id="offer" class="offer" hidden><p id="offer-title"></p><strong id="countdown" aria-label="Offer time remaining"></strong></div></section>
+<div class="journey"><label><input type="checkbox" id="share-progress"/> Allow the team to see which package and features I explore on my personalised link for follow-up. Optional.</label></div>
 <section class="layout" aria-label="Choose your package">
 <div class="package-column"><section class="brand-picker" aria-labelledby="brand-heading"><p class="eyebrow">TWO BRANDS. ONE TEAM.</p><h2 id="brand-heading">Which type of website suits you?</h2><p class="brand-intro">Both are professionally designed by our team. The difference is the size of the build, the scope of the work and the level of ongoing care.</p><div class="brand-choices" role="group" aria-label="Choose a website brand">{brands.map(b=><button type="button" data-brand={b.id} aria-pressed={b.id==='uk-trades'}><span class="brand-tag">{b.tag}</span><b>{b.label}</b><small>{b.description}</small><span class="brand-price">{b.price}</span><span class="brand-state">{b.id==='uk-trades'?'Selected':'View packages'}</span></button>)}</div><div class="budget-switch" id="budget-switch" hidden><div><b>Need this to be cheaper?</b><p>UK Trade Websites offers smaller, more streamlined builds and essential hosting rather than the additional proactive care included with Prunus Media. You still get a professional, mobile-friendly website built by the same team.</p></div><button type="button" id="cheaper">I need this cheaper</button></div><p class="budget-note" id="budget-note">You're viewing our lower-cost range. Smaller initial builds and essential hosting keep the price down.</p></section><h2 id="package-heading" tabindex="-1">Choose your UK Trade Websites package</h2>
 {brands.map(b=><div class="plans" data-catalogue={b.id} hidden={b.id!=='uk-trades'}>{plans.filter(p=>p.brand===b.id).sort((a,b)=>a.id==='seo'?1:b.id==='seo'?-1:0).map(p=><label class="plan"><input type="radio" name="package" value={p.id} checked={p.id==='growth'} disabled={b.id!=='uk-trades'} /><div><b>{p.name}</b><small>{p.pages}</small><p>{p.summary}</p></div><strong data-plan-price={p.id}>{p.from?'From ':''}{gbp(p.price)}{p.kind!=='build'?'/mo':''}</strong></label>)}</div>)}
+<div id="project" class="journey">
+<h2>What should your website do?</h2>
+<p>Choose any extras you need. We’ll confirm the scope and price before you pay.</p>
+<label id="essential-row" hidden><input type="checkbox" id="essential"/> Start with Prunus Essential from £595 and £50/month care instead of a managed package</label>
+<div class="service-grid">
+{[['page','Extra content page',25],['profile','Google Business Profile setup',99],['email','Business email setup',49],['blog','Editable blog',149],['bookings','Custom online booking',395],['shop','Online shop',495],['portal','Customer portal',295],['crm','Customer management system',795],['automation','Business automation',395],['software','Bespoke software',1495]].map(([id,title,price],index)=><label><input type="checkbox" value={id} data-service={title} data-price={price} data-agency={index>=3?'yes':'no'}/><span>{title}<small>From £{price}</small></span></label>)}
+</div>
+<label for="other-task">Is there a job you’d like to spend less time on?</label>
+<textarea id="other-task" maxlength="350" rows="2" placeholder="For example, I type each booking into three different places."></textarea>
+<div id="project-intro" hidden><h3>How Prunus Media can help</h3><p>Our agency can bring in specialists for larger projects. You’ll keep the same contact. A Prunus build starts at £595 with care from £50/month. Your original package is still available.</p><button id="explore-agency" type="button">Explore my Prunus project</button></div>
+<button type="button" id="reset-project" hidden>Return to my standard package</button>
+</div>
 <p class="fine" id="catalogue-note">Choose a standard package and review the payment terms before buying.</p>
 <section class="extras-guide" id="extras-guide" hidden aria-labelledby="extras-heading"><p class="eyebrow">ONLY IF YOU NEED THEM</p><h2 id="extras-heading">A few optional extras</h2><p>Already got everything you need? Skip this section. Nothing is added automatically.</p><div id="basic-extras">{EXTRAS.filter(e=>!e.agency).map(e=><fieldset class="extra-card" data-extra={e.id} hidden><legend>{e.title}</legend><p class="extra-price">{e.price}</p><div class="extra-choices">{[["yes","Yes"],["unsure","Not sure"],["no","No"]].map(([v,label])=><label><input type="radio" name={"extra-"+e.id} value={v}/><span>{label}</span></label>)}</div><p class="extra-answer" data-answer={e.id} aria-live="polite" hidden></p></fieldset>)}</div><details id="agency-extras" hidden><summary>Explore other optional services</summary>{EXTRAS.filter(e=>e.agency).map(e=><fieldset class="extra-card" data-extra={e.id} hidden><legend>{e.title}</legend><p class="extra-price">{e.price}</p><div class="extra-choices">{[["yes","Yes"],["unsure","Not sure"],["no","No"]].map(([v,label])=><label><input type="radio" name={"extra-"+e.id} value={v}/><span>{label}</span></label>)}</div><p class="extra-answer" data-answer={e.id} aria-live="polite" hidden></p></fieldset>)}</details><label class="referral-label" for="referral">How did you hear about us? <small>(optional)</small></label><select id="referral"><option value="">Prefer not to say</option>{SOURCES.map(s=><option value={s}>{s}</option>)}</select></section>
 <section class="care-guide" aria-labelledby="care-heading">
@@ -64,9 +77,20 @@ const gbp=(n)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).
   </div>
   <p class="fine care-foot">Domain registration, major redesigns, new functionality and work outside your agreed package are discussed and priced separately. The financed UK Trade Websites plan includes build repayments for the first 12 months.</p>
 </section></div>
-<aside><h2>Order summary</h2><p id="summary-brand" class="summary-brand" aria-live="polite">UK Trade Websites</p><label for="display-currency">Display currency</label><select id="display-currency" style="width:100%;padding:9px;margin:6px 0 12px;border:1px solid #bbc4cc;border-radius:6px;background:white;font:inherit"><option value="">Automatic (visitor country)</option>{['GBP','USD','EUR','THB','AUD','CAD','NZD','SGD','MYR','INR','JPY','CHF','NOK','SEK','DKK','PLN','CZK','HUF','RON','ZAR','MXN','BRL','HKD','KRW','PHP','IDR','CNY','TRY','AED','SAR','ILS'].map(c=><option value={c}>{c}</option>)}</select><p class="fine" id="currency-note" hidden></p><p class="fine" id="estimate" hidden>Illustrative starting prices. A fixed project quote must be agreed before payment.</p><dl><div><dt>Website build</dt><dd id="build">£249.00</dd></div><div><dt>At handover</dt><dd id="handover">£163.50</dd></div><div><dt>Ongoing monthly</dt><dd id="monthly">£39.00</dd></div><div class="minimum" hidden><dt><span id="minimum-label"></span><small class="minimum-note">Paid monthly, not upfront</small></dt><dd id="minimum"></dd></div><div class="total"><dt>Due today</dt><dd id="today">£124.50</dd></div></dl><div id="extras-estimate" class="extras-estimate" hidden aria-live="polite"><h3>Optional extras estimate</h3><dl><div><dt>Extra one-off costs (from)</dt><dd id="extra-once">£0</dd></div><div><dt>Extra annual costs (from)</dt><dd id="extra-annual">£0</dd></div><div><dt>Extra monthly costs (from)</dt><dd id="extra-monthly">£0</dd></div><div><dt>Estimated package + monthly extras</dt><dd id="extra-combined">£0</dd></div></dl><p class="fine">These extras are not part of the base payment. We confirm exact scope, renewal dates and pricing with you before charging anything.</p></div><p id="details">50% deposit today. Remaining 50% plus the first month of hosting at handover.</p><form id="purchase"><label for="buyer-email">Email address</label><input type="email" id="buyer-email" autocomplete="email" required maxlength="254" placeholder="you@yourbusiness.co.uk"/><label class="consent"><input type="checkbox" id="agree" required data-terms-version={"website-packages-2026-11-18-v3"}/><span id="agreement-text">I agree to the payment terms shown above.</span></label><button id="pay" type="submit" disabled>Continue to secure payment</button><a id="quote-contact" class="quote-contact wa-link" href="https://wa.me/447789545807" hidden>Discuss this package on WhatsApp</a><p id="payment-message" role="status"></p></form><p class="fine">No VAT is charged as we are not currently VAT registered.</p><div class="questions"><h3>Questions before buying?</h3><p>Speak directly to our team. We're happy to talk through your website and package.</p><div class="help-links"><a href="tel:+447789545807">Call 07789 545807</a><a class="wa-link" href="https://wa.me/447789545807?text=Hi%2C%20I%20have%20a%20question%20about%20my%20website.">Message on WhatsApp</a></div></div></aside>
+<aside id="summary" tabindex="-1"><div id="project-summary" class="journey" hidden>
+<h2 id="estimate-title">Your estimate</h2><p id="estimate-items"></p><strong id="estimate-total" aria-live="polite"></strong>
+<p>Indicative GBP prices. We’ll check for overlapping features, confirm hosting, any third-party fees and send a written quote. Nothing is charged here.</p>
+<a id="ask-project" target="_blank" rel="noopener noreferrer">Request a quote on WhatsApp</a>
+<p class="fine">WhatsApp opens a draft with your selections, project note and business name where available. Review before sending.</p>
+<button type="button" id="clear-summary">Back to standard checkout</button></div><div id="standard-summary"><h2>Order summary</h2><p id="summary-brand" class="summary-brand" aria-live="polite">UK Trade Websites</p><label for="display-currency">Display currency</label><select id="display-currency" style="width:100%;padding:9px;margin:6px 0 12px;border:1px solid #bbc4cc;border-radius:6px;background:white;font:inherit"><option value="">Automatic (visitor country)</option>{['GBP','USD','EUR','THB','AUD','CAD','NZD','SGD','MYR','INR','JPY','CHF','NOK','SEK','DKK','PLN','CZK','HUF','RON','ZAR','MXN','BRL','HKD','KRW','PHP','IDR','CNY','TRY','AED','SAR','ILS'].map(c=><option value={c}>{c}</option>)}</select><p class="fine" id="currency-note" hidden></p><p class="fine" id="estimate" hidden>Illustrative starting prices. A fixed project quote must be agreed before payment.</p><dl><div><dt>Website build</dt><dd id="build">£249.00</dd></div><div><dt>At handover</dt><dd id="handover">£163.50</dd></div><div><dt>Ongoing monthly</dt><dd id="monthly">£39.00</dd></div><div class="minimum" hidden><dt><span id="minimum-label"></span><small class="minimum-note">Paid monthly, not upfront</small></dt><dd id="minimum"></dd></div><div class="total"><dt>Due today</dt><dd id="today">£124.50</dd></div></dl><div id="extras-estimate" class="extras-estimate" hidden aria-live="polite"><h3>Optional extras estimate</h3><dl><div><dt>Extra one-off costs (from)</dt><dd id="extra-once">£0</dd></div><div><dt>Extra annual costs (from)</dt><dd id="extra-annual">£0</dd></div><div><dt>Extra monthly costs (from)</dt><dd id="extra-monthly">£0</dd></div><div><dt>Estimated package + monthly extras</dt><dd id="extra-combined">£0</dd></div></dl><p class="fine">These extras are not part of the base payment. We confirm exact scope, renewal dates and pricing with you before charging anything.</p></div><p id="details">50% deposit today. Remaining 50% plus the first month of hosting at handover.</p><form id="purchase"><label for="buyer-email">Email address</label><input type="email" id="buyer-email" autocomplete="email" required maxlength="254" placeholder="you@yourbusiness.co.uk"/><label class="consent"><input type="checkbox" id="agree" required data-terms-version={"website-packages-2026-11-18-v3"}/><span id="agreement-text">I agree to the payment terms shown above.</span></label><button id="pay" type="submit" disabled>Continue to secure payment</button><a id="quote-contact" class="quote-contact wa-link" href="https://wa.me/447789545807" hidden>Discuss this package on WhatsApp</a><p id="payment-message" role="status"></p></form><p class="fine">No VAT is charged as we are not currently VAT registered.</p><div class="questions"><h3>Questions before buying?</h3><p>Speak directly to our team. We're happy to talk through your website and package.</p><div class="help-links"><a href="tel:+447789545807">Call 07789 545807</a><a class="wa-link" href="https://wa.me/447789545807?text=Hi%2C%20I%20have%20a%20question%20about%20my%20website.">Message on WhatsApp</a></div></div></div></aside>
 </section>
-</main><footer>Prunus Media &amp; UK Trade Websites</footer>
+<section class="journey">
+<h2>What would cover the cost?</h2><label for="job-margin">Profit per extra job (£)</label>
+<input type="number" min="1" step="any" id="job-margin" placeholder="e.g. 120"/><p id="break-even" aria-live="polite"></p>
+<details><summary>What happens after I choose?</summary><p>We confirm your content, branding and launch date, build the agreed pages and share them for review. Your dashboard brings enquiries and available SEO reports together.</p></details>
+<details><summary>Can I add a shop or booking system later?</summary><p>Yes. We can quote for the extra work separately. Your existing plan stays in place until you agree a change.</p></details>
+<p><a href="https://uktradewebsites.co.uk/our-work/residential-roofing-and-fascias/" target="_blank" rel="noopener">See how we rebuilt Residential Roofing &amp; Fascias</a></p>
+</section><a id="review-choice" href="#summary">Review my package</a></main><footer>Prunus Media &amp; UK Trade Websites</footer>
 <script>
 import { eligibleExtras,estimateExtras } from '../../../client-portal/src/website-sales-extras.js';
 import { WEBSITE_CATALOGUE,catalogueQuote,agreementFor,AGREEMENT_VERSION } from '../../../client-portal/src/website-sales-catalogue.js';
@@ -76,7 +100,7 @@ const concept=new URLSearchParams(location.search).get('concept')||'';
 const gbp=(n:number)=>new Intl.NumberFormat('en-GB',{style:'currency',currency:'GBP'}).format(n/100);
 const el=(id:string)=>document.getElementById(id);
 const set=(id:string,value:string)=>{const node=el(id);if(node)node.textContent=value;};
-const radio=()=>document.querySelector<HTMLInputElement>('input[name="package"]:checked')?.value||'growth';
+const radio=()=>((document.getElementById('essential') as HTMLInputElement)?.checked?'pm-launch':document.querySelector<HTMLInputElement>('input[name="package"]:checked')?.value||(brand==='prunus'?'pm-launch':'growth'));
 let quoteData:any=null, skew=0, expired=false, brand='uk-trades';
 const initialParams=new URLSearchParams(location.search);
 let brandChosen=initialParams.get('brand')==='prunus'||initialParams.get('brand')==='uk-trades';
@@ -97,7 +121,7 @@ const referral=()=>((el('referral') as HTMLSelectElement)?.value||'');
 function renderExtras(plan:string,monthly:number){const items=extrasReady?eligibleExtras(brand,plan,disabledExtras):[];const allowed=new Set(items.map(e=>e.id));document.querySelectorAll<HTMLFieldSetElement>('[data-extra]').forEach(box=>{box.hidden=!allowed.has(box.dataset.extra||'');if(box.hidden)box.querySelectorAll<HTMLInputElement>('input:checked').forEach(i=>i.checked=false);});const guide=el('extras-guide'),agency=el('agency-extras');if(guide)guide.hidden=!extrasReady;if(agency)agency.hidden=!items.some(e=>e.agency);const a=answers();for(const item of items){const msg=document.querySelector<HTMLElement>('[data-answer="'+item.id+'"]');if(msg){msg.hidden=!a[item.id];msg.textContent=a[item.id]?String(item[a[item.id] as 'yes'|'no'|'unsure']||''):'';}}const totals=estimateExtras(items,a);const est=el('extras-estimate');if(est)est.hidden=!totals.selected.length;set('extra-once',gbp(totals.once));set('extra-monthly',gbp(totals.monthly));set('extra-annual',gbp(totals.annual));set('extra-combined',gbp(monthly+totals.monthly));return {items,a,totals};}
 async function loadExtras(){try{const res=await fetch(API+'extras',{credentials:'omit',cache:'no-store'}),data=await res.json();if(!res.ok||!data.ok||!Array.isArray(data.disabled))return;disabledExtras=data.disabled;extrasReady=true;render();}catch{}}
 function selectBrand(next:string,preferredPlan?:string){
- if(!['uk-trades','prunus'].includes(next))return;brand=next;
+ if(!['uk-trades','prunus'].includes(next))return;brand=next;essential.checked=brand==='prunus'&&(!brandChosen||initialParams.get('project')==='essential')&&!preferredPlan;
  document.querySelectorAll<HTMLButtonElement>('[data-brand]').forEach(b=>{const active=b.dataset.brand===brand;b.setAttribute('aria-pressed',String(active));const state=b.querySelector('.brand-state');if(state)state.textContent=active?'Selected':'View packages';});
  const budget=el('budget-switch'),note=el('budget-note');if(budget)budget.hidden=brand!=='prunus';if(note)note.hidden=brand!=='uk-trades';
  const label=brand==='prunus'?'Prunus Media':'UK Trade Websites';set('package-heading','Choose your '+label+' package');set('summary-brand',label);
@@ -105,13 +129,56 @@ function selectBrand(next:string,preferredPlan?:string){
  const preferred=preferredPlan?Array.from(document.querySelectorAll<HTMLInputElement>('input[name="package"]')).find(i=>i.value===preferredPlan&&!i.disabled):null;if(preferred)preferred.checked=true;
  if(!document.querySelector('input[name="package"]:checked')){const fallback=document.querySelector<HTMLInputElement>('input[value="'+(brand==='prunus'?'pm-launch':'growth')+'"]');if(fallback)fallback.checked=true;}render();
 }
+const features=Array.from(document.querySelectorAll<HTMLInputElement>('[data-service]'));
+const essential=el('essential') as HTMLInputElement,task=el('other-task') as HTMLTextAreaElement;
+const consent=el('share-progress') as HTMLInputElement;
+consent.parentElement!.hidden=!(ref||concept);
+let returnPlan='',returnBrand='',lastEvent='';
+function record(stage:string){
+ if(!consent.checked||!quoteData?.prospect)return;
+ const selections=[...features.filter(x=>x.checked).map(x=>x.value),...Object.entries(answers()).filter(([,v])=>v==='yes').map(([id])=>id)];
+ const body=JSON.stringify({optIn:true,ref,concept,stage,plan:essential.checked?'essential':radio(),selections});
+ if(body===lastEvent)return;lastEvent=body;
+ void fetch(API+'progress',{method:'POST',headers:{'content-type':'application/json'},body,credentials:'omit',keepalive:true}).catch(()=>{});
+}
+essential.onchange=()=>{if(!essential.checked)selectBrand('prunus','pm-launch');else render();record('package')};
+function restore(){
+ features.forEach(x=>x.checked=false);essential.checked=false;task.value='';
+ const previous=returnPlan;returnPlan='';
+ if(previous)selectBrand(returnBrand,previous);else selectBrand(brand,radio());record('package');
+}
+function project(q:any,extra:any){
+ const picked=features.filter(x=>x.checked),advanced=picked.some(x=>x.dataset.agency==='yes')||!!task.value.trim();
+ if(essential.checked)document.querySelectorAll<HTMLInputElement>('input[name="package"]').forEach(x=>x.checked=false);
+ const transfer=advanced&&brand==='uk-trades';
+ el('essential-row')!.hidden=brand!=='prunus';
+ el('project-intro')!.hidden=!transfer;
+ const active=!!(picked.length||task.value.trim()||essential.checked);
+ el('reset-project')!.hidden=!active;el('standard-summary')!.hidden=active;el('project-summary')!.hidden=!active;
+ const once=picked.reduce((n,x)=>n+Number(x.dataset.price),0)+extra.totals.once/100;
+ const agency=transfer||essential.checked;
+ const build=agency?595:(q.build||0)/100, monthly=(agency?50:q.monthly/100)+extra.totals.monthly/100;
+ const annual=extra.totals.annual/100;
+ const title=agency?'Prunus Media Essential':(WEBSITE_CATALOGUE.find(x=>x.id===q.plan)?.name||q.plan);
+ const names=[...picked.map(x=>x.dataset.service),...extra.totals.selected].join(', ');
+ const total='From '+gbp(Math.round((build+once)*100))+' one-off + '+gbp(Math.round(monthly*100))+'/month'+(annual?' + £'+annual+'/year':'')+(q.plan==='pm-seo'&&!agency?' plus separately quoted build':'');
+ set('estimate-title',transfer?'Prunus Media project estimate':title);
+ set('estimate-items',names||'Website and care');set('estimate-total',total);
+ const ask=el('ask-project') as HTMLAnchorElement;
+ ask.href='https://wa.me/447789545807?text='+encodeURIComponent(['Hi, please quote for '+title,quoteData?.prospect?.name,quoteData?.prospect?.preview_url,names,task.value.trim(),total].filter(Boolean).join('\n'));
+ set('review-choice',active?'Review estimate':'Review '+title);
+ const profit=Number((el('job-margin') as HTMLInputElement).value);
+ set('break-even',profit>0?Math.ceil((build+once+12*monthly+annual)/profit)+' extra jobs would cover these costs over 12 months at this rate. This illustration assumes a full year of service and excludes unquoted costs.':'');
+ return active;
+}
 const pay=el('pay') as HTMLButtonElement,form=el('purchase') as HTMLFormElement;
 function selected(){const plan=radio();const base=catalogueQuote(plan);const remote=quoteData?.plans?.find((q:any)=>q.plan===plan);return remote?{...base,...remote}:base;}
 function render(resetAgreement=true){
  if(resetAgreement)(el('agree') as HTMLInputElement).checked=false;
  const q=selected(),plan=WEBSITE_CATALOGUE.find(p=>p.id===q.plan),isSeo=q.plan==='seo',financed=q.plan==='uk-financed',isPmSeo=q.plan==='pm-seo';
  const extra=renderExtras(q.plan,q.monthly);
- const needsQuote=extra.totals.selected.length>0;
+ const custom=project(q,extra);
+ const needsQuote=custom||extra.totals.selected.length>0;
  const canPay=!!(!needsQuote&&plan?.onlineEligible&&q.onlineEligible&&quoteData?.agreement_version===AGREEMENT_VERSION&&quoteData?.enabled&&quoteData?.enabled_plans?.includes(q.plan));
  const paymentOption=!!canPay;
  set('agreement-text',agreementFor(q));
@@ -122,8 +189,8 @@ function render(resetAgreement=true){
  else if(financed)set('details','No deposit or separate handover fee. £65/month for the first 12 months, then £39/month. The first £65 is due at sign-up.');
  else if(isPmSeo)set('details','Ongoing SEO and managed hosting for £195/month with a six-month minimum. Any new website build is quoted separately. After the minimum, continue SEO or choose hosting only at your agreed rate (standard £99/month).');
  else set('details','50% deposit today. Remaining 50% plus the first month of hosting at handover. Subsequent hosting is '+gbp(q.monthly)+'/month.'+(brand==='prunus'?' Figures based on the advertised starting price.':''));
- set('catalogue-note',brand==='prunus'?'Prunus Media one-off builds have starting prices and normally a 12-month hosting term. The £195/month ongoing SEO service includes hosting, not the initial build; six-month SEO minimum.':'UK Trade Websites: typically up to 9 initial pages. No-upfront financing spreads the build across 12 months. Larger bespoke initial builds are suited to Prunus Media.');
- const estimate=el('estimate');if(estimate)estimate.hidden=brand!=='prunus'||isPmSeo;
+ set('catalogue-note',brand==='prunus'?'Prunus Media one-off builds have starting prices and normally a 12-month hosting term. The £195/month ongoing SEO service includes hosting, not the initial build; six-month SEO minimum.':'UK Trade Websites: up to 10 pages with Trade Growth, up to 9 with SEO or financing. No-upfront financing spreads the build across 12 months. Larger bespoke initial builds are suited to Prunus Media.');
+ if(essential.checked)set('catalogue-note','Essential includes hosting, backups, upkeep and minor changes for £50/month. The £99 managed plans above include additional proactive care.');const estimate=el('estimate');if(estimate)estimate.hidden=brand!=='prunus'||isPmSeo;
  for(const a of document.querySelectorAll<HTMLAnchorElement>('.wa-link'))a.href='https://wa.me/447789545807?text='+encodeURIComponent('Hi, I have a question about '+(quoteData?.prospect?.name?quoteData.prospect.name+' and ':'')+(plan?.name||'my website')+' with '+(brand==='prunus'?'Prunus Media':'UK Trade Websites')+'.');
  const banner=el('offer');if(banner)banner.hidden=!q.offer;if(q.offer){set('offer-title',q.offer_name||'Limited-time offer');tick();}
  for(const item of WEBSITE_CATALOGUE){const target=document.querySelector<HTMLElement>('[data-plan-price="'+item.id+'"]');if(target){const remote=quoteData?.plans?.find((p:any)=>p.plan===item.id);target.textContent=remote?(item.kind==='seo'||item.kind==='financed'?(item.from?'From ':'')+gbp(remote.monthly)+'/mo':(item.from?'From ':'')+gbp(remote.build)):(item.from?'From ':'')+gbp(item.price)+(item.kind!=='build'?'/mo':'');}}
@@ -140,7 +207,7 @@ async function refresh(){
   if(!res.ok||!data.ok||((ref||concept)&&!data.prospect))throw Error(data.error||'Quote not available.');
   quoteData=data;skew=data.server_time-Date.now();expired=false;if(data.prospect&&!brandChosen&&data.prospect.brand!==brand)selectBrand(data.prospect.brand);
   const section=el('prospect'), preview=el('preview') as HTMLAnchorElement;
-  if(data.prospect){if(section)section.hidden=false;set('prospect-name',data.prospect.name);preview.href=data.prospect.preview_url;}
+  if(data.prospect){if(!lastEvent)record('view');if(section)section.hidden=false;set('prospect-name',data.prospect.name);preview.href=data.prospect.preview_url;}
   set('notice',data.enabled?(data.prospect?'Your personalised offer. Review your package before paying.':'Choose your package and pay securely online.'):'Online payments are temporarily unavailable. Please contact us.');
   render();
  }catch{quoteData=null;const section=el('prospect');if(section)section.hidden=true;set('prospect-name','');set('notice',(ref||concept)?'We could not load your personalised offer. Retry below or contact our team before paying.':'We could not load the current payment options. Please retry or contact us.');retry.hidden=false;render();}finally{retry.disabled=false;}
@@ -153,7 +220,7 @@ function tick(){
  const day=Math.floor(left/86400),h=Math.floor(left%86400/3600),m=Math.floor(left%3600/60),s=left%60;
  set('countdown',day+'d '+String(h).padStart(2,'0')+'h '+String(m).padStart(2,'0')+'m '+String(s).padStart(2,'0')+'s');
 }
-for(const input of document.querySelectorAll<HTMLInputElement>('input[name="package"]'))input.addEventListener('change',()=>{brandChosen=true;render();});
+for(const input of document.querySelectorAll<HTMLInputElement>('input[name="package"]'))input.addEventListener('change',()=>{brandChosen=true;essential.checked=false;render();record('package');});
 form.addEventListener('submit',async e=>{
  e.preventDefault();if(pay.disabled)return;pay.disabled=true;set('payment-message','Opening secure payment…');
  const q=selected();
@@ -161,12 +228,19 @@ form.addEventListener('submit',async e=>{
    const res=await fetch(API+'checkout',{method:'POST',credentials:'omit',headers:{'content-type':'application/json'},body:JSON.stringify({token:ref,concept,attempt,plan:q.plan,email:(el('buyer-email') as HTMLInputElement).value,agree:(el('agree') as HTMLInputElement).checked,agreement_version:(el('agree') as HTMLInputElement).dataset.termsVersion,today:q.today,handover:q.handover,monthly:q.monthly,offer_id:q.offer?.id||'',extras:answers(),referral:referral()})});
    const result=await res.json();if(!res.ok||!result.ok)throw Error(result.error||'Checkout unavailable.');
    if(new URL(result.url).origin!=='https://checkout.stripe.com')throw Error('Invalid payment link.');
-   location.assign(result.url);
+   record('checkout');location.assign(result.url);
  }catch(e){set('payment-message',e instanceof Error?e.message:'Payment unavailable. Please contact us.');pay.disabled=!quoteData?.enabled_plans?.includes(q.plan)||expired;}
 });
-for(const button of document.querySelectorAll<HTMLButtonElement>('[data-brand]'))button.addEventListener('click',()=>{brandChosen=true;selectBrand(button.dataset.brand||'uk-trades');});
+for(const button of document.querySelectorAll<HTMLButtonElement>('[data-brand]'))button.addEventListener('click',()=>{brandChosen=true;selectBrand(button.dataset.brand||'uk-trades');record('package');});
 el('cheaper')?.addEventListener('click',()=>{brandChosen=true;selectBrand('uk-trades','starter');el('package-heading')?.focus({preventScroll:true});el('package-heading')?.scrollIntoView({block:'start',behavior:'auto'});});
-selectBrand(new URLSearchParams(location.search).get('brand')==='prunus'?'prunus':'uk-trades');const requestedPlan=new URLSearchParams(location.search).get('plan');const requestedInput=Array.from(document.querySelectorAll<HTMLInputElement>('input[name="package"]')).find(i=>i.value===requestedPlan&&!i.disabled);if(requestedInput){brandChosen=true;requestedInput.checked=true;render();}void refresh();void loadExtras();void loadCurrency();el('display-currency')?.addEventListener('change',()=>void loadCurrency((el('display-currency') as HTMLSelectElement).value));document.querySelectorAll<HTMLInputElement>('[data-extra] input').forEach(i=>i.addEventListener('change',()=>render()));el('referral')?.addEventListener('change',()=>render());window.setInterval(tick,1000);
+consent.onchange=()=>{if(consent.checked)record('view')};
+el('explore-agency')!.onclick=()=>{returnPlan=radio();returnBrand=brand;brandChosen=true;selectBrand('prunus');essential.checked=true;render();record('agency');el('summary')!.focus()};
+el('reset-project')!.onclick=restore;el('clear-summary')!.onclick=restore;
+el('ask-project')!.onclick=()=>record('quote');
+el('quote-contact')!.onclick=()=>record('quote');
+features.forEach(x=>x.onchange=()=>{render();record('features')});
+task.oninput=()=>render();el('job-margin')!.oninput=()=>render(false);
+selectBrand(new URLSearchParams(location.search).get('brand')==='prunus'?'prunus':'uk-trades');const requestedPlan=new URLSearchParams(location.search).get('plan');const requestedInput=Array.from(document.querySelectorAll<HTMLInputElement>('input[name="package"]')).find(i=>i.value===requestedPlan&&!i.disabled);if(requestedInput){brandChosen=true;essential.checked=false;requestedInput.checked=true;render();}void refresh();void loadExtras();void loadCurrency();el('display-currency')?.addEventListener('change',()=>void loadCurrency((el('display-currency') as HTMLSelectElement).value));document.querySelectorAll<HTMLInputElement>('[data-extra] input').forEach(i=>i.addEventListener('change',()=>{render();record('features')}));el('referral')?.addEventListener('change',()=>render());window.setInterval(tick,1000);
 </script>
 <style>
 :global(*){box-sizing:border-box} :global(body){margin:0;background:#f6f3ed;color:#1d2938;font:16px/1.6 Arial,sans-serif} header,footer{max-width:1180px;margin:auto;padding:22px 30px;display:flex;align-items:center;justify-content:space-between;gap:16px} header{border-bottom:1px solid #dedbd3}.brand{font:600 clamp(19px,3vw,27px)/1.2 Georgia,serif}.brand span{color:#647e91;margin:0 .2em}main{max-width:1180px;margin:0 auto;padding:48px 30px 70px}.intro{max-width:790px;margin:0 0 32px}.eyebrow{font-size:12px;letter-spacing:.14em;color:#516478;font-weight:700}h1,h2{font-family:Georgia,serif;line-height:1.1;margin:0 0 16px}h1{font-size:clamp(38px,6vw,76px)}h2{font-size:26px}.notice{font-size:14px;color:#475569}.layout{display:grid;grid-template-columns:1.4fr 1fr;gap:28px;align-items:start}.plans{display:grid;gap:12px}.plan{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:21px;background:white;border:1px solid #dadfe3;border-radius:12px;cursor:pointer}.plan:has(input:checked){border:2px solid #254762;padding:20px;background:#f4f9fc}.plan input{margin-top:6px;accent-color:#254762}.plan b,.plan small{display:block}.plan p{font-size:14px;margin:7px 0 0;color:#4b5969}.plan strong{white-space:nowrap;color:#173a55}aside{background:#fff;border:1px solid #dedbd3;border-radius:16px;padding:26px;box-shadow:0 16px 45px #173a5510}dl{margin:20px 0}dl div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #eceff1}dl div[hidden]{display:none}dd{margin:0;font-weight:700;text-align:right}.total{font-size:24px;color:#173a55;font-weight:700}button{width:100%;padding:15px;background:#173a55;border:none;border-radius:6px;color:white;font-weight:bold}button:disabled{opacity:.62;cursor:not-allowed}.fine{font-size:13px;color:#536274}a{color:#173a55}footer{font-size:13px;border-top:1px solid #dedbd3;color:#536274}@media(max-width:760px){header{align-items:flex-start;flex-direction:column;padding:18px 20px}main{padding:32px 20px 48px}.layout{grid-template-columns:1fr}.plan{padding:15px}.plan:has(input:checked){padding:14px}aside{padding:20px}}
@@ -213,5 +287,15 @@ aside .total{font-size:clamp(19px,2vw,24px);align-items:start}
 @media(max-width:900px){.layout{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}aside{padding:20px}}
 @media(max-width:760px){.layout{grid-template-columns:minmax(0,1fr)}.plan,.plan:has(input:checked){padding:14px}.brand-choices button,.brand-choices button[aria-pressed="true"]{padding:13px}}
 @media(max-width:430px){.brand-choices{grid-template-columns:1fr}.brand-choices button{gap:4px}.plan{grid-template-columns:auto minmax(0,1fr)}.plan strong{grid-column:2;text-align:left;max-width:none}.extra-choices label{font-size:12px;gap:4px}.budget-switch button{width:100%}}
+.journey{background:#fff;border:1px solid #d9dedf;border-radius:14px;margin:18px 0;padding:clamp(14px,2vw,26px);overflow-wrap:anywhere}
+.journey [hidden],#project-summary[hidden],#standard-summary[hidden],.journey:has(>label:only-child[hidden]){display:none!important}
+.journey label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:15px}.journey input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#623951}
+.service-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin:16px 0}
+.service-grid label,#essential-row{padding:14px;border:1px solid #cfd6dd;border-radius:9px}
+.service-grid label:has(:checked),#essential-row:has(:checked){background:#f8edf3;border-color:#784362}
+.service-grid small{display:block;margin-top:5px}.journey textarea,.journey input[type=number]{max-width:100%;width:100%;padding:12px;border:1px solid #abb7be;border-radius:6px;font:inherit}
+.journey button,#ask-project,#review-choice{display:inline-block;cursor:pointer;background:#522644;border:none;border-radius:7px;padding:13px 16px;color:white;text-decoration:none;font-weight:700;margin:8px 0}
+#estimate-total{font-size:21px}#project-summary{margin:0;color:#213349}#review-choice{display:none}.journey details{padding:12px 0;border-bottom:1px solid #eee}.journey summary{cursor:pointer;font-weight:bold}
+@media(max-width:760px){#review-choice{display:block;position:fixed;bottom:env(safe-area-inset-bottom,0px);left:4%;width:92%;text-align:center;z-index:20}body{padding-bottom:85px}#summary{scroll-margin:16px}}
 </style>
 </body></html>
