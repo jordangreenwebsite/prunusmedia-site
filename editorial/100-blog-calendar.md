@@ -16,8 +16,8 @@ Publishing is managed by ChatGPT scheduled automation, not GitHub cron. Publish 
 | 71 | 2026-12-10 | Conversion and UX | Why Visitors Leave Your Website Without Contacting You | planned |
 | 81 | 2026-12-14 | Technical and maintenance | What Happens When Website Hosting Is Not Maintained? | planned |
 | 91 | 2026-12-17 | Growth, content and measurement | Should Your Small Business Start a Blog? | planned |
-| 2 | 2026-12-21 | Website strategy | Five Signs Your Business Website Needs a Redesign | planned |
-| 12 | 2026-12-24 | SEO fundamentals | What Is Local SEO and Who Actually Needs It? | planned |
+| 2 | 2026-12-21 | Website strategy | Five Signs Your Business Website Needs a Redesign | published, independently verified 2026-12-24; GitHub commit 4a469e39126ce0492046f5573fd21d7795e6baa5 |
+| 12 | 2026-12-24 | SEO fundamentals | What Is Local SEO and Who Actually Needs It? | published, independently verified 2026-12-24; GitHub commit 4a469e39126ce0492046f5573fd21d7795e6baa5 |
 | 22 | 2026-12-28 | Trades and home services | Local SEO for Electricians: Building Useful Service Pages | planned |
 | 32 | 2026-12-31 | Professional services | How Solicitors Can Make Practice Area Pages Easier to Use | planned |
 | 42 | 2027-01-04 | Healthcare and wellbeing | Dental Practice Websites: What New Patients Look For | planned |
