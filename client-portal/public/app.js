@@ -17,8 +17,13 @@ function date(value) {
   return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'});
 }
 async function api(path, opts = {}) {
+  const sessionAtRequest=state.session;
   const response = await fetch(path,{credentials:'same-origin',...opts});
   const result = await response.json().catch(()=>({ok:false,error:'Unexpected server response.'}));
+  if(response.status===401&&sessionAtRequest&&state.session===sessionAtRequest&&path!=='/api/auth/verify'&&path!=='/api/auth/password'){
+    state.session=null;state.dashboard=null;state.clientId=null;
+    showLoginMethod('email');openLogin();showMessage('login-message','Your session expired. Please sign in again.',true);
+  }
   if (!response.ok || !result.ok) throw Error(result.error || 'Request failed.');
   return result;
 }
@@ -30,6 +35,14 @@ function busy(button, isBusy) {
   button.disabled = isBusy;
   if (isBusy) button.dataset.before = button.textContent;
   button.textContent = isBusy ? 'Sending…' : (button.dataset.before || button.textContent);
+}
+function showLoginMethod(method){
+  $('email-form').hidden=method!=='email';
+  $('code-form').hidden=method!=='code';
+  $('password-form').hidden=method!=='password';
+  $('password-choice').hidden=method!=='email';
+  if(method!=='password')$('owner-password').value='';
+  if(method!=='code'){$('code').value='';$('new-owner-password').value='';}
 }
 function openLogin() {
   $('login-panel').hidden = false; $('dashboard-panel').hidden = true; $('logout').hidden = true;
@@ -363,7 +376,7 @@ $('email-form').addEventListener('submit',async e=>{
   busy(button,true);
   try {
     const data=await jsonPost('/api/auth/request-code',{email:state.email});
-    $('email-form').hidden=true;$('code-form').hidden=false;
+    showLoginMethod('code');
     showMessage('login-message',data.message);$('code').focus();
   } catch(err){showMessage('login-message',err.message,true);}
   finally{busy(button,false);}
@@ -371,16 +384,35 @@ $('email-form').addEventListener('submit',async e=>{
 $('code-form').addEventListener('submit',async e=>{
   e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type=submit]');
   busy(button,true);
-  try { await jsonPost('/api/auth/verify',{email:state.email,code:value(form,'code')});$('code').value='';await loadSession(); }
+  try {
+    const password=$('new-owner-password').value,payload={email:state.email,code:value(form,'code')};
+    if(password)payload.password=password;
+    await jsonPost('/api/auth/verify',payload);$('code').value='';$('new-owner-password').value='';showLoginMethod('email');await loadSession();
+  }
   catch(err){showMessage('login-message',err.message,true);}
   finally{busy(button,false);}
 });
 $('change-email').addEventListener('click',()=>{
-  $('email-form').hidden=false;$('code-form').hidden=true;showMessage('login-message','');
+  showLoginMethod('email');showMessage('login-message','');
+});
+$('password-choice').addEventListener('click',()=>{
+  $('owner-email').value=$('email').value;showLoginMethod('password');$('owner-email').focus();
+});
+$('password-use-code').addEventListener('click',()=>{
+  $('email').value=$('owner-email').value;showLoginMethod('email');$('email').focus();
+});
+$('password-form').addEventListener('submit',async e=>{
+  e.preventDefault();const form=e.currentTarget,button=form.querySelector('button[type=submit]');
+  busy(button,true);
+  try{
+    await jsonPost('/api/auth/password',{email:value(form,'email'),password:$('owner-password').value});
+    showLoginMethod('email');await loadSession();
+  }catch(err){showMessage('login-message',err.message,true);}
+  finally{$('owner-password').value='';busy(button,false);}
 });
 $('logout').addEventListener('click',async()=>{
   try{await jsonPost('/api/auth/logout',{});}catch{}
-  state.session=null;state.clientId=null;showMobileMore(false);openLogin();showMessage('login-message','Signed out.');
+  state.session=null;state.clientId=null;showMobileMore(false);showLoginMethod('email');openLogin();showMessage('login-message','Signed out.');
 });
 $('client-picker').addEventListener('change',async e=>{state.clientId=e.target.value;await loadDashboard();});
 $('lead-filter').addEventListener('change',()=>{if(state.dashboard)renderLeads(state.dashboard.leads);});

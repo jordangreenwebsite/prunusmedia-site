@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/seo-dashboard.css?v=20261217-73">
-  <script src="/app.js?v=20261217-73" defer></script>
+  <script src="/app.js?v=20261228-owner-password" defer></script>
   <script src="/editorial-ui.js" defer></script>
   <script src="/workspace-ui.js" defer></script>
   <script src="/integrations-ui.js?v=20261217-73" defer></script>
@@ -88,11 +88,26 @@
           <button type="submit" class="primary">Email me a sign-in code <span aria-hidden="true">→</span></button>
           <p class="code-help">We'll email you a one-time six-digit code. No password needed.</p>
         </form>
+        <button type="button" id="password-choice" class="text-action">Owner sign in with password</button>
+        <form id="password-form" hidden>
+          <label for="owner-email">Owner email address</label>
+          <input id="owner-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+          <label for="owner-password">Password</label>
+          <input id="owner-password" name="password" type="password" autocomplete="current-password" minlength="16" maxlength="256" required>
+          <button class="primary" type="submit">Sign in with password</button>
+          <button type="button" id="password-use-code" class="text-action">Use an email code or reset my password</button>
+        </form>
         <form id="code-form" hidden>
           <h2>Enter your code</h2>
           <p>Check your inbox. Your six-digit code expires in 10 minutes.</p>
           <label for="code">Six-digit code</label>
           <input id="code" name="code" inputmode="numeric" type="text" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required>
+          <details>
+            <summary>Owner only: set or reset my password (optional)</summary>
+            <label for="new-owner-password">New password (at least 16 characters)</label>
+            <input id="new-owner-password" name="password" type="password" autocomplete="new-password" minlength="16" maxlength="256">
+            <p class="code-help">Use a unique password. Setting a new password signs out other sessions.</p>
+          </details>
           <button class="primary" type="submit">Sign in to my workspace <span aria-hidden="true">→</span></button>
           <button id="change-email" class="text-action" type="button">Use a different email</button>
         </form>
