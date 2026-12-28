@@ -1,3 +1,4 @@
+import { languageStats } from './language-stats.js';
 import { spamReason } from './enquiry-spam.js';
 import { recipientFor, canonicalDomain, validNotificationEmail, notifyOwnedEnquiry } from './owned-enquiry-mail.js';
 import { ownedPublicEnquiry } from './owned-public-enquiries.js';
@@ -558,6 +559,16 @@ export default {
       if (path==='/api/auth/password' && method==='POST') return await passwordLogin(request,env);
       const user=await actor(request,env);
       if (!user) return error('Sign in required.',401);
+      if (path==='/api/admin/languages') {
+        if (!user.admin) return error('Forbidden.',403);
+        if (method!=='GET') return error('Method not allowed.',405);
+        if (!env.LANGUAGE_STATS_DB) return error('Language reporting is not configured.',503);
+        const page=Number(url.searchParams.get('page')||1);
+        if(!Number.isSafeInteger(page)||page<1||page>10000)return error('Invalid page.',400);
+        try{return response({ok:true,...await languageStats(env.LANGUAGE_STATS_DB,Date.now(),page)});}
+        catch{return error('Language statistics are temporarily unavailable.',503);}
+      }
+
       const flowerShop=await flowerShopAdmin(request,env,user,url,access);if(flowerShop)return flowerShop;
       const websiteAdmin=await websiteSalesAdmin(request,env,user,url);
       if(websiteAdmin)return websiteAdmin;

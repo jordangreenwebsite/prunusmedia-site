@@ -5,7 +5,7 @@
  * The existing authentication and server-enforced tenant boundaries remain the source
  * of authority. Navigation state never grants server permissions.
  */
-const agencyViews=new Set(['dashboard','businesses','ai','team','sales','my-enquiries']);
+const agencyViews=new Set(['dashboard','businesses','ai','team','sales','my-enquiries','languages']);
 const businessViews=new Set(['overview','calendar','editorial','content','change','submissions','enquiries','customers','files','insights','settings']);
 const clientViews=new Set(['overview','calendar','content','change','submissions','enquiries','customers','files']);
 let portalMounted=false,portalBusy=false,portalAiLoaded=false,portalGbpClient='',portalPublishingClient='',portalSigninClient='';
@@ -201,6 +201,7 @@ function portalRender(){
   if(admin&&view==='insights')openSeoDashboard();
   if(view==='sales'&&admin&&typeof loadWebsiteSales==='function')void loadWebsiteSales();
   if(view==='my-enquiries'&&admin)void loadMyEnquiries();
+  if(view==='languages'&&admin&&typeof loadLanguageStats==='function')void loadLanguageStats();
   $('overview').hidden=agency;
   $('sidebar-agency-heading').hidden=!agency;
   $('sidebar-business-heading').hidden=agency;
@@ -230,7 +231,7 @@ function portalRender(){
   const picks=agency?['dashboard','businesses','my-enquiries']:admin?['overview','calendar','editorial','settings']:['overview','calendar','content','submissions'];
   for(const item of tabs)item.hidden=!picks.includes(item.dataset.portalRoute);
   $('sidebar-context').textContent=agency?'Agency workspace':(state.dashboard?.client?.name||'Your business');
-  const names={dashboard:'Your businesses',businesses:'All businesses','my-enquiries':'My enquiries',ai:'AI & MCP',team:'Team and alerts',
+  const names={dashboard:'Your businesses',businesses:'All businesses','my-enquiries':'My enquiries',ai:'AI & MCP',team:'Team and alerts',languages:'Learn languages',
     overview:'Overview',calendar:'Calendar',editorial:'Blog planner',content:'Content request',
     change:'Request a change',submissions:'Submissions',enquiries:'Enquiries',customers:'Customers',files:'Photos and documents',
     insights:'SEO Dashboard',settings:'Business settings'};
@@ -293,6 +294,12 @@ function renderAgencyHome(){
   studio.href='/marketing-studio';
   add(studio,'strong','Marketing Studio','portal-stat-number');
   add(studio,'small','Content360 connection and publishing history (owner access)');
+  const languages=add(metrics,'a',null,'portal-stat');
+  languages.href='/?view=languages';languages.dataset.portalRoute='languages';
+  languages.dataset.permission='admin';languages.dataset.context='agency';
+  add(languages,'strong','Learn languages','portal-stat-number');
+  add(languages,'small','Learner accounts and daily course activity');
+
   for(const id of ['agency-dashboard-cards','agency-business-list']){
     const wrap=$(id);wrap.replaceChildren();
     if(!clients.length){

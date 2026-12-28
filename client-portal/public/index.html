@@ -12,14 +12,15 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/seo-dashboard.css?v=20261217-73">
-  <script src="/app.js?v=20261228-owner-password" defer></script>
+  <script src="/app.js?v=20261229-languages" defer></script>
   <script src="/editorial-ui.js" defer></script>
   <script src="/workspace-ui.js" defer></script>
   <script src="/integrations-ui.js?v=20261217-73" defer></script>
   <script src="/seo-keywords-ui.js?v=20261217-73" defer></script>
   <script src="/seo-external-ui.js" defer></script>
   <script src="/seo-dashboard.js?v=20261217-73" defer></script>
-  <script src="/portal-pages.js?v=20261217-73" defer></script>
+  <script src="/portal-pages.js?v=20261229-languages" defer></script>
+  <script src="/language-stats-ui.js?v=20261229-1" defer></script>
   <script src="/website-sales-ui.js" defer></script>
   <link rel="stylesheet" href="/website-sales.css">
 </head>
@@ -123,6 +124,7 @@
         <a href="/?view=dashboard" data-portal-route="dashboard" data-context="agency" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-home"></use></svg><span>Dashboard</span></a>
         <a href="/?view=businesses" data-portal-route="businesses" data-context="agency" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Businesses</span></a>
         <a href="/?view=my-enquiries" data-portal-route="my-enquiries" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>My enquiries</span></a>
+        <a href="/?view=languages" data-portal-route="languages" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Learn languages</span></a>
         <a href="/?view=ai" data-portal-route="ai" data-context="agency" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>AI & MCP</span></a>
         <a href="/?view=team" data-portal-route="team" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Team & alerts</span></a>
         <a href="/?view=sales" data-portal-route="sales" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>Website sales</span></a>
@@ -162,6 +164,7 @@
           <a href="/?view=dashboard" data-portal-route="dashboard" data-context="agency" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-home"></use></svg><span>Dashboard</span></a>
           <a href="/?view=businesses" data-portal-route="businesses" data-context="agency" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Businesses</span></a>
         <a href="/?view=my-enquiries" data-portal-route="my-enquiries" data-context="agency" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>My enquiries</span></a>
+        <a href="/?view=languages" data-portal-route="languages" data-context="agency" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Learn languages</span></a>
           <a href="/?view=ai" data-portal-route="ai" data-context="agency" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>AI & MCP</span></a>
           <a href="/?view=team" data-portal-route="team" data-context="agency" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Team & alerts</span></a>
           <a href="/?view=overview" data-portal-route="overview" data-context="business" data-permission="both" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-home"></use></svg><span>Business overview</span></a>
@@ -277,6 +280,14 @@
       </section>
       <section id="screen-change" class="portal-screen" hidden><p class="eyebrow">WEBSITE SUPPORT</p><h1>Request a website change</h1><div id="business-change-slot"></div></section>
       <section id="screen-submissions" class="portal-screen" hidden><p class="eyebrow">REQUEST HISTORY</p><h1>Submissions</h1><p class="subtle">Content requests, website changes, files and progress updates, all in one place.</p><div id="business-submissions-slot"></div><div id="client-approval-slot"></div></section>
+      <section id="screen-languages" class="portal-screen" hidden>
+        <div class="portal-screen-head"><div><h1>Learn languages</h1><p class="subtle">Private learner overview across Thai, Burmese, Karen and Punjabi.</p></div><button type="button" class="secondary" id="language-stats-refresh">Refresh</button></div>
+        <p id="language-stats-state" role="status" aria-live="polite"></p>
+        <div id="language-stat-cards" class="portal-stat-grid"></div>
+        <section class="panel"><h2>By language</h2><p class="subtle">Accounts may use more than one course. Saved accounts and live sessions are not lifetime visitor counts.</p><div id="language-courses" class="portal-business-grid"></div></section>
+        <section class="panel"><h2>Daily activity</h2><p class="subtle">New sign-ins and successful saved-progress syncs (UTC). Staying signed in does not count as another sign-in. Guest use and offline activity are not measured here.</p><p id="language-coverage" class="subtle"></p><div id="language-daily" class="seo-table-wrap"></div></section>
+        <section class="panel"><h2>Learner emails</h2><p class="subtle">Unique email addresses currently present in learner records. Both the name and domain are masked. No contact details, recovery keys or learner progress are displayed.</p><div id="language-emails" class="seo-table-wrap"></div><div class="row"><button type="button" class="secondary" id="language-prev" disabled>Previous</button><span id="language-page">Page 1</span><button type="button" class="secondary" id="language-next" disabled>Next</button></div></section>
+      </section>
       <section id="screen-my-enquiries" class="portal-screen" hidden>
         <p class="eyebrow">OWNER WORKSPACE</p><h1>My enquiries</h1><p>Enquiries and customers from your own websites only. Client submissions remain private. Deleted and spam enquiries can be restored using the Show filter.</p>
         <div class="panel"><div class="row">
