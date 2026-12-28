@@ -169,17 +169,73 @@ async function requestCode(request, env) {
   }
   return generic;
 }
+// Passwords are only enrolled by redeeming a fresh owner email code.
+// Workers enforces a 100k PBKDF2 ceiling; add secret pepper and a 16-character
+// minimum to protect a stolen D1 database. Do not store or log raw passwords.
+const PASSWORD_VERSION=1;
+const passwordValid=p=>typeof p==='string'&&p.length>=16&&p.length<=256&&encoder.encode(p).length<=1024;
+async function passwordVerifier(env,email,password,salt){
+  const material=await hmac(env.AUTH_PEPPER,'owner-password-v1:'+email+':'+password);
+  const key=await crypto.subtle.importKey('raw',encoder.encode(material),'PBKDF2',false,['deriveBits']);
+  const result=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:encoder.encode(salt),iterations:100000},key,256);
+  return Array.from(new Uint8Array(result),b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function passwordAttempt(env,scope,windowStart){
+  const hash=await hmac(env.AUTH_PEPPER,'owner-password-limit:'+scope);
+  return await env.DB.prepare('INSERT INTO owner_password_limits (scope_hash,window_start,attempts) VALUES (?,?,1) ON CONFLICT(scope_hash,window_start) DO UPDATE SET attempts=attempts+1 RETURNING attempts').bind(hash,windowStart).first();
+}
+async function passwordLogin(request,env){
+  let data;try{data=await parseJson(request,4096);}catch{return error('Email or password not recognised.',401);}
+  const email=normEmail(data.email),password=data.password;
+  const generic=()=>error('Email or password not recognised.',401);
+  if(!email||!passwordValid(password))return generic();
+  const now=Date.now(),windowStart=Math.floor(now/900000);
+  const ip=clean(request.headers.get('cf-connecting-ip')||'unknown',100);
+  // Count every attempt independently at the IP and owner account levels.
+  // Rate limit unknown emails by IP only to avoid unlimited D1 row creation.
+  const ipRate=await passwordAttempt(env,'ip:'+ip,windowStart);
+  if(!ipRate||ipRate.attempts>20)return generic();
+  const owner=isAdmin(email,env);
+  if(owner){
+    const accountRate=await passwordAttempt(env,'email:'+email,windowStart);
+    if(!accountRate||accountRate.attempts>8)return generic();
+  }
+  const row=owner?await env.DB.prepare('SELECT salt,verifier,version FROM owner_passwords WHERE email=?').bind(email).first():null;
+  const verifier=await passwordVerifier(env,email,password,row?.salt||'00000000000000000000000000000000');
+  if(!row||row.version!==PASSWORD_VERSION||!equal(row.verifier,verifier))return generic();
+  const raw=token(),hashed=await sha(raw);
+  // Only insert if password has not changed since verification.
+  const inserted=await env.DB.prepare('INSERT INTO sessions(token_hash,email,expires_at) SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM owner_passwords WHERE email=? AND verifier=? AND salt=? AND version=?) RETURNING token_hash').bind(hashed,email,now+WEEK*1000,email,row.verifier,row.salt,PASSWORD_VERSION).first();
+  if(!inserted)return generic();
+  await audit(env,email,'auth.password.login',null,null);
+  return response({ok:true},200,{'set-cookie':sessionCookie(raw)});
+}
 async function verifyCode(request, env) {
-  let data; try { data = await parseJson(request, 1000); } catch { return error('Invalid code.'); }
+  let data; try { data = await parseJson(request, 4096); } catch { return error('Invalid code.'); }
   const email = normEmail(data.email), code = clean(data.code, 6);
   if (!email || !/^\d{6}$/.test(code)) return error('Enter the six-digit code.');
   const row = await env.DB.prepare('UPDATE login_codes SET attempts=attempts+1 WHERE email=? AND expires_at>? AND attempts<5 RETURNING code_hash').bind(email, Date.now()).first();
   if (!row || !equal(row.code_hash, await hmac(env.AUTH_PEPPER, email + ':' + code))) return error('Invalid or expired code.', 401);
+  const settingPassword=data.password!==undefined&&data.password!=='';
+  if(settingPassword&&(!isAdmin(email,env)||!passwordValid(data.password)))return error('Password setup requires an owner account and at least 16 characters.',400);
+  let newPassword=null;
+  if(settingPassword){
+    const salt=token().slice(0,32);
+    newPassword={salt,verifier:await passwordVerifier(env,email,data.password,salt)};
+  }
   const consumed = await env.DB.prepare('DELETE FROM login_codes WHERE email=? AND code_hash=? RETURNING email').bind(email, row.code_hash).first();
   if (!consumed) return error('Code already used.', 401);
   if (!isAdmin(email, env) && !(await memberships(env, email)).length) return error('Account is not active.', 403);
   const raw = token();
-  await env.DB.prepare('INSERT INTO sessions (token_hash,email,expires_at) VALUES (?,?,?)').bind(await sha(raw), email, Date.now() + WEEK * 1000).run();
+  const session=env.DB.prepare('INSERT INTO sessions (token_hash,email,expires_at) VALUES (?,?,?)').bind(await sha(raw),email,Date.now()+WEEK*1000);
+  if(newPassword){
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO owner_passwords(email,salt,verifier,version,changed_at) VALUES (?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET salt=excluded.salt,verifier=excluded.verifier,version=excluded.version,changed_at=excluded.changed_at').bind(email,newPassword.salt,newPassword.verifier,PASSWORD_VERSION,Date.now()),
+      env.DB.prepare('DELETE FROM sessions WHERE email=?').bind(email),
+      session
+    ]);
+    await audit(env,email,'auth.password.set',null,null);
+  }else await session.run();
   await audit(env, email, 'auth.login', null, null);
   return response({ ok: true }, 200, { 'set-cookie': sessionCookie(raw) });
 }
@@ -499,6 +555,7 @@ export default {
       if (method!=='GET' && !safeOrigin(request)) return error('Origin not permitted.',403);
       if (path==='/api/auth/request-code' && method==='POST') return await requestCode(request,env);
       if (path==='/api/auth/verify' && method==='POST') return await verifyCode(request,env);
+      if (path==='/api/auth/password' && method==='POST') return await passwordLogin(request,env);
       const user=await actor(request,env);
       if (!user) return error('Sign in required.',401);
       const flowerShop=await flowerShopAdmin(request,env,user,url,access);if(flowerShop)return flowerShop;
@@ -575,7 +632,8 @@ export default {
       env.DB.prepare('DELETE FROM sessions WHERE expires_at<?').bind(now),
       env.DB.prepare('DELETE FROM login_codes WHERE expires_at<?').bind(now),
       env.DB.prepare('DELETE FROM otp_ip_limits WHERE window_start<?').bind(Math.floor(now/3600000)-48),
-      env.DB.prepare('DELETE FROM gbp_oauth_pending WHERE expires_at<?').bind(now)
+      env.DB.prepare('DELETE FROM gbp_oauth_pending WHERE expires_at<?').bind(now),
+      env.DB.prepare('DELETE FROM owner_password_limits WHERE window_start<?').bind(Math.floor(now/900000)-192)
     ]);
     // Daily idempotent scheduling creates one weekly research task per active client.
     // Research itself requires human/source verification and is never invented here.
