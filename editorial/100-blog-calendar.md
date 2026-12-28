@@ -9,13 +9,13 @@ Publishing is managed by ChatGPT scheduled automation, not GitHub cron. Publish 
 | 1 | 2026-11-16 | Website strategy | How Much Does a Small Business Website Cost in the UK? | published, independently verified 2026-11-19; GitHub commit bdcb09595db158f34b51b04007dbce91d00fec9a |
 | 11 | 2026-11-19 | SEO fundamentals | How Long Does SEO Take for a Small UK Business? | published, independently verified 2026-11-19; GitHub commit e20caaa00c11e9a087e94cbedcee019e6cd53afb |
 | 21 | 2026-11-23 | Trades and home services | Website Design for Roofers: Pages That Help Customers Choose | published, independently verified 2026-11-23; GitHub commit 63159d80c2f728001dcba2f010e2d23d8ee38631; public verification run 45147887210 |
-| 31 | 2026-11-26 | Professional services | Accountant Website Design: What Prospective Clients Need to Know | attempted, source committed 2026-12-01; original scheduled date retained; awaiting public verification; GitHub commit 86fe2afe293525ef1fc45c81861bd7d499b57f93 |
-| 41 | 2026-11-30 | Healthcare and wellbeing | Physiotherapy Website Design: Helping Patients Find the Right Treatment | attempted, source committed 2026-12-01; original scheduled date retained; awaiting public verification; GitHub commit 86fe2afe293525ef1fc45c81861bd7d499b57f93 |
-| 51 | 2026-12-03 | Retail, hospitality and events | Florist Website Design: Bouquets, Weddings and Funeral Flowers | planned |
-| 61 | 2026-12-07 | Property, care and other sectors | Estate Agent Websites: Beyond Property Listings | planned |
-| 71 | 2026-12-10 | Conversion and UX | Why Visitors Leave Your Website Without Contacting You | planned |
-| 81 | 2026-12-14 | Technical and maintenance | What Happens When Website Hosting Is Not Maintained? | planned |
-| 91 | 2026-12-17 | Growth, content and measurement | Should Your Small Business Start a Blog? | planned |
+| 31 | 2026-11-26 | Professional services | Accountant Website Design: What Prospective Clients Need to Know | published, independently verified 2026-12-28; public verification run 52266674852; GitHub commit 86fe2afe293525ef1fc45c81861bd7d499b57f93 |
+| 41 | 2026-11-30 | Healthcare and wellbeing | Physiotherapy Website Design: Helping Patients Find the Right Treatment | published, independently verified 2026-12-28; public verification run 52266674852; GitHub commit 86fe2afe293525ef1fc45c81861bd7d499b57f93 |
+| 51 | 2026-12-03 | Retail, hospitality and events | Florist Website Design: Bouquets, Weddings and Funeral Flowers | published, independently verified 2026-12-28; public verification run 52266674852; GitHub commit 01f60c34a406e4a0c49583b257ab319e0319622d |
+| 61 | 2026-12-07 | Property, care and other sectors | Estate Agent Websites: Beyond Property Listings | published, independently verified 2026-12-28; public verification run 52266674852; GitHub commit 01f60c34a406e4a0c49583b257ab319e0319622d |
+| 71 | 2026-12-10 | Conversion and UX | Why Visitors Leave Your Website Without Contacting You | published, independently verified 2026-12-28; public verification run 52266674852 |
+| 81 | 2026-12-14 | Technical and maintenance | What Happens When Website Hosting Is Not Maintained? | published, independently verified 2026-12-28; public verification run 52266674852 |
+| 91 | 2026-12-17 | Growth, content and measurement | Should Your Small Business Start a Blog? | published, independently verified 2026-12-28; public verification run 52266674852; GitHub commit b717a9c66024cbe041990013018caa3e7003c74d |
 | 2 | 2026-12-21 | Website strategy | Five Signs Your Business Website Needs a Redesign | published, independently verified 2026-12-24; GitHub commit 4a469e39126ce0492046f5573fd21d7795e6baa5 |
 | 12 | 2026-12-24 | SEO fundamentals | What Is Local SEO and Who Actually Needs It? | published, independently verified 2026-12-24; GitHub commit 4a469e39126ce0492046f5573fd21d7795e6baa5 |
 | 22 | 2026-12-28 | Trades and home services | Local SEO for Electricians: Building Useful Service Pages | published, independently verified 2026-12-28; GitHub commit 4c45b5f7036e57a18653f569c7f08acb78f1c3a8 |
