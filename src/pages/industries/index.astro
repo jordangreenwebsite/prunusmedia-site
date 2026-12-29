@@ -1,49 +1,6 @@
 ---
 import EditorialLayout from '../../layouts/EditorialLayout.astro';
-import { industryPages } from '../../data/industry-pages.mjs';
-
-const groups = [
-  {
-    key: 'professional',
-    heading: 'Professional & Financial',
-    summary: 'Credible, straightforward websites for businesses where expertise and trust matter.',
-    original: [
-      { slug: 'accountants', label: 'Accountants' },
-      { slug: 'private-clinics', label: 'Private Clinics' },
-      { slug: 'physiotherapists', label: 'Physiotherapists' }
-    ]
-  },
-  {
-    key: 'property',
-    heading: 'Property, Care & Commercial Services',
-    summary: 'Help customers understand your services, coverage and the next step.',
-    original: []
-  },
-  {
-    key: 'contractors',
-    heading: 'Trades & Contractors',
-    summary: 'Show the quality of your work, your capability and where you operate.',
-    original: []
-  },
-  {
-    key: 'overlooked',
-    heading: 'Specialist Businesses',
-    summary: 'Clear explanations and useful enquiry journeys for practical, niche services.',
-    original: []
-  },
-  {
-    key: 'additional',
-    heading: 'More Industries',
-    summary: 'From creative businesses to local services, every website starts with its customers.',
-    original: []
-  }
-];
-const industries = groups.map(group => ({
-  ...group,
-  pages: [...group.original, ...industryPages.filter(page => page.group === group.key)].sort((a,b) => a.label.localeCompare(b.label, "en-GB"))
-}));
-const count = industries.reduce((sum,group) => sum + group.pages.length, 0);
-if (count !== industryPages.length + 3) throw new Error('Industry directory route count mismatch; found ' + count);
+import { industryDirectory as industries, industryCount as count } from '../../data/industry-directory.mjs';
 ---
 <EditorialLayout
   title="Website Design by Industry"
@@ -73,7 +30,7 @@ if (count !== industryPages.length + 3) throw new Error('Industry directory rout
       </aside>
     </section>
 
-    <div id="browse-industries" class="pm-industry-directory__browse">
+    <div tabindex="-1" id="browse-industries" class="pm-industry-directory__browse">
       <div class="pm-industry-directory__browse-intro">
         <p class="pm-industry-directory__eyebrow">Explore the industries we serve</p>
         <h2>Find your business</h2>
@@ -88,7 +45,7 @@ if (count !== industryPages.length + 3) throw new Error('Industry directory rout
         <section class="pm-industry-directory__group" aria-labelledby={'group-' + group.key}>
           <header class="pm-industry-directory__group-top">
             <div>
-              <h3 id={'group-' + group.key}>{group.heading}</h3>
+              <h3 tabindex="-1" id={'group-' + group.key}>{group.heading}</h3>
               <p>{group.summary}</p>
             </div>
           </header>
@@ -193,11 +150,20 @@ if (count !== industryPages.length + 3) throw new Error('Industry directory rout
     finder.querySelector('span')!.textContent = total ? total + (total === 1 ? ' industry' : ' industries') : 'No matches. Try a shorter word or clear your search.';
   }
   finder.hidden = false;
+  // Clear an existing filter before an in-page jump to a hidden category.
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="/industries/#"]').forEach(link => {
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      input.value = '';
+      filterDirectory();
+    });
+  });
   input.addEventListener('input', filterDirectory);
   window.addEventListener('pageshow', filterDirectory);
   filterDirectory();
 </script>
 <style>
+  .pm-industry-directory h3[id] { scroll-margin-top:110px }
   .pm-industry-directory [hidden] { display:none!important }
   #industry-finder {margin:1.4rem 0 2.4rem}
   #industry-finder label{display:block;font-weight:600;margin-bottom:.55rem}

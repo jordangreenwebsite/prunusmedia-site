@@ -4,6 +4,7 @@
  * or duplicate metadata into the public SEO pages.
  */
 import { readFileSync, readdirSync } from 'node:fs';
+import { checkNavigation, checkDestinations } from './check-navigation.mjs';
 import path from 'node:path';
 const root=path.join(process.cwd(),'dist');
 const pages=[];
@@ -202,18 +203,13 @@ for(const route of ['//','/seo-agency-uk/','/social-media-marketing-uk/']){
   if(html.includes('href="/website-design/packages/"')) failures.push(route+' still links to old packages');
 }
 // One shared header must apply to native/editorial and legacy routes alike.
-// A legacy export with a second Industries column must never regress again.
+checkDestinations(pages);
 for(const {name,source} of pages){
   const publicRoute=!/^\/(?:page|author|qs|client-login)\//.test(name);
   if(!publicRoute || previewRoute(name) || name==='/404.html' || checkoutRoutes.has(name)) continue;
   const header=source.match(/<header\b[^>]*>[\s\S]*?<\/header>/i)?.[0];
   if(!header){failures.push(name+' missing shared header');continue;}
-  const columns=(header.match(/<div class="breakdance-dropdown-column\s*"/g)||[]).length;
-  const prices=(header.match(/class="breakdance-dropdown-item prunus-pricing-dropdown-item"/g)||[]).length;
-  const logos=(header.match(/<img\b[^>]*class="breakdance-image-object"/g)||[]).length;
-  if(columns!==4) failures.push(name+' has '+columns+' dropdown columns; expected 4');
-  if(prices!==4) failures.push(name+' has '+prices+' high-contrast Pricing items; expected 4');
-  if(logos!==1) failures.push(name+' has '+logos+' header logos; expected 1');
+  checkNavigation(header, name);
   // The old package URL has a redirect but must not remain a clickable offer.
   if(header.includes('href="/website-design/packages/"')) failures.push(name+' still links to old packages');
   if(/href="\/(?:private-clinics|local-seo|website-design-ecommerce-web-design)\//.test(header)) {

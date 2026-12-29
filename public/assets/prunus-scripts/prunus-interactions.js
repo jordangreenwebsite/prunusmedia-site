@@ -9,77 +9,85 @@
   const ready = (fn) => document.readyState === 'loading' ?
     document.addEventListener('DOMContentLoaded', fn, { once: true }) : fn();
   ready(() => {
-    const mobileQuery = matchMedia('(max-width: 1119px)');
-    const menu = document.querySelector('.breakdance-menu');
-    const toggle = menu?.querySelector('.breakdance-menu-toggle');
-    const close = menu?.querySelector('.breakdance-menu-close-button');
-    const list = menu?.querySelector('.breakdance-menu-list');
-    const dropdowns = [...(menu?.querySelectorAll('.breakdance-dropdown') || [])];
-    menu?.classList.add('breakdance-menu--enabled');
-    // The original responsive menu plugin added these offcanvas state
-    // classes at mobile breakpoints. Without them the dropdown panel
-    // sits behind the page hero and cannot receive taps.
-    function syncResponsiveMenu() {
-      menu?.classList.toggle('breakdance-menu--offcanvas', mobileQuery.matches);
-      menu?.classList.toggle('breakdance-menu--offcanvas-right', mobileQuery.matches);
-    }
-    syncResponsiveMenu();
-    mobileQuery.addEventListener?.('change', syncResponsiveMenu);
+    const header = document.querySelector('.pm-site-header');
+    const menu = header?.querySelector('#pm-main-nav');
+    const toggle = header?.querySelector('.pm-nav-toggle');
+    if (menu && toggle) {
+      const mobile = matchMedia('(max-width: 999px)');
+      const groups = [...menu.querySelectorAll('.pm-nav-group')];
+      const collapse = except => groups.forEach(group => {
+        if (group !== except) group.open = false;
+      });
+      const expanded = () => toggle.getAttribute('aria-expanded') === 'true';
+      function setMenu(open) {
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        if (open) menu.scrollTop = 0;
+        else collapse();
+      }
+      toggle.addEventListener('click', () => setMenu(!expanded()));
+      mobile.addEventListener('change', () => setMenu(false));
+      window.addEventListener('pagehide', () => setMenu(false));
 
-
-    function dropdownOpen(item, open) {
-      item.classList.toggle('breakdance-dropdown--open', open);
-      item.closest('.breakdance-menu-item')?.classList.toggle('breakdance-menu-item--dropdown-active', open);
-      item.querySelectorAll('.breakdance-dropdown-toggle button').forEach((b) =>
-        b.setAttribute('aria-expanded', String(open)));
-      const panel = item.querySelector('.breakdance-dropdown-floater');
-      if (panel) panel.setAttribute('aria-hidden', String(!open));
-    }
-    function menuOpen(open) {
-      if (!menu) return;
-      menu.classList.toggle('breakdance-menu--open', open);
-      menu.classList.toggle('breakdance-responsive-menu--open', open);
-      document.documentElement.classList.toggle('prunus-menu-open', open);
-      toggle?.setAttribute('aria-expanded', String(open));
-      toggle?.setAttribute('aria-label', open ? 'Close Menu' : 'Open Menu');
-      if (!open) dropdowns.forEach((item) => dropdownOpen(item, false));
-    }
-    toggle?.addEventListener('click', () => menuOpen(!menu.classList.contains('breakdance-menu--open')));
-    close?.addEventListener('click', () => menuOpen(false));
-    menu?.querySelectorAll('.breakdance-dropdown-toggle').forEach((area) => {
-      const drop = area.closest('.breakdance-dropdown');
-      area.querySelectorAll('button').forEach((button) => button.addEventListener('click', (event) => {
-        event.preventDefault();
-        // Desktop pointer hover may already have opened the dropdown before
-        // the click event; clicking must not immediately close it again.
-        // On touch/mobile, clicking the same heading does toggle it.
-        const active = mobileQuery.matches && drop.classList.contains('breakdance-dropdown--open');
-        dropdowns.forEach((item) => dropdownOpen(item, false));
-        dropdownOpen(drop, !active);
-      }));
-      if (drop) {
-        drop.addEventListener('mouseenter', () => {
-          if (!mobileQuery.matches) { dropdowns.forEach((item) => dropdownOpen(item, false)); dropdownOpen(drop, true); }
+      for (const link of menu.querySelectorAll('a[href]')) {
+        if (link.pathname === location.pathname && !link.hash && link.origin === location.origin) {
+          link.setAttribute('aria-current', 'page');
+        }
+      }
+      for (const group of groups) {
+        const summary = group.querySelector('summary');
+        // Native disclosures also work without a script. Keep a single group
+        // open on older browsers that lack support for the details name.
+        let openedByHover = false;
+        let closeTimer;
+        summary.addEventListener('click', event => {
+          if (event.detail && openedByHover && group.open) event.preventDefault();
+          openedByHover = false;
+          collapse(group);
         });
-        drop.addEventListener('mouseleave', () => {
-          if (!mobileQuery.matches) dropdownOpen(drop, false);
+        group.addEventListener('pointerenter', event => {
+          clearTimeout(closeTimer);
+          if (mobile.matches || event.pointerType !== 'mouse' || group.open) return;
+          if (menu.querySelector('.pm-nav-panel a:focus-visible')) return;
+          collapse(group);
+          group.open = true;
+          openedByHover = true;
+        });
+        group.addEventListener('pointerleave', event => {
+          if (mobile.matches || event.pointerType !== 'mouse') return;
+          // Allow a diagonal pointer path from a short label into a wide panel.
+          closeTimer = setTimeout(() => {
+            if (!mobile.matches && !group.querySelector(':focus-visible')) group.open = false;
+            openedByHover = false;
+          }, 150);
+        });
+        group.addEventListener('toggle', () => {
+          if (group.open && mobile.matches && summary.getBoundingClientRect().top < menu.getBoundingClientRect().top) {
+            menu.scrollTop += summary.getBoundingClientRect().top - menu.getBoundingClientRect().top;
+          }
         });
       }
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') { menuOpen(false); dropdowns.forEach((d) => dropdownOpen(d, false)); }
-    });
-    document.addEventListener('click', (event) => {
-      if (menu && !menu.contains(event.target)) {
-        menuOpen(false);
-        dropdowns.forEach((d) => dropdownOpen(d, false));
-      }
-    });
-    list?.querySelectorAll('a[href]').forEach((a) => a.addEventListener('click', () => {
-      if (mobileQuery.matches) menuOpen(false);
-    }));
-    mobileQuery.addEventListener?.('change', () => menuOpen(false));
-
+      document.addEventListener('click', event => {
+        if (!header.contains(event.target) || event.target.closest('a[href]')) setMenu(false);
+      });
+      document.addEventListener('focusin', event => {
+        if (!header.contains(event.target)) setMenu(false);
+        // On mobile, folding a tall section on pointer-down moves the next
+        // target before the click lands. Wait for activation in the drawer.
+        else if (!mobile.matches) collapse(event.target.closest('.pm-nav-group'));
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape') return;
+        const open = groups.find(group => group.open);
+        if (expanded()) {
+          setMenu(false);
+          toggle.focus({preventScroll:true});
+        } else if (open) {
+          open.open = false;
+          if (open.contains(document.activeElement)) open.querySelector('summary').focus({preventScroll:true});
+        }
+      });
+    }
 
     // Browser-native lazy loading for any future data-src media assets.
     const lazyElements = [...document.querySelectorAll('img[data-src], iframe[data-src]')];
@@ -291,16 +299,13 @@
 
     // Accessible sticky navigation: visible for the first 1,100px; once
     // further down it hides on sustained downward scroll and returns on up.
-    const header = document.querySelector('.bde-header-builder');
     if(header){
-      header.classList.add('pm-scroll-header');
       const threshold=1100;
       let lastY=Math.max(0,scrollY),direction=0,distance=0,ticking=false;
       function update(){
         const y=Math.max(0,scrollY),delta=y-lastY;
-        header.classList.toggle('bde-header-builder--overlay',y<40);
         header.classList.toggle('pm-header-scrolled',y>50);
-        const open=menu?.classList.contains('breakdance-menu--open');
+        const open=toggle?.getAttribute('aria-expanded') === 'true' || menu?.querySelector('details[open]');
         const focus=header.contains(document.activeElement) &&
           !['BODY','HTML'].includes(document.activeElement?.tagName);
         if(y<=threshold||open||focus){

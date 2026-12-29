@@ -222,53 +222,57 @@ try {
       if (!title || visibleLinks < 4) failures.push(test.label + ': missing title or expected header navigation');
 
 
-      // The editorial links live inside the ORIGINAL Our Work and
-      // About/Contact dropdowns, not as new top-level menu items.
-      const workItem = page.locator('header .bde-menu-dropdown-27-153 .prunus-added-dropdown-item a[href="/our-work/"]');
-      const blogItem = page.locator('header .bde-menu-dropdown-27-152 .prunus-added-dropdown-item a[href="/blog/"]');
-      if (await workItem.count() !== 1 || await blogItem.count() !== 1) {
-        failures.push(test.label + ': required Work / Blog dropdown links absent');
-      } else {
-        const firstWork = await page.locator('header .bde-menu-dropdown-27-153 .breakdance-dropdown-links > li:first-child a').getAttribute('href');
-        const nextWork = await page.locator('header .bde-menu-dropdown-27-153 .breakdance-dropdown-links > li:nth-child(2) a').getAttribute('href');
-        if (firstWork !== '/pricing/' || nextWork !== '/our-work/') {
-          failures.push(test.label + ': Pricing must precede Our Work in its dropdown');
+      const header = page.locator('header.pm-site-header');
+      const toggle = header.locator('.pm-nav-toggle');
+      const logo = header.locator('.pm-nav-home img');
+      const price = header.locator('.pm-nav-sections > a[href="/pricing/"]');
+      if (await header.count() !== 1 || await logo.count() !== 1 ||
+          !await logo.evaluate(el => el.naturalWidth > 0 && el.offsetWidth >= 30 && el.offsetHeight >= 30)) {
+        failures.push(test.label + ': shared header or visible logo missing');
+      }
+      if (await header.locator('a[href="/pricing/"]').count() !== 1 || await price.count() !== 1 ||
+          await toggle.isVisible() !== !!test.mobile || await price.isVisible() === !!test.mobile) {
+        failures.push(test.label + ': wrong mobile layout or standalone pricing link');
+      }
+      for (const url of ['/blog/', '/our-work/']) {
+        const result = await page.request.get(local + url);
+        if (!result.ok()) failures.push(test.label + ': ' + url + ' returns ' + result.status());
+      }
+      if (test.route === '/') {
+        if (test.mobile) await toggle.tap({ timeout:5000 });
+        for (const selector of ['.pm-client-signin', '.pm-nav-project', '.pm-nav-price']) {
+          if (!await header.locator(selector).isVisible()) failures.push(test.label + ': missing ' + selector);
         }
-        // Four menus, four single columns, a single visible logo.
-        const headerCols=await page.locator('header .breakdance-dropdown-column').count();
-        if(headerCols!==4) failures.push(test.label+': duplicate header columns, found '+headerCols);
-        const logo=page.locator('header img.breakdance-image-object').first();
-        if(await logo.count()!==1) failures.push(test.label+': header logo missing');
-        else {
-          const logoState=await logo.evaluate(el=>{
-            const b=el.getBoundingClientRect();
-            return {width:b.width,height:b.height,src:el.getAttribute('src')};
-          });
-          if(logoState.width<25 || logoState.height<25 || !logoState.src?.includes('Copy-of-PRUNUS-MEDIA-300x300.png')){
-            failures.push(test.label+': header logo hidden or not optimised');
+        for (const [group,url] of [
+          ['services','/website-design/'], ['industries','/industries/#browse-industries'],
+          ['work','/our-work/concepts/'], ['about','/blog/']
+        ]) {
+          const current = header.locator('.pm-nav-' + group);
+          const summary = current.locator('summary');
+          if (test.mobile) await summary.tap({ timeout:5000 });
+          else await summary.click({ timeout:5000 });
+          if (await header.locator('details[open]').count() !== 1 ||
+              !await current.locator('a[href="' + url + '"]').isVisible()) {
+            failures.push(test.label + ': could not switch to ' + group);
           }
         }
-        for(const menuId of ['148','149','153','152']){
-          const list=page.locator('header .bde-menu-dropdown-27-'+menuId+' .breakdance-dropdown-links');
-          const first=await list.locator(':scope > li:first-child a').getAttribute('href');
-          const pricing=await list.locator(':scope > li.prunus-pricing-dropdown-item a[href="/pricing/"]').count();
-          if(first!=='/pricing/'||pricing!==1)failures.push(test.label+': Pricing missing or duplicated in dropdown '+menuId);
+        await page.keyboard.press('Escape');
+        if (await header.locator('details[open]').count() ||
+            (test.mobile && (await price.isVisible() || !await toggle.evaluate(el => el === document.activeElement)))) {
+          failures.push(test.label + ': Escape did not dismiss menu or return focus');
         }
-        for (const url of ['/blog/', '/our-work/']) {
-          const result = await page.request.get(local + url);
-          if (!result.ok()) failures.push(test.label + ': ' + url + ' returns ' + result.status());
-        }
-        if (test.route === '/') {
-          if (test.mobile) {
-            await page.locator('.breakdance-menu-toggle').click({ timeout:5000 });
-            await page.waitForTimeout(100);
+        if (!test.mobile) {
+          const summary = header.locator('.pm-nav-industries summary');
+          await summary.focus();
+          await page.keyboard.press('Enter');
+          await page.keyboard.press('Tab');
+          if (!await header.locator('.pm-nav-industries .pm-nav-feature').evaluate(el => el === document.activeElement)) {
+            failures.push(test.label + ': keyboard cannot reach industry search');
           }
-          for (const [id, anchor] of [['153',workItem],['152',blogItem]]) {
-            const button = page.locator('header .bde-menu-dropdown-27-' + id + ' .breakdance-dropdown-toggle > button.breakdance-menu-link');
-            await button.click({ timeout:5000 });
-            if (!await anchor.isVisible()) failures.push(test.label + ': submenu link not visible ' + id);
+          await page.keyboard.press('Escape');
+          if (!await summary.evaluate(el => el === document.activeElement)) {
+            failures.push(test.label + ': Escape did not restore desktop menu focus');
           }
-          if (test.mobile) await page.keyboard.press('Escape');
         }
       }
 
@@ -367,8 +371,8 @@ try {
         if(await page.locator('.pm-pricing__build').count()!==3) failures.push(test.label+': expected three website build cards');
         if(await page.locator('.pm-pricing__seo-card').count()!==1) failures.push(test.label+': expected one SEO price card');
       }
-      if (await page.locator('header .prunus-client-login').count()) {
-        failures.push(test.label + ': client login incorrectly still in header');
+      if (await header.locator('.pm-client-signin[href="/client-login/"]').count() !== 1) {
+        failures.push(test.label + ': client sign-in missing or duplicated');
       }
       const footerLogin = page.locator('.prunus-footer-login');
       if (await footerLogin.count() !== 1 || await footerLogin.getAttribute('href') !== '/client-login/') {
@@ -481,14 +485,6 @@ try {
       }
       const loginResponse=await page.request.get(local+'/client-login/');
       if(!loginResponse.ok())failures.push(test.label+': client-login route returns '+loginResponse.status());
-      if (test.route === '/') {
-        const logo = page.locator('header .bde-image-27-105 img');
-        const dimensions = await logo.boundingBox();
-        if (!dimensions || dimensions.width < 30 || dimensions.height < 30) {
-          failures.push(test.label + ': header logo hidden or collapsed');
-        }
-      }
-
       // Visual QA captures of the two intentionally redesigned sections;
       // these supplement, not replace, interactive and pixel-diff tests.
       if (test.route === '/') {
@@ -600,12 +596,12 @@ try {
   await motionPage.goto(local+'/',{waitUntil:'domcontentloaded',timeout:16000});
   await motionPage.evaluate(()=>{document.activeElement?.blur();window.scrollTo(0,1400);});
   await motionPage.waitForTimeout(500);
-  const hidden=await motionPage.locator('.bde-header-builder').evaluate(
+  const hidden=await motionPage.locator('.pm-site-header').evaluate(
     node=>node.classList.contains('pm-header-hidden'));
   if(!hidden)failures.push('Sticky header failed to hide beyond 1100px on scroll down');
   await motionPage.evaluate(()=>{window.scrollTo(0,1230);});
   await motionPage.waitForTimeout(350);
-  const visible=await motionPage.locator('.bde-header-builder').evaluate(
+  const visible=await motionPage.locator('.pm-site-header').evaluate(
     node=>!node.classList.contains('pm-header-hidden'));
   if(!visible)failures.push('Sticky header failed to reveal after scrolling up');
   console.log('STICKY HEADER: hidden-down='+hidden+' revealed-up='+visible);
@@ -759,10 +755,15 @@ try {
   // One run with scripts disabled proves a stale JS bundle cannot hide answers.
   {
     const noJsCtx=await browser.newContext({
-      viewport:{width:390,height:844},isMobile:true,hasTouch:true,javascriptEnabled:false
+      viewport:{width:390,height:844},isMobile:true,hasTouch:true,javaScriptEnabled:false
     });
     const noJs=await noJsCtx.newPage();
     await noJs.goto(local+'/',{waitUntil:'domcontentloaded'});
+    const noJsMenu = noJs.locator('.pm-nav-industries');
+    await noJsMenu.locator('summary').click({timeout:5000});
+    if (!await noJsMenu.locator('.pm-nav-feature').isVisible()) {
+      failures.push('homepage-mobile: missing industry navigation without JavaScript');
+    }
     const item=noJs.locator('.pm-faq__item').first(),answer=item.locator('.pm-faq__answer');
     await item.locator('summary').click();
     await noJs.waitForTimeout(100);

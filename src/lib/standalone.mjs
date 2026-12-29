@@ -8,8 +8,7 @@
  * replacement before the project can be called fully dependency-free source.
  */
 import path from 'node:path';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { siteHeader } from './site-header.mjs';
 import { footerMarkup } from './footer.mjs';
 import { improveLegacySeo } from './seo-enhancements.mjs';
 import { rebuildLegacyFaqs } from './faq.mjs';
@@ -36,27 +35,15 @@ export function cssWithAbsoluteUrls(css, sourcePath) {
     return 'url(' + (quote || '') + normalized + (quote || '') + ')';
   });
 }
-// The approved homepage header is our single source of truth for navigation.
-// Original Breakdance exports have different header versions: some accidentally
-// include a second Industries column inside Website Design. Using one shared
-// header also restores the logo and keeps the four top-level dropdowns aligned.
+// Replace each exported navigation with one shared, server-rendered header.
 const headerPattern = /<header\b[^>]*class="[^"]*bde-header-builder-27-100[^"]*"[^>]*>[\s\S]*?<\/header>/i;
-const originalHome = readFileSync(fileURLToPath(new URL('../../index.html', import.meta.url)), 'utf8');
-const sourceHeader = originalHome.match(headerPattern)?.[0];
-if (!sourceHeader) throw new Error('Approved Prunus homepage header not found');
 
 export function cleanPageHtml(originalHtml, filename) {
   let html = originalHtml;
   if (!headerPattern.test(html)) {
     throw new Error('Expected shared website header on '+filename);
   }
-  if (filename !== 'index.html') {
-    html = html.replace(headerPattern, sourceHeader);
-    // The homepage is the markup source, not the active navigation item on
-    // every inner page. Retain submenu behaviour and avoid a false active tab.
-    html = html.replace(headerPattern, match => match.replace(
-      /\\sbreakdance-menu-item--active|\\sbreakdance-dropdown-item--active/g, ''));
-  }
+  html = html.replace(headerPattern, () => siteHeader);
   // Replace the obsolete builder FAQ widgets with native, self-contained
   // details and summaries. Retain all source questions and answers.
   html = rebuildLegacyFaqs(html, filename);
@@ -137,246 +124,6 @@ export function cleanPageHtml(originalHtml, filename) {
   // Three legacy industry exports contain a broken single-quote escape in
   // the SEO auditor's escapeHtml helper. Correct the syntax, not the UI.
   html = html.replaceAll(".replace(/'/g,''')", ".replace(/'/g,'&#39;')");
-
-
-
-  // Preserve the original four-dropdown header, leaving room for the logo.
-  // Place Our Work as the first item of the existing "Our Work" dropdown
-  // (before Industries) and Blog under "About / Contact".
-  function dropdownEntry(href, label) {
-    return '<li class="breakdance-dropdown-item prunus-added-dropdown-item">' +
-      '<a class="breakdance-link breakdance-dropdown-link" href="' + href +
-      '" target="_self" data-type="url"><span class="breakdance-dropdown-link__label">' +
-      '<span class="breakdance-dropdown-link__text">' + label +
-      '</span></span></a></li>';
-  }
-  function prependToDropdown(number, href, label) {
-    const pattern = new RegExp('(<li class="bde-menu-dropdown-27-' + number +
-      '\\b[\\s\\S]*?<ul class="breakdance-dropdown-links">)', 'i');
-    if (pattern.test(html)) html = html.replace(pattern, (match) =>
-      match + dropdownEntry(href, label));
-    else if (html.includes('class="bde-menu-dropdown-27-' + number)) {
-      throw new Error('Cannot insert ' + label + ' into the existing header on ' + filename);
-    }
-  }
-  prependToDropdown('153', '/our-work/', 'Our Work');
-  prependToDropdown('152', '/blog/', 'Blog');
-
-  // Remove the original buried packages item from the Website Design list.
-  // Pricing is now a distinct, high-contrast first item in EACH of the four
-  // existing dropdowns. No fifth top-level item crowds the logo or mobile nav.
-  html = html.replace(headerPattern, header => header.replace(
-    /<li\b[^>]*class="breakdance-dropdown-item[^"]*"[^>]*>\s*<a\b[^>]*href="\/pricing\/"[^>]*>[\s\S]*?<\/a>\s*<\/li>/gi, ''));
-  const pricingEntry = '<li class="breakdance-dropdown-item prunus-pricing-dropdown-item">' +
-    '<a class="breakdance-link breakdance-dropdown-link" href="/pricing/" target="_self" data-type="url">' +
-    '<span class="breakdance-dropdown-link__label"><span class="breakdance-dropdown-link__text">Pricing</span></span></a></li>';
-  for (const number of ['148', '149', '153', '152']) {
-    const pattern = new RegExp('(<li class="bde-menu-dropdown-27-' + number +
-      '\\b[\\s\\S]*?<ul class="breakdance-dropdown-links">)', 'i');
-    if (!pattern.test(html)) throw new Error('Missing menu dropdown '+number+' on '+filename);
-    html = html.replace(pattern, match => match + pricingEntry + (number==='148'?dropdownEntry('/buy-now/?brand=prunus', 'Buy Now'):''));
-  }
-  const pricingMenuCount = (html.match(/class="breakdance-dropdown-item prunus-pricing-dropdown-item"/g)||[]).length;
-  if (pricingMenuCount !== 4) throw new Error('Expected four pricing dropdown links, found '+pricingMenuCount+' on '+filename);
-
-
-
-  // All published industry pages belong in the shared Our Work menu.
-  // The index export is the source header for legacy and editorial routes,
-  // so this single transformation keeps the entire site consistent.
-  const industryGroups = [
-    { name: 'Professional & Financial', slug: 'professional', legacy: [
-      ['accountants', 'Accountants'], ['private-clinics', 'Private Clinics'],
-      ['physiotherapists', 'Physiotherapists']
-    ] },
-    { name: 'Property & Services', slug: 'property', legacy: [] },
-    { name: 'Trades & Contractors', slug: 'contractors', legacy: [] },
-    { name: 'Specialist Businesses', slug: 'overlooked', legacy: [] },
-    { name: 'More Industries', slug: 'additional', legacy: [] }
-  ];
-  const menuLink = (slug, label) => '<li><a href="/industries/' +
-    slug + '/">Websites for ' + label.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</a></li>';
-  const groupedIndustryLinks = industryGroups.map(group => {
-    const links = [
-      ...group.legacy.map(([slug, label]) => ({ slug, label })),
-      ...industryPages.filter(page => page.group === group.slug)
-    ];
-    if (!links.length) return '';
-    return '<li class="pm-industry-menu-group"><span class="pm-industry-menu-heading">' +
-      group.name + '</span><ul>' +
-      links.map(page => menuLink(page.slug, page.label)).join('') +
-      '</ul></li>';
-  }).join('');
-  const menuStart = '<li class="bde-menu-dropdown-27-153';
-  html = html.replace(headerPattern, header => {
-    if (!header.includes(menuStart)) throw new Error('Missing Our Work dropdown on ' + filename);
-    const groupPattern = /(<li class="bde-menu-dropdown-27-153\b[\s\S]*?<ul class="breakdance-dropdown-links">)[\s\S]*?(<\/ul>)/i;
-    if (!groupPattern.test(header)) throw new Error('Cannot find industry menu list on ' + filename);
-    return header.replace(groupPattern, (_, start, end) =>
-      start + pricingEntry + dropdownEntry('/our-work/', 'Our Work') +
-      dropdownEntry('/industries/', 'All Industries') + groupedIndustryLinks + end);
-  });
-  const menuIndustryCount = (html.match(/<a href="\/industries\/[a-z-]+\/">Websites for /g) || []).length;
-  const expectedIndustryMenuCount = industryGroups.reduce((total, group) => total + group.legacy.length, 0) + industryPages.length;
-  if (menuIndustryCount !== expectedIndustryMenuCount) throw new Error('Expected ' + expectedIndustryMenuCount + ' industry menu links; found ' + menuIndustryCount + ' on ' + filename);
-  const industryMenuCss = `<style id="pm-industry-menu-styles">
-  /* Keep the wide industry menu inside the viewport rather than expanding right
-     from the Our Work trigger. Make all groups accessible by scrolling. */
-  .bde-menu-dropdown-27-153{position:relative}
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-floater{
-    left:auto!important;right:0!important;transform:none!important;
-    width:min(820px,calc(100vw - 40px))!important;
-    min-width:0!important;max-width:calc(100vw - 40px)!important;
-    box-sizing:border-box
-  }
-  /* Three aligned quick actions: Pricing stays prominent without taking over. */
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3)>a.breakdance-dropdown-link{
-    display:flex!important;align-items:center!important;justify-content:center!important;
-    min-height:44px!important;padding:10px 12px!important;
-    border:1px solid #d9d2c6!important;border-radius:5px!important;
-    background:#f0e8de!important;color:#303a32!important;
-    box-shadow:none!important;text-align:center!important;
-  }
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li.prunus-pricing-dropdown-item>a.breakdance-dropdown-link{
-    background:#f0e8de!important;color:#303a32!important;border-color:#d9d2c6!important;
-  }
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li.prunus-pricing-dropdown-item>a,
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li.prunus-pricing-dropdown-item>a *,
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li.prunus-pricing-dropdown-item .breakdance-dropdown-link__text{
-    color:#303a32!important;-webkit-text-fill-color:#303a32!important;
-  }
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3) .breakdance-dropdown-link__label{
-    width:auto!important;display:inline-block!important;margin:0!important;padding:0!important;
-  }
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3) .breakdance-dropdown-link__text{
-    font:600 13px/1.3 "Space Grotesk",Arial,sans-serif!important;
-    color:inherit!important;white-space:normal!important;
-  }
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-body{
-    width:100%!important;min-width:0!important;box-sizing:border-box;
-    max-height:min(72vh,640px);overflow:auto!important;
-    overscroll-behavior:contain
-  }
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-section,
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-columns,
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-column{
-    width:100%!important;min-width:0!important;max-width:100%!important;
-    box-sizing:border-box
-  }
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links{
-    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));
-    gap:12px 18px!important;margin:0!important;padding:16px!important;
-    width:100%!important;max-width:100%!important;box-sizing:border-box
-  }
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3){
-    grid-row:1!important;min-width:0!important;margin:0!important;
-    padding:0!important;list-style:none
-  }
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(1){grid-column:1}
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(2){grid-column:2}
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(3){grid-column:3}
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3) a{
-    display:block!important;min-width:0!important;width:100%!important;
-    background:#f0e8de!important;border:1px solid #d9d2c6!important;
-    border-radius:5px!important;padding:10px 12px!important;
-    color:#303a32!important;font:600 13px/1.35 "Space Grotesk",Arial,sans-serif!important;
-    text-decoration:none!important;text-align:center;box-sizing:border-box
-  }
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3) a:hover,
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3) a:focus-visible{
-    background:#e3e9df!important;outline:2px solid #526b56;outline-offset:1px
-  }
-  .bde-menu-dropdown-27-153 .breakdance-dropdown-links>.pm-industry-menu-group{
-    display:block!important;min-width:0!important;max-width:100%;
-    padding:0!important;margin:0!important;list-style:none
-  }
-  .pm-industry-menu-heading{display:block;color:#526b56;
-    font:700 12px/1.45 "Space Grotesk",Arial,sans-serif;
-    letter-spacing:.035em;margin:0 0 8px}
-  .pm-industry-menu-group ul{list-style:none;margin:0;padding:0}
-  .pm-industry-menu-group li{list-style:none;margin:0}
-  .pm-industry-menu-group a{
-    display:block;padding:4px 2px!important;color:#303a32!important;
-    text-decoration:none;font:500 12.5px/1.4 "Space Grotesk",Arial,sans-serif;
-    white-space:normal!important;overflow-wrap:anywhere
-  }
-  .pm-industry-menu-group a:hover,.pm-industry-menu-group a:focus-visible{
-    color:#526b56!important;text-decoration:underline
-  }
-  @media(max-width:780px){
-    .bde-menu-dropdown-27-153 .breakdance-dropdown-floater{
-      right:0!important;width:min(600px,calc(100vw - 24px))!important;
-      max-width:calc(100vw - 24px)!important
-    }
-    .bde-menu-dropdown-27-153 .breakdance-dropdown-links{
-      grid-template-columns:repeat(2,minmax(0,1fr));gap:16px!important
-    }
-    .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3){
-      grid-row:auto!important;grid-column:auto!important
-    }
-  }
-  @media(max-width:560px){
-    .bde-menu-dropdown-27-153 .breakdance-dropdown-floater{
-      left:0!important;right:auto!important;width:calc(100vw - 24px)!important;
-      max-width:calc(100vw - 24px)!important
-    }
-    .bde-menu-dropdown-27-153 .breakdance-dropdown-body{max-height:65dvh}
-    .bde-menu-dropdown-27-153 .breakdance-dropdown-links{
-      display:block!important;padding:12px!important
-    }
-    .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3){
-      display:block!important;margin-bottom:8px!important
-    }
-    .bde-menu-dropdown-27-153 .breakdance-dropdown-links>.pm-industry-menu-group{
-      margin:20px 0!important
-    }
-    .pm-industry-menu-group a{padding:10px 3px!important;font-size:14px}
-  }
-
-  header .bde-menu-dropdown-27-153 .breakdance-dropdown-body{
-    background:#faf6ee!important;color:#303a32!important;
-    border:1px solid #ded7cb!important;border-radius:12px;
-    box-shadow:0 12px 36px #303a3220!important;
-    padding:0!important;
-  }
-  header .bde-menu-dropdown-27-153 .breakdance-dropdown-links>.prunus-pricing-dropdown-item{
-    margin:0!important;border:0!important;box-shadow:none!important;background:transparent!important;
-  }
-  @media(min-width:1120px){
-    header .bde-menu-dropdown-27-153{position:static!important}
-    header .bde-menu-27-139,header .bde-menu-27-139 .breakdance-menu,
-    header .bde-menu-27-139 .breakdance-menu-list,
-    header .bde-menu-27-139 .breakdance-menu-item:has(.bde-menu-dropdown-27-153){position:static!important}
-    header .bde-menu-dropdown-27-153 .breakdance-dropdown-floater{
-      left:50%!important;right:auto!important;transform:translateX(-50%)!important;
-      width:min(960px,calc(100vw - 48px))!important;
-      max-width:calc(100vw - 48px)!important;
-    }
-    header .bde-menu-dropdown-27-153 .breakdance-dropdown-body{
-      max-height:min(640px,calc(100dvh - 145px));overflow-y:auto!important;overflow-x:hidden!important;
-    }
-  }
-  @media(max-width:1119px){
-    header .bde-menu-dropdown-27-153 .breakdance-dropdown-floater{
-      position:static!important;width:100%!important;max-width:100%!important;
-      transform:none!important;
-    }
-    header .bde-menu-dropdown-27-153 .breakdance-dropdown-body{
-      max-height:none!important;overflow:visible!important;box-shadow:none!important;
-    }
-    header .bde-menu-dropdown-27-153 .breakdance-dropdown-links{
-      grid-template-columns:repeat(2,minmax(0,1fr));
-    }
-    header .bde-menu-dropdown-27-153 .breakdance-dropdown-links>li:nth-child(-n+3){
-      grid-row:auto!important;grid-column:auto!important;
-    }
-  }
-  @media(max-width:560px){
-    header .bde-menu-dropdown-27-153 .breakdance-dropdown-links{display:block!important}
-  }
-  </style>`;
-  html = html.replace('</head>', industryMenuCss + '</head>');
-
 
 
 
@@ -684,20 +431,10 @@ export function cleanPageHtml(originalHtml, filename) {
     html=html.replace('<footer class="pm-site-footer"',note+'<footer class="pm-site-footer"');
   }
 
-  // Clearer navigation label; all existing URLs, menu structure and styles stay.
-  html = html.replace(headerPattern, header => header.replace(
-    /(<span class="breakdance-dropdown-link__text">\s*)Industries(\s*<\/span>)/gi,
-    '$1Websites by Industry$2'));
-
-  // The header logo should never be deferred behind other lazy images.
-  html = html.replace(/(<header\b[\s\S]*?<img\b[^>]*class="breakdance-image-object"[^>]*?)loading="lazy"/i,
-    '$1loading="eager" fetchpriority="high"');
-
-
   // Preserve existing DOM layout while independent interactions replace the
   // exported builder's runtime.
 
-  const scripts = '<script defer src="/assets/prunus-scripts/prunus-interactions.js"></script>' +
+  const scripts = '<script defer src="/assets/prunus-scripts/prunus-interactions.js?v=directory-1"></script>' +
     '<script defer src="/assets/prunus-scripts/prunus-faq.js?v=native-faq-20261112"></script>' +
     '<script defer src="/assets/prunus-scripts/prunus-cursor.js"></script>';
   if (html.includes('</body>')) html = html.replace('</body>', scripts + '\n</body>');
@@ -723,7 +460,8 @@ export function cleanPageHtml(originalHtml, filename) {
     '</style>';
   if (html.includes('</head>')) html = html.replace('</head>', skipLinkCriticalCss + '\n</head>');
   if (html.includes('</head>')) html = html.replace('</head>',
-    '<link rel="stylesheet" href="/assets/prunus-styles/components.css?v=faq-mobile-cards-20261112">\n' +
+    '<link rel="stylesheet" href="/assets/prunus-styles/components.css?v=directory-1">\n' +
+    '<link rel="stylesheet" href="/assets/prunus-styles/navigation.css?v=directory-1">\n' +
     '<link rel="stylesheet" href="/assets/prunus-styles/faq.css?v=native-faq-20261112">\n' +
     '<link rel="stylesheet" href="/assets/prunus-styles/portfolio.css">\n' +
     '<link rel="stylesheet" href="/assets/prunus-styles/footer.css">\n</head>');
@@ -744,21 +482,5 @@ export function cleanPageHtml(originalHtml, filename) {
     '</style>';
   html = html.replace('</head>', mobileViewportCss + '\n</head>');
 
-  // A small utility sign-in at the very top right, outside the menu layout.
-  // The shared header feeds every legacy and native editorial page, so this is
-  // the one source of truth for Prunus sign-in. UK Trades already points here.
-  const clientSignIn = '<a class="pm-client-signin" href="/client-login/" aria-label="Sign in to your website client workspace">Sign in</a>';
-  html = html.replace(headerPattern, header => header.replace('</header>', clientSignIn + '</header>'));
-  const clientSignInStyle = '<style id="pm-client-signin-style">' +
-    '.pm-client-signin{position:fixed;right:12px;top:7px;z-index:2147480000;' +
-    'display:inline-flex;align-items:center;justify-content:center;' +
-    'min-height:29px;padding:4px 12px;border:1px solid #d5dfdb;border-radius:20px;' +
-    'background:#fffffff2;color:#273f43;text-decoration:none;' +
-    'font:700 12px/1.3 Arial,Helvetica,sans-serif;box-shadow:0 2px 8px #10242510}' +
-    '.pm-client-signin:hover{background:#f0f5f3;border-color:#8ca8a2}' +
-    '.pm-client-signin:focus-visible{outline:3px solid #2c7489;outline-offset:2px}' +
-    '@media(max-width:980px){.pm-client-signin{right:68px;top:7px;font-size:11px;min-height:27px}}' +
-    '</style>';
-  html = html.replace('</head>', clientSignInStyle + '</head>');
   return html;
 }
