@@ -1,3 +1,5 @@
+import {onboardPaidWebsite} from './checkout-onboarding.js';
+import {open as openInvoicePayment} from './owner-invoices.js';
 import { EXTRAS,SOURCES,extraPreferences } from './website-sales-extras.js';
 import { CONCEPT_PLANS, quoteWebsite } from './website-checkout-pricing.js';
 import { AGREEMENT_VERSION,planIds,purchasablePlanIds,isRecurringPlan,isBuildPlan,agreementFor,checkoutQuote } from './website-sales-catalogue.js';
@@ -123,6 +125,10 @@ const stripe=websiteStripe;
 function metadata(params,prefix,orderId){
  params[prefix+'[website_sales_order]']=orderId;params[prefix+'[integration]']='prunus_website_sales';
 }
+async function standingAvailable(env){
+ if(await getSetting(env,'standing_order_enabled')!=='true')return false;
+ return !!await q(env,'SELECT id FROM owner_invoice_settings WHERE id=1').first();
+}
 async function checkout(request,env){
  if(!(await configured(env)))return fail('Online payment is not available yet. Please call or WhatsApp us.',503,true);
  let d;try{d=await body(request);}catch{return fail('Invalid checkout request.',400,true);}
@@ -148,6 +154,16 @@ async function checkout(request,env){
  }
  const order=id(),now=Date.now();
  if(quote.offer&&quote.offer.end-now<1860000)return fail('This offer is ending shortly. Contact us to secure it, or refresh after expiry.',409,true);
+ if(d.payment_method==='standing_order'){
+  if(d.bank_agree!==true)return fail('Confirm the bank payment agreement.',400,true);
+  if(!await standingAvailable(env))return fail('Bank payment is not available. Contact our team.',409,true);
+  const bankConfig=await q(env,'SELECT payment_cipher FROM owner_invoice_settings WHERE id=1').first();
+  let bank;try{bank=await openInvoicePayment(env,bankConfig.payment_cipher);}catch{return fail('Bank details unavailable. Contact our team.',503,true);}
+  if(!bank?.account_name||!/^\d{6}$/.test(bank.sort_code)||!/^\d{8}$/.test(bank.account_number))return fail('Payment details unavailable.',503,true);
+  const ref='PM-'+order.slice(0,8).toUpperCase();
+  try{await q(env,'INSERT INTO website_sales_orders(id,prospect_token,plan,quote_json,status,customer_email,created_ms,updated_ms) VALUES(?,?,?,?,?,?,?,?)',order,p.token,d.plan,JSON.stringify({...quote,extras,referral,agreement_version:PAYMENT_AGREEMENT_VERSION,agreement_accepted_ms:now,agreement_text:'I am buying for my business and agree to the quoted amounts and minimum commitment. I will arrange bank transfer or standing order payments myself. No automatic debit is authorised.',payment_method:'standing_order',reference:ref}),'bank_pending',addr,now,now).run();}catch{return fail('An order already exists; contact our team.',409,true);}
+  return json({ok:true,bank:{account_name:bank.account_name,bank:bank.bank,sort_code:bank.sort_code,account_number:bank.account_number,reference:ref},today:quote.today,monthly:quote.monthly,handover:quote.handover},200,true);
+ }
  try{await q(env,'INSERT INTO website_sales_orders(id,prospect_token,plan,quote_json,status,customer_email,created_ms,updated_ms) VALUES(?,?,?,?,?,?,?,?)',order,p.token,d.plan,JSON.stringify({...quote,extras,referral,agreement_version:PAYMENT_AGREEMENT_VERSION,agreement_accepted_ms:now,agreement_text:agreementFor(quote)}),'creating',addr,now,now).run();}
  catch{return fail('A checkout already exists. Please contact us.',409,true);}
  try{
@@ -212,7 +228,7 @@ async function webhook(request,env){
  const existing=await q(env,'SELECT id FROM website_sales_events WHERE id=?',event.id).first();if(existing){if(order.plan==='uk-financed'&&order.subscription_id&&!order.schedule_id)await ensureFinancedSchedule(env,order);return json({ok:true,duplicate:true});}
  const quote=JSON.parse(order.quote_json), statements=[];
  if(['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type)&&data.payment_status==='paid'){
-   if(data.currency!=='gbp'||data.amount_total!==quote.today||data.client_reference_id!==order.id||data.metadata?.integration!=='prunus_website_sales'||data.metadata?.website_sales_order!==order.id)return fail('Order amount or identity mismatch',409);
+   if(data.livemode!==true||data.currency!=='gbp'||data.amount_total!==quote.today||data.client_reference_id!==order.id||data.metadata?.integration!=='prunus_website_sales'||data.metadata?.website_sales_order!==order.id)return fail('Order amount or identity mismatch',409);
    if(isRecurringPlan(order.plan)&&!data.subscription)return fail('Subscription missing',409);
    statements.push(q(env,"UPDATE website_sales_orders SET status=?,customer_id=?,subscription_id=?,first_paid_ms=COALESCE(first_paid_ms,?),updated_ms=? WHERE id=? AND status IN ('creating','checkout_open','review_required')",order.plan==='uk-financed'?'financed_active':isRecurringPlan(order.plan)?'seo_active':'deposit_paid',typeof data.customer==='string'?data.customer:null,typeof data.subscription==='string'?data.subscription:null,Date.now(),Date.now(),order.id));
  }else if(event.type==='checkout.session.expired'){
@@ -230,6 +246,10 @@ async function webhook(request,env){
  await env.DB.batch(statements);
  if(order.plan==='uk-financed'&&['checkout.session.completed','checkout.session.async_payment_succeeded'].includes(event.type)&&data.payment_status==='paid'){
   const current=await q(env,'SELECT * FROM website_sales_orders WHERE id=?',order.id).first();await ensureFinancedSchedule(env,current);
+ }
+ if(['checkout.session.completed','checkout.session.async_payment_succeeded','invoice.paid'].includes(event.type)){
+  const current=await q(env,'SELECT * FROM website_sales_orders WHERE id=?',order.id).first();
+  try{await onboardPaidWebsite(env,current);}catch{console.error('Paid website onboarding awaiting reconciliation');}
  }
  return json({ok:true});
 }
@@ -257,7 +277,7 @@ export async function websiteSalesPublic(request,env,url){
    const token=url.searchParams.get('ref'),concept=url.searchParams.get('concept'),isPublic=publicRequest(token,concept);
    const p=isPublic?null:await prospect(env,token,concept);if(!isPublic&&!p)return fail('This purchase link is not available. Speak to our team.',404,true);
    const plans=await enabledPlans(env),enabled=plans.length>0;
-   return json({ok:true,enabled,enabled_plans:plans,agreement_version:PAYMENT_AGREEMENT_VERSION,prospect:p?{name:p.name,brand:p.brand,preview_url:p.preview_url}:null,plans:await offers(env,p),server_time:Date.now()},200,true);
+   return json({ok:true,enabled,enabled_plans:plans,standing_order:enabled?await standingAvailable(env):false,agreement_version:PAYMENT_AGREEMENT_VERSION,prospect:p?{name:p.name,brand:p.brand,preview_url:p.preview_url}:null,plans:await offers(env,p),server_time:Date.now()},200,true);
  }
  if(path==='/api/website-sales/checkout'&&request.method==='POST')return checkout(request,env);
  return fail('Not found',404,true);
@@ -281,6 +301,8 @@ export async function repairWebsiteSales(env){
  if(!credentials(env))return;
  const rows=(await q(env,"SELECT * FROM website_sales_orders WHERE plan='uk-financed' AND subscription_id IS NOT NULL AND schedule_id IS NULL AND status='financed_active' LIMIT 20").all()).results;
  for(const row of rows){try{await ensureFinancedSchedule(env,row);}catch{console.error('Website financed billing schedule needs owner review');}}
+ const pending=(await q(env,"SELECT o.* FROM website_sales_orders o LEFT JOIN website_order_workspaces w ON w.order_id=o.id LEFT JOIN client_billing_settings b ON b.client_id=w.client_id WHERE o.first_paid_ms IS NOT NULL AND o.status IN ('seo_active','financed_active','hosting_active','deposit_paid') AND (w.order_id IS NULL OR (o.subscription_id IS NOT NULL AND b.subscription_id IS NULL)) AND (o.billing_issue IS NULL OR o.billing_issue NOT LIKE 'Existing portal email:%') LIMIT 10").all()).results;
+ for(const order of pending){try{await onboardPaidWebsite(env,order);}catch{console.error('Paid website onboarding still needs reconciliation');}}
 }
 async function downgradeSeo(env,id){
  const order=await q(env,'SELECT * FROM website_sales_orders WHERE id=?',id).first();
@@ -323,16 +345,31 @@ async function handover(env,id){
 export async function websiteSalesAdmin(request,env,user,url){
  const path=url.pathname;if(!path.startsWith('/api/admin/website-sales'))return null;
  if(!user.admin)return fail('Forbidden',403);
+ if(request.method!=='GET'&&request.headers.get('origin')!==url.origin)return fail('Origin not permitted',403);
  if(path==='/api/admin/website-sales'&&request.method==='GET'){
    const disabled=await disabledExtras(env);
    const [prospects,offers,orders]=await Promise.all([
     q(env,'SELECT p.*, (SELECT value FROM website_sales_settings s WHERE s.key=\'journey:\'||p.token) AS journey FROM website_sales_prospects p WHERE preview_url NOT LIKE ? ORDER BY created_ms DESC LIMIT 250',MARKETING+'/buy-now/#public-%').all(),
     q(env,'SELECT * FROM website_sales_offers ORDER BY created_ms DESC LIMIT 100').all(),
     q(env,"SELECT o.id,o.plan,o.status,o.quote_json,o.created_ms,o.updated_ms,o.customer_email,o.invoice_url,o.billing_issue,o.schedule_id,(SELECT COUNT(*) FROM website_sales_paid_invoices i WHERE i.order_id=o.id AND i.billing_reason IN ('subscription_create','subscription_cycle')) AS paid_invoices,p.name,p.brand FROM website_sales_orders o JOIN website_sales_prospects p ON p.token=o.prospect_token ORDER BY o.created_ms DESC LIMIT 250").all()]);
-   return json({ok:true,enabled:await configured(env),enabled_plans:await enabledPlans(env),extras:EXTRAS.map(e=>({id:e.id,title:e.short,price:e.price,enabled:!disabled.includes(e.id)})),prospects:prospects.results,offers:offers.results,orders:orders.results});
+   return json({ok:true,standing_order:await standingAvailable(env),standing_order_configured:!!await q(env,'SELECT id FROM owner_invoice_settings WHERE id=1').first(),enabled:await configured(env),enabled_plans:await enabledPlans(env),extras:EXTRAS.map(e=>({id:e.id,title:e.short,price:e.price,enabled:!disabled.includes(e.id)})),prospects:prospects.results,offers:offers.results,orders:orders.results});
  }
  if(request.method!=='POST')return fail('Not found',404);
  let d;try{d=await body(request);}catch{return fail('Invalid data');}
+ if(path==='/api/admin/website-sales/bank-received'){
+   if(d.confirm!==true)return fail('Confirm actual receipt in your bank.');
+   const order=await q(env,"SELECT * FROM website_sales_orders WHERE id=? AND status='bank_pending'",String(d.id||'')).first();
+   if(!order)return fail('Pending bank order not found.',404);
+   const quote=JSON.parse(order.quote_json);if(quote.payment_method!=='standing_order')return fail('Wrong payment method.',409);
+   const res=await q(env,"UPDATE website_sales_orders SET status='bank_received',first_paid_ms=?,updated_ms=? WHERE id=? AND status='bank_pending'",Date.now(),Date.now(),order.id).run();
+   if(!res.meta?.changes)return fail('Order changed.',409);
+   return json({ok:true});
+ }
+ if(path==='/api/admin/website-sales/standing-order'){
+   if(typeof d.enabled!=='boolean'||d.confirm!==true)return fail('Confirm that the bank details may be displayed on accepted bank orders.');
+   if(d.enabled&&!await q(env,'SELECT id FROM owner_invoice_settings WHERE id=1').first())return fail('Save your bank details privately in Invoicing first.',409);
+   await setSetting(env,'standing_order_enabled',d.enabled?'true':'false');return json({ok:true});
+ }
  if(path==='/api/admin/website-sales/extras'){if(!EXTRAS.some(e=>e.id===d.id)||typeof d.enabled!=='boolean')return fail('Invalid extra');const disabled=new Set(await disabledExtras(env));if(d.enabled)disabled.delete(d.id);else disabled.add(d.id);await setSetting(env,'disabled_checkout_extras',JSON.stringify([...disabled]));return json({ok:true});}
  if(path==='/api/admin/website-sales/activate'){
    if(d.enabled===false){await q(env,"UPDATE website_sales_settings SET value='false' WHERE key='enabled'").run();return json({ok:true});}

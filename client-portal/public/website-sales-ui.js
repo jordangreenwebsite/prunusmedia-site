@@ -14,10 +14,11 @@
  function action(box,label,fn){const b=add(box,'button',label);b.type='button';b.className='secondary';b.addEventListener('click',async()=>{b.disabled=true;try{await fn();}catch(e){status(e.message);}finally{b.disabled=false;}});return b;}
  window.loadWebsiteSales=async function(){
   try{
-   const j=await request();status(j.enabled?'Live payment options: '+(j.enabled_plans||[]).length+' available. Prunus SEO requires a separately agreed build or existing website. Onboarding is handled manually.':'Payments disabled pending configuration and verification.');
+   const j=await request();status(j.enabled?'Live payment options: '+(j.enabled_plans||[]).length+' available. Prunus SEO requires a separately agreed build or existing website. Paid website orders can create a private client workspace.':'Payments disabled pending configuration and verification.');
    get('sales-prospect-count').textContent=j.prospects.length;
-   get('sales-paid-count').textContent=j.orders.filter(o=>['deposit_paid','seo_active','financed_active','hosting_active','handover_pending'].includes(o.status)).length;
+   get('sales-paid-count').textContent=j.orders.filter(o=>['deposit_paid','seo_active','financed_active','hosting_active','handover_pending','bank_received'].includes(o.status)).length;
    const now=Date.now();get('sales-offer-count').textContent=j.offers.filter(o=>o.active&&o.start_ms<=now&&now<o.end_ms).length;
+   const bank=get('sales-bank-controls');if(bank){bank.replaceChildren();add(bank,'p',j.standing_order?'Bank transfer / standing order is available at checkout.':j.standing_order_configured?'Bank payment details are saved privately; checkout option is disabled.':'Save your receiving account in Invoicing before enabling bank payments.');if(j.standing_order||j.standing_order_configured)action(bank,j.standing_order?'Disable bank checkout':'Enable bank checkout',async()=>{if(!confirm(j.standing_order?'Disable bank checkout?':'Show the saved receiving account details to customers after they confirm a bank order?'))return;await request('/standing-order',{enabled:!j.standing_order,confirm:true});await window.loadWebsiteSales();});}
    const prospects=get('sales-prospects'),offers=get('sales-offers'),orders=get('sales-orders'),extras=get('sales-extras');
    if(extras){extras.replaceChildren();for(const e of j.extras||[]){const box=item(extras,e.title,e.price+' · '+(e.enabled?'Shown':'Hidden'));action(box,e.enabled?'Hide':'Show',async()=>{await request('/extras',{id:e.id,enabled:!e.enabled});await window.loadWebsiteSales();});}}
    for(const x of [prospects,offers,orders])x.replaceChildren();
@@ -50,6 +51,8 @@
     if(['seo','pm-seo','uk-financed'].includes(o.plan))add(box,'p',String(o.paid_invoices||0)+' verified subscription invoices');
     if(o.plan==='uk-financed')add(box,'p',o.schedule_id?'£39 hosting transition scheduled':'Financed transition awaiting verification');
     if(['seo','pm-seo'].includes(o.plan)&&!o.schedule_id&&Number(o.paid_invoices)>=(Number(quote.minimumMonths)||(o.plan==='seo'?6:3))&&o.status==='seo_active')action(box,'Schedule requested hosting downgrade',async()=>{if(!window.confirm('Confirm the customer requested the hosting-only downgrade at their next billing date.'))return;await request('/downgrade-seo',{id:o.id,confirm:true});await window.loadWebsiteSales();});
+    if(o.status==='bank_pending'){add(box,'p','Bank reference: '+(quote.reference||'Not available'));action(box,'Confirm bank payment received',async()=>{if(!confirm('Confirm '+money(quote.today)+' was actually received in your bank. This will not create a Stripe charge.'))return;await request('/bank-received',{id:o.id,confirm:true});await window.loadWebsiteSales();});}
+    if(o.status==='bank_received')add(box,'p','Initial bank payment confirmed; create or assign a client workspace after reviewing the order.');
     if(o.status==='deposit_paid')action(box,'Complete handover',async()=>{if(!window.confirm('Charge '+money(quote.handover)+' now and start '+money(quote.monthly)+'/month hosting?'))return;await request('/handover',{id:o.id,confirm:true});await window.loadWebsiteSales();});
     if(o.invoice_url){try{const url=new URL(o.invoice_url);if(url.protocol==='https:'&&url.hostname==='invoice.stripe.com'){const a=add(box,'a','Open Stripe invoice');a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';}}catch{}}
    }

@@ -1,0 +1,24 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import {onboardPaidWebsite} from '../src/checkout-onboarding.js';
+test('verified paid website creates isolated client once and links billing, no unrelated object',async()=>{
+ const db=new DatabaseSync(':memory:');
+ for(const f of ['0001_initial.sql','0006_website_sales.sql','0007_website_sales_billing.sql','0115_client_welcome.sql','0116_client_billing.sql','0117_checkout_onboarding.sql'])db.exec(readFileSync(new URL('../migrations/'+f,import.meta.url),'utf8'));
+ const env={ADMIN_EMAILS:'admin@example.test',DB:{prepare(sql){let args=[];const s=db.prepare(sql);return {bind(...v){args=v;return this},async first(){return s.get(...args)},async run(){return s.run(...args)},execute(){return s.run(...args)}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)s.execute();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}}};
+ const quote={name:'SEO',monthly:19500,agreement_version:'test',agreement_accepted_ms:100};
+ db.prepare('INSERT INTO website_sales_prospects(token,name,brand,preview_url,created_ms) VALUES(?,?,?,?,?)').run('p','Client A','uk-trades','https://example.test',1);
+ const order={id:crypto.randomUUID(),prospect_token:'p',plan:'seo',quote_json:JSON.stringify(quote),status:'seo_active',customer_email:'a@example.test',customer_id:'cus_A',subscription_id:'sub_A',first_paid_ms:123};
+ db.prepare('INSERT INTO website_sales_orders(id,prospect_token,plan,quote_json,status,customer_email,customer_id,subscription_id,first_paid_ms,created_ms,updated_ms) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(order.id,'p','seo',order.quote_json,'seo_active',order.customer_email,'cus_A','sub_A',123,1,1);
+ let calls=0,foreign=false,mail=0;
+ const stripe=async(e,path)=>{calls++;if(path==='customers/cus_A')return{id:'cus_A',livemode:true,email:foreign?'x@example.test':'a@example.test'};if(path==='subscriptions/sub_A')return{id:'sub_A',customer:'cus_A',livemode:true,metadata:{integration:'prunus_website_sales',website_sales_order:order.id}};throw Error('unexpected')};
+ const opts={stripe,sendWelcome:async()=>{mail++;}};
+ assert.equal(await onboardPaidWebsite(env,{...order,status:'checkout_open'},opts),null);assert.equal(calls,0);
+ foreign=true;await assert.rejects(onboardPaidWebsite(env,order,opts));assert.equal(db.prepare('SELECT count(*) n FROM clients').get().n,0);foreign=false;
+ const id=await onboardPaidWebsite(env,order,opts);assert.ok(id);assert.equal(await onboardPaidWebsite(env,order,opts),id);
+ assert.equal(mail,1);assert.equal(db.prepare('SELECT count(*) n FROM clients').get().n,1);
+ assert.equal(db.prepare('SELECT email FROM client_members').get().email,'a@example.test');assert.equal(db.prepare('SELECT subscription_id FROM client_billing_settings').get().subscription_id,'sub_A');
+ assert.equal(db.prepare('SELECT domain FROM clients').get().domain,'pending:'+id);
+ assert.equal(await onboardPaidWebsite(env,{...order,customer_email:'admin@example.test'},opts),null);
+});
