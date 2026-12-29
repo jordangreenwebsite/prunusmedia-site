@@ -1,0 +1,80 @@
+export default [
+  {
+    slug: 'commercial-refrigeration', label: 'Commercial Refrigeration', group: 'contractors', layout: 'technical',
+    seoH1: 'Commercial Refrigeration Website Design',
+    seoDescription: 'Websites for commercial refrigeration engineers. Route urgent faults to dispatch, show installation projects and win enquiries for planned maintenance.',
+    intro: 'A restaurant with a failed cold room and a retailer pricing a new display case need different people. We put service cover, equipment types and your project team in easy reach.',
+    seoH2: 'Separate breakdowns from project enquiries',
+    decision: 'Show the plant your engineers work on and explain how existing contract customers reach the duty desk. A project page can show the original site constraints, installation sequence and handover, then invite a drawing or site visit through the right channel.',
+    pages: ['Breakdown cover', 'Cold rooms', 'Display refrigeration', 'Planned maintenance', 'Installation projects', 'Contract enquiries'],
+    seo: 'We give cold room repair, display cabinets and maintenance agreements distinct destinations. Regional pages can explain service hours and coverage for real engineering depots. We review contract enquiries separately from reactive call-outs.',
+    features: ['Service desk contact for existing contracts', 'Equipment selector and site postcode', 'Multi-site maintenance enquiry with asset count'],
+    faq: ['Can we prioritise existing contract customers?', 'Yes. A clearly labelled service link can take them to your existing helpdesk. New customers see your coverage and the information needed to request a visit.'],
+    related: ['hvac','air-conditioning-installers','facilities-management']
+  },
+  {
+    slug: 'water-treatment', label: 'Water Treatment Companies', group: 'overlooked', layout: 'technical',
+    seoH1: 'Web Design for Water Treatment Companies',
+    seoDescription: 'Industrial water treatment websites that explain filtration systems, applications and ongoing plant support with a practical engineering enquiry form.',
+    intro: 'A plant manager usually knows what needs to change in production before they know which filtration system to ask for. We start with the application and lead into the engineering.',
+    seoH2: 'Translate plant requirements into a useful project brief',
+    decision: 'Let buyers browse by sector or process. A project example might set out the incoming supply, space limits and required output. Your engineers approve any figures and decide which technical details belong in a private discussion.',
+    pages: ['Process water', 'Filtration systems', 'Plant upgrades', 'Service contracts', 'Applications', 'Technical enquiries'],
+    seo: 'We map application searches to sector examples and equipment searches to specifications. A process filtration project and a replacement parts order deserve different next steps. Each technical download can link back to the right engineering contact.',
+    features: ['Application-led equipment directory', 'Versioned technical sheets with HTML summaries', 'Optional flow and capacity fields with units'],
+    faq: ['Can we show results from confidential projects?', 'We can agree an anonymised project summary with you and the client. If the figures or site cannot be published, we describe the design challenge using an illustrative example.'],
+    related: ['legionella-testing','industrial-services']
+  },
+  {
+    slug: 'electrical-testing', label: 'Electrical Testing', group: 'overlooked', layout: 'technical',
+    seoH1: 'Web Design for Electrical Testing and EICR Firms',
+    seoDescription: 'Electrical inspection websites for EICR, commercial testing and landlord enquiries. Collect property counts, access windows and report requirements.',
+    intro: 'An agent with twenty properties needs a different quote from a landlord with one flat. We design electrical testing websites that collect the right level of detail for each.',
+    seoH2: 'Turn a testing schedule into a manageable enquiry',
+    decision: 'Give a single property a short booking request. For multiple sites, ask about building types, locations and access windows, then arrange a scoping call. A redacted sample report helps a facilities manager understand the handover.',
+    pages: ['Landlord EICRs', 'Commercial inspections', 'Appliance testing', 'Portfolio programmes', 'Sample reports', 'Request a quotation'],
+    seo: 'We match searches for EICR quotes to the right property type and distinguish fixed wiring inspections from appliance testing. A portfolio page can show how you coordinate visits across occupied buildings, away from domestic installation content.',
+    features: ['One property or multiple sites selector', 'Preferred access windows', 'Redacted report preview and secure client login link'],
+    faq: ['Can managing agents send us a full property schedule?', 'We can link to your approved transfer system after the initial conversation. The public form can collect a count and general area without receiving tenant details.'],
+    related: ['electricians','facilities-management','fire-protection']
+  },
+  {
+    slug: 'legionella-testing', label: 'Legionella & Water Hygiene', group: 'overlooked', layout: 'clinical',
+    seoH1: 'Website Design for Legionella and Water Hygiene Firms',
+    seoDescription: 'Water hygiene websites for Legionella risk assessment, sampling and monitoring services. Show site coverage and make contract enquiries easier to scope.',
+    intro: 'One visitor has been asked for a test. Another needs a risk assessment across several buildings. We help buyers describe the request and reach the right member of your team.',
+    seoH2: 'Explain the scope of each visit and its deliverables',
+    decision: 'Use a simple comparison of the services your specialists provide. Each entry can show who attends, what information is needed beforehand and what the client receives. If the brief is unclear, offer a call with a competent adviser.',
+    pages: ['Risk assessments', 'Water sampling', 'Routine monitoring', 'Building types', 'Reporting', 'Portfolio enquiries'],
+    seo: 'We keep Legionella sampling, risk assessments and ongoing water hygiene contracts distinct. A facilities manager can move from a sector example to a commercial enquiry without reading through unrelated laboratory information.',
+    features: ['Service comparison reviewed by your specialists', 'Site count and building use fields', 'Example reporting schedule and client portal access'],
+    faq: ['Can the website tell a visitor which service is required?', 'It can explain your services and collect a brief. Where a decision depends on site conditions, we direct the question to your team for assessment.'],
+    related: ['water-treatment','facilities-management','health-safety-consultants']
+  },
+  {
+    slug: 'lift-maintenance', label: 'Lift Maintenance', group: 'contractors', layout: 'architectural',
+    seoH1: 'Website Design for Lift Maintenance Companies',
+    seoDescription: 'Lift engineering websites for maintenance contracts, repairs and modernisation. Help building managers reach the right desk and request a site review.',
+    intro: 'A building manager comparing contracts needs to understand what is included. An existing customer reporting a fault needs the service desk. We give each route a clear place on your website.',
+    seoH2: 'Let buyers compare service cover and reporting',
+    decision: 'Show planned visits, exclusions and how a breakdown is handled, using your own contract terms. A modernisation example can explain how an occupied building stayed accessible during the works and what was handed over afterwards.',
+    pages: ['Maintenance contracts', 'Service desk', 'Lift repairs', 'Modernisation', 'Buildings served', 'Tender requests'],
+    seo: 'We distinguish passenger lift servicing from replacement installations and domestic stairlifts. Local service information can explain where your engineering teams operate. A contract page can cover single buildings and larger portfolios.',
+    features: ['Existing customer support link', 'Contract coverage comparison', 'Enquiry fields for lift types, sites and renewal month'],
+    faq: ['Can we list the brands of lift we maintain?', 'Yes. We can show supported equipment in plain text and link to appropriate examples. We only present manufacturer partnerships that your business can verify.'],
+    related: ['facilities-management','industrial-services','stairlift-installers']
+  },
+  {
+    slug: 'health-safety-consultants', label: 'Health & Safety Consultants', group: 'professional', layout: 'quiet',
+    seoH1: 'Web Design for Health and Safety Consultants',
+    seoDescription: 'Health and safety consultancy websites for retained support, workplace audits and training. Show sector experience and invite a useful first conversation.',
+    intro: 'A business preparing for a tender may need one review. A growing employer may need someone to call throughout the year. We explain both ways of working before the enquiry.',
+    seoH2: 'Show what a consultancy engagement looks like',
+    decision: 'A sample month of retained support can explain more than a list of qualifications. Show who advises the client, what happens on site and which tasks are agreed separately. Pair that with a one-off project example and a sample deliverable.',
+    pages: ['Retained advice', 'Workplace audits', 'Project support', 'Training', 'Consultant profiles', 'Discovery calls'],
+    seo: 'We separate consultancy searches from course bookings and software searches. An industry page can explain the work you have delivered in that setting, then link to an audit request or a conversation about retained support.',
+    features: ['Side-by-side service scope and exclusions', 'Named consultant profiles with verified credentials', 'Brief covering sector, team size and number of sites'],
+    faq: ['Can training bookings sit alongside consultancy work?', 'Yes. We can link course descriptions to your booking calendar and give bespoke training its own enquiry route. Consultancy clients can still request a discussion without selecting a course.'],
+    related: ['training-providers','fire-protection','asbestos-removal']
+  }
+];

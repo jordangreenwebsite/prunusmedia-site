@@ -30,7 +30,7 @@ function collect(folder, segments = []) {
     if (entry.isDirectory()) {
       collect(next, [...segments, entry.name]);
     } else if (entry.isFile() && entry.name === 'index.html') {
-      if (segments.some((s) => ['author','qs','page','client-login','buy-now'].includes(s))) continue;
+      if (segments.some((s) => ['author','qs','page','client-login','buy-now','concept-websites'].includes(s))) continue;
       urls.push('/' + (segments.length ? segments.join('/') + '/' : ''));
     }
   }
@@ -78,7 +78,7 @@ function installAnalyticsConsent(folder, segments = []) {
     if (entry.isDirectory()) {
       installAnalyticsConsent(next, [...segments, entry.name]);
     } else if (entry.isFile() && entry.name === 'index.html' &&
-      !['buy-now', 'client-login'].includes(segments[0])) {
+      !['buy-now', 'client-login', 'concept-websites'].includes(segments[0])) {
       const original = readFileSync(next, 'utf8');
       if (!/<\/head>/i.test(original)) throw new Error('Missing head in ' + next);
       if (original.includes('/assets/prunus-scripts/analytics-consent.js')) {
@@ -93,4 +93,4 @@ function installAnalyticsConsent(folder, segments = []) {
 }
 installAnalyticsConsent(dist);
 console.log('Installed consent-first Google Tag Manager loader on ' + analyticsPages +
-  ' public marketing pages; excluded checkout and client login.');
+  ' public marketing pages; excluded checkout, client login and concepts.');

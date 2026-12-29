@@ -1,7 +1,18 @@
+import { previews } from './sectors/previews.mjs';
+import { sectors } from './sectors/index.mjs';
 /** Prunus Media industry-page content. Only verified portfolio work is linked. */
 export const industryPages = [
+  ...sectors.map(page => {
+    const design = previews.find(item => item.slug === page.slug);
+    return {
+      ...page, work: [], headline: design.headline, study: design,
+      colors: { ink: design.ink, bg: design.paper, accent: design.accent },
+      demo: { name: design.name, url: design.url, screenshot: design.screenshot, status:'concept' }
+    };
+  }),
   {
     "slug": "financial-services",
+    "seoDescription": "Websites for financial advisers and planners. Introduce your advisers, explain fees and help prospective clients arrange a first meeting.",
     "label": "Financial Services",
     "group": "professional",
     "layout": "quiet",
@@ -34,6 +45,7 @@ export const industryPages = [
   },
   {
     "slug": "dentists",
+    "seoDescription": "Dental website design for UK practices, with treatment pages, local SEO, new patient information and a direct route to your booking system.",
     "label": "Dentists",
     "group": "professional",
     "layout": "clinical",
@@ -66,6 +78,7 @@ export const industryPages = [
   },
   {
     "slug": "law-firms",
+    "seoDescription": "Websites for solicitors and law firms. Connect each practice area to the right solicitor, explain fees and help prospective clients make an enquiry.",
     "label": "Law Firms",
     "group": "professional",
     "layout": "quiet",
@@ -98,6 +111,7 @@ export const industryPages = [
   },
   {
     "slug": "training-providers",
+    "seoDescription": "Web design for training providers with course listings, dates, booking links and separate routes for individuals and group organisers.",
     "label": "Training Providers",
     "group": "professional",
     "layout": "warm",
@@ -136,6 +150,7 @@ export const industryPages = [
   },
   {
     "slug": "estate-agents",
+    "seoDescription": "Estate agent websites with property listings, local area guides and valuation requests for sellers and landlords. Explore the design and SEO plan.",
     "label": "Estate Agents",
     "group": "property",
     "layout": "architectural",
@@ -168,6 +183,7 @@ export const industryPages = [
   },
   {
     "slug": "care-providers",
+    "seoDescription": "Care agency websites for families comparing care at home, with local service information and separate routes for care enquiries and recruitment.",
     "label": "Care Providers",
     "group": "property",
     "layout": "warm",
@@ -200,6 +216,7 @@ export const industryPages = [
   },
   {
     "slug": "facilities-management",
+    "seoDescription": "Facilities management web design and SEO for commercial contracts. Show service coverage, sectors, case studies and a clear tender contact.",
     "label": "Facilities Management",
     "group": "property",
     "layout": "technical",
@@ -211,7 +228,7 @@ export const industryPages = [
     "headline": "Present the scale and capability behind your contracts.",
     "intro": "Procurement teams need service coverage, capabilities, assurance, responsiveness and proof you can deliver.",
     "decision": "Organise by service line, sector, geography, compliance and contract enquiry rather than one long list.",
-    "seo": "Target commercial service searches with credible sector pages and site-specific evidence of capability.",
+    "seo": "Facilities management SEO starts with the contracts you want to win. We connect a sector page, such as multi-site retail maintenance, to a sample reporting process, regions covered and a named tender contact.",
     "pages": [
       "Hard and soft FM",
       "Sectors served",
@@ -232,6 +249,7 @@ export const industryPages = [
   },
   {
     "slug": "hvac",
+    "seoDescription": "HVAC web design for heating and ventilation companies. Show commercial installations, service contracts and local coverage with a working concept.",
     "label": "HVAC",
     "group": "contractors",
     "layout": "technical",
@@ -243,7 +261,7 @@ export const industryPages = [
     "headline": "Technical services deserve a clear, capable website.",
     "intro": "Commercial customers compare maintenance cover, response arrangements, installations and engineering experience.",
     "decision": "Keep heating, ventilation, air conditioning, repairs and planned maintenance distinct.",
-    "seo": "SEO should separate domestic and commercial intent where the business genuinely serves both.",
+    "seo": "Our web design for heating and ventilation companies separates installation projects from maintenance contracts. A facilities team looking for ventilation servicing can see the equipment you maintain, your service area and a sample visit record. A builder pricing a new system gets a project contact and a route to send a specification.",
     "pages": [
       "Commercial HVAC",
       "Air conditioning",
@@ -260,7 +278,7 @@ export const industryPages = [
     "work": [],
     "image": null,
     "relatedIndustry": { "slug": "air-conditioning-installers", "label": "See our dedicated website design service for air conditioning installers" },
-    "seoH1": "HVAC Website Design for Heating and Ventilation Companies",
+    "seoH1": "HVAC Web Design for Heating and Ventilation Firms",
     "seoH2": "Heating, ventilation and air conditioning websites built around your services"
   },
   {
@@ -301,6 +319,7 @@ export const industryPages = [
   },
   {
     "slug": "security-alarm-installers",
+    "seoDescription": "Websites for CCTV, security and alarm installers. Show system options and arrange surveys, maintenance visits and installation quotes.",
     "label": "Security & Alarm Installers",
     "group": "contractors",
     "layout": "technical",
@@ -333,6 +352,7 @@ export const industryPages = [
   },
   {
     "slug": "high-end-trades",
+    "seoDescription": "Bespoke websites for high-end trades. Present the craft behind your projects, explain your process and attract enquiries that fit your work.",
     "label": "High-End Trades",
     "demo": {
       "name": "TJ Bespoke Designs",
@@ -377,6 +397,7 @@ export const industryPages = [
   },
   {
     "slug": "roofing",
+    "seoDescription": "Roofing website design with local SEO, project photography and quote forms. Explore a live roofer website and an independent concept.",
     "label": "Roofing",
     "demo": {
       "name": "Residential Roofing & Fascias",
@@ -421,6 +442,7 @@ export const industryPages = [
   },
   {
     "slug": "scaffolding",
+    "seoDescription": "Scaffolding websites for domestic and commercial contracts. Show access projects, coverage and what you need to prepare a quote.",
     "label": "Scaffolding",
     "group": "contractors",
     "layout": "technical",
@@ -453,6 +475,7 @@ export const industryPages = [
   },
   {
     "slug": "fire-protection",
+    "seoDescription": "Web design for fire protection companies. Present your services, technical credentials and maintenance contracts to building managers.",
     "label": "Fire Protection",
     "group": "contractors",
     "layout": "technical",
@@ -464,7 +487,7 @@ export const industryPages = [
     "headline": "Show what your fire-protection business actually delivers.",
     "intro": "Responsible persons and facilities teams need clarity about the services offered, evidence, competence and reporting.",
     "decision": "Separate active and passive protection, inspections, maintenance and compliance guidance according to the firm's services.",
-    "seo": "Regulated fire-safety content must be technically checked and avoid implying certifications not held.",
+    "seo": "Fire protection branding needs to carry through from a vehicle livery to a tender document. We use consistent service names, connect installation pages to maintenance options and give your technical lead a chance to check claims before publication.",
     "pages": [
       "Fire doors",
       "Fire stopping",
@@ -485,6 +508,7 @@ export const industryPages = [
   },
   {
     "slug": "solar-installers",
+    "seoDescription": "Websites for solar panel and battery installers. Show verified installation examples and invite homeowners or businesses to request a site survey.",
     "label": "Solar Installers",
     "group": "contractors",
     "layout": "warm",
@@ -517,6 +541,7 @@ export const industryPages = [
   },
   {
     "slug": "drainage",
+    "seoDescription": "Drainage company web design and local SEO. Separate urgent call-outs from CCTV surveys and planned drain repairs on mobile.",
     "label": "Drainage",
     "group": "overlooked",
     "layout": "technical",
@@ -549,6 +574,7 @@ export const industryPages = [
   },
   {
     "slug": "septic-tanks",
+    "seoDescription": "Web design for septic services and wastewater contractors. Explain rural coverage, tank emptying, installation and how to request a visit.",
     "label": "Septic Tanks",
     "group": "overlooked",
     "layout": "warm",
@@ -560,7 +586,7 @@ export const industryPages = [
     "headline": "Specialist wastewater work, clearly explained.",
     "intro": "Owners need help understanding installations, servicing, emptying and what sort of system they have.",
     "decision": "Explain septic tanks, treatment plants, maintenance and surveys without making unverified compliance claims.",
-    "seo": "Technical questions and rural service coverage deserve factual guides and specific pages.",
+    "seo": "For septic services, a tank emptying search often needs a booking date and access information. A replacement treatment plant enquiry needs a site visit. We show vehicle access, hose reach and local routes on the emptying page, with a separate project example for installations.",
     "pages": [
       "Septic tank services",
       "Treatment plants",
@@ -576,11 +602,12 @@ export const industryPages = [
     ],
     "work": [],
     "image": null,
-    "seoH1": "Septic Tank and Wastewater Website Design",
+    "seoH1": "Website Design for Septic Services and Wastewater Firms",
     "seoH2": "Explain septic tank installation, servicing and wastewater services"
   },
   {
     "slug": "skip-hire",
+    "seoDescription": "Skip hire web design with size comparisons, delivery postcodes and online enquiries. Explore how customers could choose and book a skip.",
     "label": "Skip Hire",
     "group": "overlooked",
     "layout": "bold",
@@ -592,7 +619,7 @@ export const industryPages = [
     "headline": "Make skip sizes and booking conditions obvious.",
     "intro": "Customers need to compare sizes, waste types, delivery areas, permits and costs quickly.",
     "decision": "Use size guides, clear restrictions, genuine delivery coverage and straightforward booking journeys.",
-    "seo": "Local skip hire searches often have immediate intent, so availability and service clarity matter.",
+    "seo": "A customer looking for a six-yard skip wants to see the dimensions, accepted materials and earliest delivery to their postcode. We link the size guide to that exact booking choice and make permit arrangements easy to find.",
     "pages": [
       "Skip sizes",
       "What goes in a skip",
@@ -613,6 +640,7 @@ export const industryPages = [
   },
   {
     "slug": "groundworks",
+    "seoDescription": "Groundworks websites for civil engineering and construction contractors. Showcase site preparation, drainage and machinery with relevant project examples.",
     "label": "Groundworks",
     "demo": {
       "name": "Gudgeons Groundworks",
@@ -657,6 +685,7 @@ export const industryPages = [
   },
   {
     "slug": "waste-management",
+    "seoDescription": "Commercial waste management websites with collection areas, material types and contract enquiries for businesses with one or many sites.",
     "label": "Waste Management",
     "group": "overlooked",
     "layout": "technical",
@@ -689,6 +718,7 @@ export const industryPages = [
   },
   {
     "slug": "commercial-cleaning",
+    "seoDescription": "Commercial cleaning web design for contract enquiries. Show sector experience, cleaning schedules and how to request a site survey.",
     "label": "Commercial Cleaning",
     "group": "overlooked",
     "layout": "warm",
@@ -727,6 +757,7 @@ export const industryPages = [
   },
   {
     "slug": "pest-control",
+    "seoDescription": "Pest control web design and local SEO. Help households request a visit and commercial clients enquire about ongoing prevention contracts.",
     "label": "Pest Control",
     "group": "overlooked",
     "layout": "technical",
@@ -759,6 +790,7 @@ export const industryPages = [
   },
   {
     "slug": "industrial-services",
+    "seoDescription": "Web design for industrial service providers. Show engineering capability, project scale and technical specifications for procurement teams.",
     "label": "Industrial Services",
     "group": "overlooked",
     "layout": "technical",
@@ -791,6 +823,7 @@ export const industryPages = [
   },
   {
     "slug": "architects",
+    "seoDescription": "Architect websites with considered project galleries, clear design stages and a route to discuss a residential or commercial brief.",
     "label": "Architects",
     "group": "additional",
     "layout": "architectural",
@@ -823,6 +856,7 @@ export const industryPages = [
   },
   {
     "slug": "aesthetic-clinics",
+    "seoDescription": "Web design for aesthetic clinics with practitioner profiles, reviewed treatment information, consultation booking and local SEO.",
     "label": "Aesthetic Clinics",
     "demo": {
       "name": "Ioana Aesthetics London",
@@ -867,6 +901,7 @@ export const industryPages = [
   },
   {
     "slug": "veterinary-practices",
+    "seoDescription": "Vet website design for independent practices. Make registration, branch hours, out-of-hours instructions and routine appointments easy to find.",
     "label": "Veterinary Practices",
     "group": "additional",
     "layout": "warm",
@@ -878,7 +913,7 @@ export const industryPages = [
     "headline": "Reassurance for the people bringing pets into your care.",
     "intro": "Pet owners need to see the team, understand the services, find practical information and book or call.",
     "decision": "Separate routine services, urgent guidance, pet advice and practice details.",
-    "seo": "Local vet searches need accurate opening information, clinic location and professionally reviewed guidance.",
+    "seo": "For a vet website, we link each branch to its registration form, opening times and practice-approved urgent contact instructions. This lets the practice compare new registrations with routine appointment traffic.",
     "pages": [
       "Veterinary services",
       "Our vets",
@@ -899,6 +934,7 @@ export const industryPages = [
   },
   {
     "slug": "florists",
+    "seoDescription": "Florist website design for bouquet orders, wedding enquiries and local deliveries. See flower shop examples and plan your online shop.",
     "label": "Florists",
     "demo": {
       "name": "Katie’s Flower Hut",
@@ -956,6 +992,7 @@ export const industryPages = [
   },
   {
     "slug": "pet-care",
+    "seoDescription": "Pet care websites with real examples of dog walking and pet sitting services. Show coverage, availability and how to arrange a first meeting.",
     "label": "Pet Care Businesses",
     "group": "additional",
     "layout": "warm",
@@ -999,6 +1036,7 @@ export const industryPages = [
   },
   {
     "slug": "car-detailing",
+    "seoDescription": "Car detailing website design and local SEO for detailers and valeters. Show packages, real transformations and a route to request a booking.",
     "label": "Car Detailing & Valeting",
     "demo": {
       "name": "PP Power Detailing",
@@ -1048,6 +1086,7 @@ export const industryPages = [
   },
   {
     "slug": "window-cleaning",
+    "seoDescription": "Window cleaning web design with rounds, coverage, quote requests and recurring service information. View examples for local cleaning businesses.",
     "label": "Window Cleaning Businesses",
     "demo": {
       "name": "J Piper Cleaning Services",
@@ -1097,6 +1136,7 @@ export const industryPages = [
   },
   {
     "slug": "painters-decorators",
+    "seoDescription": "Painter and decorator website design with room galleries, exterior projects and local quote enquiries. See how we present the finished work.",
     "label": "Painters & Decorators",
     "demo": {
       "name": "Lee Green Painting & Decorating",
@@ -1141,6 +1181,7 @@ export const industryPages = [
   },
   {
     "slug": "pressure-washing",
+    "seoDescription": "Pressure washing websites for driveway, patio and exterior cleaners. Show surface-specific results and collect local requests for quotes.",
     "label": "Pressure Washing & Exterior Cleaning",
     "demo": {
       "name": "J Piper Cleaning Services",
@@ -1185,6 +1226,7 @@ export const industryPages = [
   },
   {
     "slug": "cafes-restaurants",
+    "seoDescription": "Café and restaurant web design with readable menus, opening hours, location details and table reservations. Explore a hospitality website example.",
     "label": "Cafés & Restaurants",
     "demo": {
       "name": "Coffee at Odd Socks",
@@ -1229,6 +1271,7 @@ export const industryPages = [
   },
   {
     "slug": "surveyors",
+    "seoDescription": "Website design and SEO for surveyors. Explain survey levels, show local coverage and collect the property details needed for a quote.",
     "label": "Surveyors",
     "group": "additional",
     "layout": "quiet",
@@ -1240,7 +1283,7 @@ export const industryPages = [
     "headline": "Give complex property advice a clear home.",
     "intro": "Clients need to know which survey or specialist service fits their situation and who is qualified to deliver it.",
     "decision": "Break down survey types, project stages, sectors and professional credentials.",
-    "seo": "Location and service pages should focus on genuinely offered surveying disciplines and reviewed factual advice.",
+    "seo": "SEO for surveyors works best when the local search leads to a specific decision. A buyer comparing survey types can read a sample report, check your coverage and request a quote with the property age and postcode already to hand.",
     "pages": [
       "Building surveys",
       "Homebuyer surveys",
@@ -1261,6 +1304,7 @@ export const industryPages = [
   },
   {
     "slug": "construction-companies",
+    "seoDescription": "Construction company websites for builders and contractors. Present completed projects, project scope and tender contacts with UK examples.",
     "label": "Construction Companies",
     "demo": {
       "name": "Gudgeons Groundworks",
@@ -1310,6 +1354,7 @@ export const industryPages = [
   }
 ];
 export const industrySlugByName = {
+  ...Object.fromEntries(sectors.map(page => [page.label, page.slug])),
   "Accountants": "accountants",
   "Physiotherapists": "physiotherapists",
   "Private Clinics": "private-clinics",

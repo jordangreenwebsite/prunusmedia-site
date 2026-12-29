@@ -172,6 +172,10 @@ function improveSchema(html, filename) {
       nodes.push(webpage);
     } else {
       webpage.url = pageUrl;
+      if (searchTitles[filename]) {
+        webpage.name = title;
+        if (webpage.headline) webpage.headline = title;
+      }
       delete webpage.dateModified; // The export date isn't an editorial update.
     }
     for (const node of nodes) {
@@ -223,7 +227,25 @@ function improveSchema(html, filename) {
   }
   return html;
 }
+// Keep the snippet, social card and structured page name in sync.
+const searchTitles = {
+  'seo-agency-uk/technical-seo/index.html':'Technical SEO Services UK | Prunus Media',
+  'social-media-marketing-uk/index.html':'Social Media Marketing Services UK | Prunus Media',
+  'seo-agency-uk/seo-content/index.html':'SEO Content Services and Copywriting UK | Prunus Media',
+  'seo-agency-uk/free-seo-audit/index.html':'Free SEO Audit UK | Check Your Website | Prunus Media',
+  'website-design/landing-page-design/index.html':'Landing Page Design Services UK | Prunus Media',
+  'industries/accountants/index.html':'Websites for Accountants | UK Web Design | Prunus Media',
+  'industries/physiotherapists/index.html':'Physiotherapy Website Design for UK Clinics | Prunus Media'
+};
 export function improveLegacySeo(html,filename){
+  // Use the official origin even when a preview domain serves the export.
+  html = html.replace(/(<link rel="canonical" href="|<meta (?:property="og:(?:url|image)"|name="twitter:image") content=")(\/(?!\/)[^"]*)"/gi,
+    (_, prefix, path) => prefix + siteOrigin + path + '"');
+  const heading = searchTitles[filename];
+  if (heading) {
+    html = html.replace(/<title>[^<]*<\/title>/i, '<title>' + heading + '</title>')
+      .replace(/(<meta (?:name|property)="(?:og|twitter):title" content=")[^"]*/gi, (_, prefix) => prefix + heading);
+  }
   if(filename==='index.html'){
     const original=/<h2 class="bde-dual-heading-35-625 bde-dual-heading">([\s\S]*?)<\/h2>/i;
     if(!original.test(html))throw new Error('Cannot locate homepage hero for H1 correction');

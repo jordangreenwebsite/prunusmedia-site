@@ -1,0 +1,80 @@
+export default [
+  {
+    slug: 'damp-proofing', label: 'Damp Proofing Specialists', group: 'contractors', layout: 'architectural',
+    seoH1: 'Website Design for Damp Proofing Companies',
+    seoDescription: 'Damp proofing websites with local survey enquiries, clear inspection fees and property case studies that explain a problem from first visit to repair.',
+    intro: 'Homeowners can describe a patch on the wall long before they know its cause. We design around the signs they recognise and make it easy to arrange an inspection.',
+    seoH2: 'Start with the survey, then explain the work',
+    decision: 'Show what a visit covers, whether a report is included and what the survey costs. A good project story follows the original concern through the findings and the agreed work. It gives customers an idea of disruption without diagnosing their property online.',
+    pages: ['Book a damp survey', 'Condensation concerns', 'Water ingress', 'Basement waterproofing', 'Property case studies', 'Survey fees'],
+    seo: 'We link searches for damp surveys and basement waterproofing to different information. Real examples from local terraces, cottages and modern builds can help owners recognise a similar property and understand what an inspection involves.',
+    features: ['Optional photograph with clear privacy guidance', 'Property age and affected room selector', 'Sample report with all identifying details removed'],
+    faq: ['Can we charge for inspections through the site?', 'Yes, if the fee and service area are agreed. The booking journey can show what the fee covers and whether it is credited towards subsequent work.'],
+    related: ['surveyors','roofing','construction-companies']
+  },
+  {
+    slug: 'tree-surgeons', label: 'Tree Surgeons', group: 'contractors', layout: 'warm',
+    seoH1: 'Tree Surgeon Website Design and Local SEO',
+    seoDescription: 'Websites for tree surgeons and arborists. Turn project photographs into useful examples and collect the access details you need to plan a site visit.',
+    intro: 'A photograph of the whole tree tells one part of the story. The narrow passage beside the house can matter just as much. We help you collect both before arranging a visit.',
+    seoH2: 'Help an owner describe the job in everyday language',
+    decision: 'Customers may want more light in a garden or clearance over a drive. We connect those goals with examples of pruning, removal and stump work. Project captions can cover access, what was removed and how the site was left.',
+    pages: ['Tree pruning', 'Tree removal', 'Stump grinding', 'Hedges and boundaries', 'Commercial sites', 'Request a visit'],
+    seo: 'We use tree surgeon and arborist wording where each fits the reader. A garden owner looking for stump removal and an estate manager planning repeat visits need separate examples and different enquiry details.',
+    features: ['Ground-level photograph prompts', 'Access and waste removal questions', 'Before and after galleries with project notes'],
+    faq: ['Do we need a gallery for every town?', 'No. A single project library grouped by type of work is often easier to maintain. We can link relevant examples to the places you cover without repeating the same gallery.'],
+    related: ['groundworks','waste-management']
+  },
+  {
+    slug: 'vehicle-recovery', label: 'Vehicle Recovery', group: 'additional', layout: 'bold',
+    seoH1: 'Vehicle Recovery Website Design',
+    seoDescription: 'Mobile websites for breakdown recovery and vehicle transport. Make your dispatch number, vehicle limits and collection area easy to find on a phone.',
+    intro: 'A stranded driver needs a number. A dealer moving a non-runner next Thursday needs a transport quote. We give each visitor a clear route from the first screen.',
+    seoH2: 'Give dispatch the details that affect a recovery',
+    decision: 'Show which vans and cars your fleet can carry and which jobs need a specialist vehicle. For planned transport, collect the collection town, destination and rolling condition. Live incidents go straight to your staffed line.',
+    pages: ['Breakdown recovery', 'Vehicle transport', 'Van recovery', 'Trade collections', 'Fleet and limits', 'Dispatch coverage'],
+    seo: 'We group urgent breakdown searches around the roads and junctions you serve. Scheduled transport pages can show actual collection examples and how a quote is calculated. Reporting separates phone interest from transport forms.',
+    features: ['Fixed dispatch call action on mobile', 'Vehicle class and loading questions', 'Coverage map supported by a readable town list'],
+    faq: ['Can we add a location sharing button?', 'We can link to a dispatch tool you already use. The driver chooses whether to share their position, and there is always a phone alternative.'],
+    related: ['garages-mot-centres','car-detailing']
+  },
+  {
+    slug: 'asbestos-removal', label: 'Asbestos Removal', group: 'overlooked', layout: 'technical',
+    seoH1: 'Website Design for Asbestos Removal Companies',
+    seoDescription: 'Websites for asbestos contractors with distinct homeowner and commercial enquiries, clear scope of work and accessible evidence for tender teams.',
+    intro: 'A homeowner with a survey report and a contractor pricing a strip-out have different starting points. We make the scope of your work clear before either requests a quote.',
+    seoH2: 'Put evidence where procurement teams look for it',
+    decision: 'Your team confirms which work it undertakes and which services are provided independently. We can show current licence information, insurance details and project examples together, with a review date for each document.',
+    pages: ['Domestic projects', 'Commercial removal', 'Scope and limits', 'Project records', 'Licences and insurance', 'Tender enquiries'],
+    seo: 'A search for a survey can mean a different service from a search for removal. We use separate pages only for work you provide and link to the correct specialist where needed. Location details should reflect genuine project coverage.',
+    features: ['Separate routes for tender and household enquiries', 'Review reminders for evidence documents', 'Secure report transfer through an agreed system'],
+    faq: ['Should our form ask for a sample or close-up photo?', 'No. We ask about the building, the location and any existing report. A qualified member of your team can then discuss the next step directly.'],
+    related: ['health-safety-consultants','construction-companies','waste-management']
+  },
+  {
+    slug: 'house-clearance', label: 'House Clearance', group: 'property', layout: 'warm',
+    seoH1: 'Website Design for House Clearance Companies',
+    seoDescription: 'House and probate clearance websites with clear quote steps, local coverage, access questions and a sensitive route for families organising work remotely.',
+    intro: 'Someone clearing a relative’s home may live hours away. We show how a visit, key collection and final handover can work even when the person arranging it is elsewhere.',
+    seoH2: 'Make a difficult booking easier to plan',
+    decision: 'We explain what is included, how items to keep are identified and which costs can change after a visit. Agents and executors may also need written estimates and photographs after the work. Those details deserve space before the form.',
+    pages: ['Full house clearance', 'Probate clearance', 'Single rooms', 'Re-use and disposal', 'What affects cost', 'Arrange access'],
+    seo: 'Separate whole property work from single item collection. A probate clearance page can answer remote access and paperwork questions while local examples show how stairs, parking and the volume of items affected a quote.',
+    features: ['Room count and access prompts', 'Optional callback for sensitive enquiries', 'Clear explanation of donation and disposal records'],
+    faq: ['Can customers request a quote without sending pictures?', 'Yes. We make photographs optional and offer a phone conversation or visit. This also avoids collecting unnecessary images of personal belongings.'],
+    related: ['waste-management','self-storage','wills-probate']
+  },
+  {
+    slug: 'self-storage', label: 'Self Storage', group: 'property', layout: 'bold',
+    seoH1: 'Self Storage Website Design and SEO',
+    seoDescription: 'Websites for self storage facilities with practical unit comparisons, branch directions and a clear route to reserve a space or check availability.',
+    intro: 'Most first-time customers cannot picture 75 square feet. We show what might fit, what access looks like and how the monthly cost changes between units.',
+    seoH2: 'Make the choice of unit feel manageable',
+    decision: 'Compare a few sizes with common loads such as boxes, furniture or business stock. Pair each option with door dimensions and loading information. Show the regular rate alongside any introductory price so people can budget for a longer stay.',
+    pages: ['Unit sizes', 'Household storage', 'Business storage', 'Prices and terms', 'Facility access', 'Reserve a unit'],
+    seo: 'We give each genuine storage facility a page with its entrance, routes from nearby towns and access times. Unit size searches belong on the comparison guide, which can then pass the chosen size to a reservation system.',
+    features: ['Side-by-side comparisons with example contents', 'Branch-specific availability link', 'Move-in date and length-of-stay questions'],
+    faq: ['Can the website hide units that have sold out?', 'If your management system supplies current availability, yes. Otherwise we show a check availability action and let the branch confirm stock before taking a reservation.'],
+    related: ['house-clearance','estate-agents']
+  }
+];

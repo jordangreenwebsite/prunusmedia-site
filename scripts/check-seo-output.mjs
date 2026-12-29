@@ -19,6 +19,7 @@ function visit(dir,parts=[]){
 }
 visit(root);
 let failures=[];
+const previewRoute = name => name.startsWith('/concept-websites/');
 const checkoutRoutes=new Set(['/buy-now/','/buy-now/success/']);
 const checkoutSitemap=readFileSync(path.join(root,'page-sitemap.xml'),'utf8');
 for(const route of checkoutRoutes){
@@ -29,6 +30,15 @@ for(const route of checkoutRoutes){
  if(!html.includes('tel:+447789545807')||!html.includes('https://wa.me/447789545807'))failures.push(route+' missing call or WhatsApp support');
 }
 
+const titles = new Set();
+for (const { name, source } of pages) {
+  const canonical = 'https://prunusmedia.com' + (name === '//' ? '/' : name);
+  if (!checkoutSitemap.includes('<loc>'+canonical+'</loc>')) continue;
+  const title = source.match(/<title>([^<]*)<\/title>/i)?.[1];
+  if (!title || titles.has(title) || title.includes('Prunus Media | Prunus Media')) failures.push(name+' missing or repeated title');
+  titles.add(title);
+  if (!source.includes('rel="canonical" href="'+canonical+'"') || /<meta name="robots" content="[^"]*noindex/i.test(source)) failures.push(name+' sitemap URL must be indexable and self-canonical');
+}
 const descriptions=new Map();
 // Catch iOS emoji-style diagonal arrows, even when a future page injects them
 // through markup or as a numeric HTML entity. Ordinary thin text arrows remain.
@@ -83,6 +93,16 @@ function checkHours(specifications,route,label){
   }
 }
 for(const {name,source} of pages){
+  // Previews intentionally have their own header and no business schema.
+  if (previewRoute(name)) {
+    if (!source.includes('name="robots" content="noindex,nofollow,noarchive"') ||
+        checkoutSitemap.includes('https://prunusmedia.com'+name+'</loc>') ||
+        source.includes('analytics-consent.js') || source.includes('application/ld+json')) {
+      failures.push(name+' must be excluded from indexing, tracking and business schema');
+    }
+    if(!source.includes('Buy this website') || !source.includes('/buy-now/?brand=prunus')) failures.push(name+' missing Prunus checkout');
+    continue;
+  }
   // The noindex client-login holding page is not a public search landing page.
   if(name==='/404.html'||name==='/client-login/'||checkoutRoutes.has(name))continue;
   const scripts=[...source.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
@@ -185,7 +205,7 @@ for(const route of ['//','/seo-agency-uk/','/social-media-marketing-uk/']){
 // A legacy export with a second Industries column must never regress again.
 for(const {name,source} of pages){
   const publicRoute=!/^\/(?:page|author|qs|client-login)\//.test(name);
-  if(!publicRoute || name==='/404.html' || checkoutRoutes.has(name)) continue;
+  if(!publicRoute || previewRoute(name) || name==='/404.html' || checkoutRoutes.has(name)) continue;
   const header=source.match(/<header\b[^>]*>[\s\S]*?<\/header>/i)?.[0];
   if(!header){failures.push(name+' missing shared header');continue;}
   const columns=(header.match(/<div class="breakdance-dropdown-column\s*"/g)||[]).length;

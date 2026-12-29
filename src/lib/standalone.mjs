@@ -629,12 +629,32 @@ export function cleanPageHtml(originalHtml, filename) {
       '</style></head>');
   }
 
+  const editorialLinks = {
+    'index.html': ['Explore website designs by industry', 'See how a family finds the right funeral branch, a driver books an MOT or a patient requests a hearing test.', ['funeral-directors','garages-mot-centres','audiologists']],
+    'website-design/index.html': ['What would your customers need first?', 'Compare a call-out on a phone, a showroom visit and a tender enquiry.', ['emergency-plumbers','mobility-equipment','commercial-refrigeration']],
+    'website-design/website-redesign/index.html': ['Planning a website redesign?', 'Start with the routes that already earn enquiries. A change of layout should preserve working service links, useful local pages and booking journeys.', ['opticians','boiler-installers','wills-probate']],
+    'seo-agency-uk/index.html': ['Search strategy by sector', 'See how we plan pages for local jobs, repeat maintenance contracts and larger commercial projects.', ['tree-surgeons','lift-maintenance','industrial-services']],
+    'seo-agency-uk/local-seo/index.html': ['Local SEO for service businesses', 'Explore how to explain where you work, what a visit costs and how to book it.', ['locksmiths','vehicle-recovery','house-clearance']],
+    'seo-agency-uk/seo-content/index.html': ['See how we plan service content', 'Compare the information a buyer needs before booking a survey, a home visit or a storage unit.', ['damp-proofing','stairlift-installers','self-storage']],
+    'website-design/brand-identity/index.html': ['Branding for specialist firms', 'See how your visual identity can work across project galleries, service pages and technical information.', ['fire-protection','hvac','roofing']]
+  };
+  if (editorialLinks[filename]) {
+    const [title, copy, slugs] = editorialLinks[filename];
+    const links = slugs.map(slug => {
+      const label = industryPages.find(page => page.slug === slug).label.replaceAll('&','&amp;');
+      return '<a href="/industries/'+slug+'/">'+label+'</a>';
+    }).join('');
+    const panel = '<section class="pm-sector-paths"><h2>'+title+'</h2><p>'+copy+'</p><div>'+links+'<a href="/industries/">All industries →</a></div></section>';
+    html=html.replace('<footer class="pm-site-footer"',panel+'<footer class="pm-site-footer"');
+    html=html.replace('</head>', '<style>.pm-sector-paths{background:#f3f4ef;color:#1a3b31;text-align:center;padding:56px 6%}.pm-sector-paths h2{font:500 clamp(27px,4vw,42px)/1.14 Georgia,serif;margin:0}.pm-sector-paths p{max-width:680px;margin:18px auto;font:17px/1.5 Arial,sans-serif}.pm-sector-paths a{display:inline-block;color:inherit;margin:8px 12px;font:600 15px/1.4 Arial,sans-serif;text-decoration:underline;text-underline-offset:4px}</style></head>');
+  }
+
   // Publish precise portfolio associations on the three legacy industry pages.
   // Charley Hayes is wellness design, NOT a verified physiotherapy/clinic client.
   const legacyIndustryExamples = {
     'industries/accountants/index.html': [
-      'A tailored accountancy example is not yet in our published portfolio. In the meantime, explore our verified work rather than an invented client.',
-      '/our-work/', 'Explore our portfolio'
+      'Planning an accountancy website redesign? Explore how Easy Cloud Accounting separates bookkeeping, tax returns and company formation. We can map your existing service URLs and redirects before moving the site.',
+      '/our-work/easy-cloud-accounting/', 'View the accountancy website concept'
     ],
     'industries/physiotherapists/index.html': [
       'Related wellness website design: Charley Hayes SMR. This is archived design work, not a claim that the business was a physiotherapy clinic.',

@@ -89,6 +89,8 @@ export function getEditorialShell({ title, description, pathname, type = 'WebPag
   opening = replaceTag(opening, /<meta name="twitter:description" content="[^"]*">/i,
     '<meta name="twitter:description" content="' + safeDescription + '">');
   if (image) {
+    // A page-specific photo must not inherit the square PNG logo metadata.
+    opening = opening.replace(/<meta property="og:image:(?:width|height|type|alt)"[^>]*>/gi, '');
     opening = replaceTag(opening, /<meta property="og:image" content="[^"]*">/i,
       '<meta property="og:image" content="' + esc(new URL(image, canonical).href) + '">');
     opening = replaceTag(opening, /<meta name="twitter:image" content="[^"]*">/i,

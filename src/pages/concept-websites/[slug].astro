@@ -1,0 +1,114 @@
+---
+import '@fontsource-variable/dm-sans/wght.css';
+import '@fontsource-variable/newsreader/wght.css';
+import '@fontsource-variable/space-grotesk/wght.css';
+import '@fontsource/barlow-condensed/latin-700.css';
+import '../../styles/design-study.css';
+import { previews } from '../../data/sectors/previews.mjs';
+export function getStaticPaths() {
+  return previews.map(study => ({params:{slug:study.slug}, props:{study}}));
+}
+const { study: s } = Astro.props;
+const photo='/images/design-studies/'+s.slug;
+const nav=[['services','Services'],['about','About'],['areas','Areas'],['questions','FAQs'],['contact','Contact']];
+const marks={
+ leaf:'M6 36Q10 18 32 5M11 23Q3 8 32 5Q37 29 11 26M17 17V10M18 17H28M5 28Q3 19 7 15M20 30Q27 30 32 23',
+ road:'M3 33L16 7H24L37 33M20 10V14M20 19V23M20 28V34M10 34L17 18M30 34L23 18',
+ drop:'M20 3C18 10 7 17 7 25A13 13 0 0 0 33 25C33 17 23 10 20 3ZM13 24Q13 30 19 31',
+ sun:'M4 29H36M8 24A12 12 0 0 1 32 24ZM20 3V7M6 9L10 13M34 9L30 13M10 34H30',
+ key:'M16 24A10 10 0 1 1 21 29L12 38H4V31ZM22 14A3 3 0 1 1 28 14A3 3 0 1 1 22 14',
+ bolt:'M22 3L6 24H17L14 37L35 14H23L27 3Z',
+ brick:'M4 7H36V33H4ZM4 16H36M4 24H36M20 7V16M12 16V24M28 16V24M20 24V33',
+ fir:'M20 3L9 16H14L6 24H12L3 32H37L28 24H34L26 16H31ZM20 24V38',
+ home:'M3 20L20 4L37 20M8 16V35H32V16M15 35V23H25V35',
+ box:'M4 12L20 4L36 12V29L20 37L4 29ZM4 12L20 20L36 12M20 20V37M12 8L28 16V24',
+ lens:'M2 21A8 8 0 1 0 18 21A8 8 0 1 0 2 21M22 21A8 8 0 1 0 38 21A8 8 0 1 0 22 21M18 20Q20 16 22 20',
+ wave:'M4 17V23M10 10V30M17 4V36M24 12V28M31 7V33M37 17V23',
+ steps:'M3 34H12V25H21V16H30V7H38M3 25L23 5M13 5H23V15',
+ arch:'M5 36V19A15 15 0 0 1 35 19V36ZM12 36V19A8 8 0 0 1 28 19V36',
+ snow:'M20 3V37M4 11L36 29M4 29L36 11M15 6L20 11L25 6M15 34L20 29L25 34M11 9V15L5 18M35 22L29 25V31M29 9V15L35 18M5 22L11 25V31',
+ pulse:'M2 22H10L16 7L23 34L29 16L32 22H38',
+ check:'M6 9L20 3L34 9V21Q34 30 20 37Q6 30 6 21ZM13 20L18 25L28 14'
+};
+const title=s.name+' | '+s.trade+' website concept by Prunus Media';
+---
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="robots" content="noindex,nofollow,noarchive"/>
+  <meta name="description" content={'Fictional '+s.trade+' homepage design for '+s.name+'. A Prunus Media website concept.'}/>
+  <meta name="theme-color" content={s.ink}/>
+  <title>{title}</title>
+  <meta property="og:title" content={title}/>
+  <meta property="og:image" content={'https://prunusmedia.com'+s.screenshot}/>
+  <link rel="icon" href={'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="6" fill="'+s.ink+'"/><path d="'+marks[s.mark]+'" stroke="'+s.accent+'" stroke-width="2" fill="none"/></svg>')}/>
+</head>
+<body id="top" class={s.theme} style={'--ink:'+s.ink+';--paper:'+s.paper+';--accent:'+s.accent}>
+  <aside class="ribbon" aria-label="Concept preview">
+    <a href={s.industry}><span>Prunus Media · </span>Fictional concept</a>
+    <a href={s.checkout} class="buy" rel="nofollow">Buy this website <span aria-hidden="true">→</span></a>
+  </aside>
+  <header>
+    <a href="#top" class="identity">
+      <svg viewBox="0 0 40 40" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d={marks[s.mark]}/></svg>
+      <span>{s.name}<small>{s.trade}</small></span>
+    </a>
+    <nav aria-label="Main menu">
+      <details id="menu"><summary aria-label="Menu"><i></i><i></i><i></i></summary>
+        <div>{nav.map(([id,label])=><a href={'#'+id}>{label}</a>)}</div>
+      </details>
+      <div class="wide">
+        {nav.map(([id,label])=> id==='services'||id==='areas' ?
+          <details><summary>{label}</summary><div>
+            {(id==='services'?s.services.map(([name])=>name):s.towns).map((name,i)=><a href={'#'+id+'-'+i}>{name}</a>)}
+          </div></details> : <a href={'#'+id}>{label}</a>)}
+      </div>
+    </nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="portrait"><img fetchpriority="high" src={photo+'.webp'} alt="" /></div>
+      <div class="message">
+        <h1>{s.headline}</h1>
+        <p>{s.lead}</p>
+        <a class="button" href="#services">{s.action}<span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+    <nav class="rail" aria-label="Quick service links">{s.services.map(([name],index)=><a href={'#services-'+index}>{name}<span aria-hidden="true"> →</span></a>)}</nav>
+    <section class="services pad" id="services">
+      <h2>{s.trade} in {s.towns[0]}</h2>
+      <div class="cards">{s.services.map(([name,description],i)=>
+        <article id={'services-'+i}><h3>{name}</h3><p>{description}</p><a href="#contact">Enquire <span aria-hidden="true">→</span></a></article>)}</div>
+    </section>
+    <section class="story" id="about">
+      <img loading="lazy" src={photo+'-detail.webp'} width="900" height="680" alt=""/>
+      <div><h2>{s.story}</h2><p>{s.body}</p><a href="#questions">Common questions ↓</a></div>
+    </section>
+    <section class="areas pad" id="areas"><h2>Where we work</h2>
+      <div>{s.towns.map((town,i)=><a href="#contact" id={'areas-'+i}>{town}<span aria-hidden="true"> →</span></a>)}</div>
+    </section>
+    <section class="questions pad" id="questions"><h2>Before you get in touch</h2>
+      <div>{s.questions.map(([q,a])=><details><summary>{q}</summary><p>{a}</p></details>)}</div>
+    </section>
+    <section id="contact" class="pad contact">
+      <h2>Make this design yours.</h2>
+      <p>{s.name} is a fictional business. This is a website preview by Prunus Media. We’ll adapt the design to your name, photographs, services and locations.</p>
+      <a class="button" href={s.checkout} rel="nofollow">Buy this website <span aria-hidden="true">→</span></a>
+      <a class="talk" href={'/contact/?industry='+s.slug}>Talk to Prunus Media</a>
+    </section>
+  </main>
+  <footer><a href={s.industry}>{s.label} website design</a><a href="#top">Back to top ↑</a></footer>
+  <script>
+    const menus = [...document.querySelectorAll<HTMLDetailsElement>('header details')];
+    document.addEventListener('click', e => {
+      const target = e.target as Element;
+      menus.forEach(m => { if (!m.contains(target) || target.closest('a')) m.open = false; });
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') menus.filter(m=>m.open).forEach(m=>{m.open=false; m.querySelector('summary')?.focus()});
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+export default [
+  {
+    slug: 'opticians', label: 'Independent Opticians', group: 'professional', layout: 'clinical',
+    seoH1: 'Website Design for Independent Opticians',
+    seoDescription: 'Optician websites with eye test booking, frame collections and useful practice information. Explore an independent optical practice design from Prunus.',
+    intro: 'Some visitors know the frames they want to try. Others need the next available eye test. We bring both sides of your optical practice together without making people hunt for an appointment.',
+    seoH2: 'Give patients a reason to visit the practice',
+    decision: 'A small edit of your actual frame ranges can say more than a generic catalogue. Show the fitting room, explain how long to allow and make it clear which appointments can be booked online. Each branch can have its own diary and access information.',
+    pages: ['Eye examinations', 'Frames and lenses', 'Contact lenses', 'Meet the optometrists', 'Visit the practice', 'Book an appointment'],
+    seo: 'Link local eye test searches to branch availability and use individual collection pages for ranges you stock. We check whether searches for your practice name, frame brands and new appointments lead to different actions.',
+    features: ['Practice diary links by appointment type', 'Selected frames with in-store availability guidance', 'Readable text, keyboard navigation and strong contrast'],
+    faq: ['Do we need to sell glasses online?', 'No. A lookbook can help someone choose a few styles for a fitting without committing the practice to stock synchronisation, online payments or delivery.'],
+    related: ['audiologists','private-clinics']
+  },
+  {
+    slug: 'audiologists', label: 'Audiologists', group: 'professional', layout: 'clinical',
+    seoH1: 'Audiology Website Design for Hearing Clinics',
+    seoDescription: 'Accessible websites for audiologists and hearing care practices. Explain appointments, hearing aid aftercare and fees with easy online booking options.',
+    intro: 'If your only booking option is a telephone number, some patients may never get in touch. We give visitors a written way to ask about an appointment and choose how you reply.',
+    seoH2: 'Show what happens before, during and after a hearing test',
+    decision: 'A first appointment page can cover duration, the room, who will be there and whether a relative can come along. Existing patients need a shorter path to repairs, adjustments or a follow-up with their usual audiologist.',
+    pages: ['Hearing tests', 'Hearing aids', 'Fitting visits', 'Repairs and aftercare', 'Fees', 'Request an appointment'],
+    seo: 'We give hearing assessments and hearing aid support distinct search destinations. Branch details, appointment costs and practitioner-reviewed explanations help people compare clinics. We track written enquiries alongside phone clicks.',
+    features: ['Text or email contact preference', 'Captions and transcripts for practice videos', 'Separate booking links for existing patients'],
+    faq: ['Can a family member help arrange a visit?', 'We can let a relative ask about available times without requesting a medical history. Your practice can handle permissions and patient details through its usual private channels.'],
+    related: ['opticians','private-clinics','care-providers']
+  },
+  {
+    slug: 'mobility-equipment', label: 'Mobility Equipment Suppliers', group: 'additional', layout: 'warm',
+    seoH1: 'Web Design for Mobility Equipment Suppliers',
+    seoDescription: 'Mobility shop websites that help customers compare equipment, arrange a demonstration and find accessible showrooms, delivery options and repair support.',
+    intro: 'Will it fit in the boot? Can I try it on a slope? We build mobility shop websites around the questions customers bring to your showroom.',
+    seoH2: 'Turn product specifications into useful comparisons',
+    decision: 'A manufacturer’s sheet may list the total weight while a customer needs the heaviest part they will lift. We work with your team to choose meaningful fields, show measurements consistently and explain where customers can try the equipment.',
+    pages: ['Mobility scooters', 'Wheelchairs', 'Walking aids', 'Home demonstrations', 'Repairs and servicing', 'Showroom access'],
+    seo: 'We separate local showroom searches from product-specific research. A comparison page can link to current models, then to a demonstration at the nearest branch. Repair enquiries get a dedicated page for the makes you support.',
+    features: ['Consistent dimensions and transport weights', 'Large controls and adjustable text', 'Demonstration request linked to a product'],
+    faq: ['Can we start with a catalogue and add checkout later?', 'Yes. We can structure model information for browsing first, then add online purchases for suitable products once your stock, delivery and returns processes are ready.'],
+    related: ['stairlift-installers','care-providers']
+  },
+  {
+    slug: 'stairlift-installers', label: 'Stairlift Installers', group: 'contractors', layout: 'warm',
+    seoH1: 'Website Design for Stairlift Installers',
+    seoDescription: 'Stairlift websites with clear straight and curved options, survey bookings and accessible support for families comparing rental, purchase and servicing.',
+    intro: 'A family comparing stairlifts wants to understand what might fit, what affects the price and whether someone can visit. We make all three easy to find on a small screen.',
+    seoH2: 'Explain the home visit before asking for a number',
+    decision: 'Show a straight staircase next to one with a turn and explain what the surveyor will measure. A customer should be able to read about purchase, rental and ongoing support before deciding whether to ask for a home visit.',
+    pages: ['Straight stairlifts', 'Curved stairlifts', 'Rental options', 'Home surveys', 'Maintenance and repairs', 'Costs and funding'],
+    seo: 'We use installation examples with permission to illustrate the layout, rail and landing. Customers looking for a repair need a separate path from families comparing new stairlift costs. Report those enquiries separately.',
+    features: ['Illustrated staircase choices with an unsure option', 'Survey booking by preferred contact method', 'Clear aftercare number for existing customers'],
+    faq: ['Must people upload a picture of their stairs?', 'No. A description or phone conversation may be enough to arrange the first visit. We only add an optional upload if you have a secure way to receive it.'],
+    related: ['mobility-equipment','care-providers','lift-maintenance']
+  },
+  {
+    slug: 'monumental-masons', label: 'Monumental Masons', group: 'overlooked', layout: 'quiet',
+    seoH1: 'Website Design for Monumental Masons',
+    seoDescription: 'Memorial mason websites with galleries of headstones, stone finishes and lettering. Help families compare styles before a workshop visit or enquiry.',
+    intro: 'Stone colour, letter spacing and the shape of an edge are hard to describe over the phone. We design memorial galleries that let families take time over those details at home.',
+    seoH2: 'Let the stonework guide the conversation',
+    decision: 'A simple reference beside each memorial lets relatives discuss the same design from different places. We can photograph details of the craft, explain how an inscription is approved and show how the workshop checks local cemetery requirements.',
+    pages: ['Headstone gallery', 'Stone and finishes', 'Lettering', 'Additional inscriptions', 'Restoration', 'Workshop visits'],
+    seo: 'A family searching for an additional inscription needs a different example from someone choosing a new headstone. We link each gallery to its process and describe the cemeteries you work with where that information is useful.',
+    features: ['Enquiries that include the selected design reference', 'Large detail photographs with descriptive captions', 'An approval step for images showing personal inscriptions'],
+    faq: ['How can we show lettering without publishing family details?', 'Use sample inscriptions or close photographs of a few letters. We can keep identifiable memorials out of the gallery unless you have permission to publish them.'],
+    related: ['funeral-directors','florists']
+  },
+  {
+    slug: 'wills-probate', label: 'Wills & Probate Specialists', group: 'professional', layout: 'quiet',
+    seoH1: 'Web Design for Will Writers and Probate Solicitors',
+    seoDescription: 'Wills and probate websites with clear service scope, fee examples, practitioner profiles and private consultation requests for UK firms.',
+    intro: 'Planning a will and dealing with an estate are very different experiences. We give visitors a choice in plain English before asking them to explain anything personal.',
+    seoH2: 'Introduce the person who will handle the work',
+    decision: 'We pair each service with a named practitioner, the scope of their role and an explanation of fees. Your team approves all wording about professional status. Someone handling an estate can see what the first call involves without filling in an estate inventory.',
+    pages: ['Making a will', 'Updating a will', 'Probate enquiries', 'Meet the team', 'Fees and scope', 'Arrange a consultation'],
+    seo: 'We distinguish searches for local will writing from searches about probate fees. A service page explains the engagement. Longer questions can sit in reviewed guides with a clear link back to the relevant practitioner.',
+    features: ['Separate routes for planning and bereavement', 'Fee examples with inclusions and exclusions', 'Confidential contact request without document uploads'],
+    faq: ['Can you work with an independent will writer?', 'Yes. We describe the services and qualifications you actually hold. If a separate firm handles probate, we explain the relationship and make the handover clear.'],
+    related: ['law-firms','financial-services','funeral-directors']
+  }
+];

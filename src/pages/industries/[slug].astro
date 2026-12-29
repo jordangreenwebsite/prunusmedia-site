@@ -21,10 +21,12 @@ const demoRel = status => status === 'concept' ? 'nofollow noopener noreferrer' 
 const { ink, bg, accent } = industry.colors;
 const pathname = '/industries/' + industry.slug + '/';
 const demoScreenshot = industry.demo?.screenshot || null;
-const pageTitle = industry.seoH1 + ' | Prunus Media';
-const description = industry.seoDescription || (industry.seoH1 + ' from Prunus Media. ' + industry.intro + ' Explore our website examples and SEO-led page plans.');
+const pageTitle = industry.seoH1;
+const description = industry.seoDescription;
 const demoType = { live: 'LIVE CLIENT WEBSITE', concept: 'WEBSITE CONCEPT', archived: 'ARCHIVED WEBSITE', owned: 'RELATED LIVE WEBSITE' };
 const styleVars = '--sector-ink:' + ink + ';--sector-bg:' + bg + ';--sector-accent:' + accent + ';';
+const subject = industry.label.toLowerCase().replace(/\bhvac\b/g, 'HVAC').replace(/\bmot\b/g, 'MOT').replace(/\blegionella\b/g, 'Legionella');
+const related = industryPages.filter(item => industry.related?.includes(item.slug) || item.related?.includes(industry.slug));
 const displayGroup = {
   professional: 'Professional and regulated businesses',
   property: 'Property, care and commercial services',
@@ -33,18 +35,20 @@ const displayGroup = {
   additional: 'Websites designed around your industry'
 }[industry.group];
 ---
-<EditorialLayout title={pageTitle} description={description} pathname={pathname}>
+<EditorialLayout title={pageTitle} description={description} pathname={pathname} image={demoScreenshot || undefined}>
   <div class={'pm-sector pm-sector--' + industry.layout} style={styleVars}>
     <section class="pm-sector__hero" aria-labelledby="pm-sector-title">
       <div class="pm-sector__hero-copy">
-        <p class="pm-sector__eyebrow">{displayGroup}</p>
+        {!industry.study && <p class="pm-sector__eyebrow">{displayGroup}</p>}
         <h1 id="pm-sector-title">{industry.seoH1}</h1>
         <p class="pm-sector__intro">{industry.intro}</p>
         <div class="pm-sector__actions">
           <a class="pm-sector__button" href={'/contact/?industry=' + encodeURIComponent(industry.slug)}>Talk about your website</a>
-          <a class="pm-sector__textlink" href="#website-plan">How we'd build it</a>
+          {industry.study ? <a class="pm-sector__textlink" href={industry.study.checkout} rel="nofollow">Buy this website</a>
+            : <a class="pm-sector__textlink" href="#website-plan">How we'd build it</a>}
         </div>
-        <p class="pm-sector__proof">Bespoke website design with useful SEO-led content for UK businesses.</p>
+        {industry.study ? <p class="pm-sector__proof">We adapt the concept to your own business. <a href="/pricing/">See website and SEO prices</a></p>
+          : <p class="pm-sector__proof">Bespoke website design with useful SEO-led content for UK businesses.</p>}
       </div>
       {industry.demo?.url ? <div class="pm-sector__demo-preview" aria-label={industry.demo.name + ' website demo'}>
         <div class="pm-sector__demo-top"><span>{demoType[industry.demo.status] || 'WEBSITE EXAMPLE'}</span><strong>{industry.demo.name}</strong></div>
@@ -93,7 +97,7 @@ const displayGroup = {
     <section class="pm-sector__plan" id="website-plan" aria-labelledby="pm-sector-plan-title">
       <div class="pm-sector__section-heading">
         
-        <h2 id="pm-sector-plan-title">Essential pages for a {industry.label.toLowerCase()} website</h2>
+        <h2 id="pm-sector-plan-title">What to include on your website</h2>
         <p>We would tailor the site map to your actual services and customer searches, rather than publishing pages for things the business does not offer.</p>
       </div>
       <div class="pm-sector__page-grid">
@@ -110,14 +114,14 @@ const displayGroup = {
     <section class="pm-sector__strategy" aria-label="SEO and content planning">
       <div class="pm-sector__strategy-block">
         
-        <h2>SEO for {industry.label.toLowerCase()}.</h2>
+        <h2>SEO for {subject}</h2>
         <p>{industry.seo}</p>
         <p>We plan useful service pages, internal links and clear page titles around the searches that matter to the business. Ongoing work should then be guided by real search and enquiry data.</p>
         <a href="/seo-agency-uk/">See how our SEO works</a>
       </div>
       <div class="pm-sector__strategy-block">
         
-        <h2>Website features for {industry.label.toLowerCase()}</h2>
+        <h2>Website features for {subject}</h2>
         <ul>
           {industry.features.map((feature) => <li>{feature}</li>)}
         </ul>
@@ -126,8 +130,17 @@ const displayGroup = {
     </section>
 
     <section class="pm-sector__examples" aria-labelledby="pm-sector-examples-title">
+      {industry.study ? <div class="pm-sector__showcase">
+        <div>
+          <h2 id="pm-sector-examples-title">Explore the {industry.study.name} design</h2>
+          <p>{industry.study.lead}</p>
+          <p>See how the example homepage introduces {industry.study.services.map(([name]) => name.toLowerCase()).join(', ')}. The name, locations and photographs are illustrative.</p>
+          <a class="pm-sector__button" target="_blank" rel="nofollow noopener noreferrer" href={industry.demo.url}>Open the concept</a>
+          <a class="pm-sector__textlink" href="/our-work/concepts/">More concepts</a>
+        </div>
+        <img src={'/images/design-studies/'+industry.slug+'-detail.webp'} alt="" width="640" height="480" loading="lazy" decoding="async"/>
+      </div> : <>
       <div class="pm-sector__section-heading">
-        
         <h2 id="pm-sector-examples-title">{industry.label} website examples and design ideas</h2>
         <p>Every industry deserves its own visual identity. This is an illustrative design direction, not a claim that we've built a website for every sector.</p>
       </div>
@@ -143,6 +156,7 @@ const displayGroup = {
           <div class="pm-sector__sample-art"><span></span><span></span><span></span></div>
         </div>
       </div>
+      </>}
       {industry.work.length > 0
         ? <div class="pm-sector__related-work">
             <h3>Related websites and projects from our portfolio</h3>
@@ -157,13 +171,17 @@ const displayGroup = {
               )}
             </div>
           </div>
-        : <p class="pm-sector__example-note">We don't currently have a completed client example labelled for this exact industry. We'd rather show a truthful design direction than present somebody else's website as our work. <a href="/our-work/">See the work we have published.</a></p>
+        : industry.study ? null : <p class="pm-sector__example-note">We don't currently have a completed client example labelled for this exact industry. We'd rather show a truthful design direction than present somebody else's website as our work. <a href="/our-work/">See the work we have published.</a></p>
       }
     </section>
 
     <section class="pm-sector__faq" aria-labelledby="pm-sector-faq-title">
       
-      <h2 id="pm-sector-faq-title">Planning your {industry.label.toLowerCase()} website.</h2>
+      <h2 id="pm-sector-faq-title">Questions about your website</h2>
+      {industry.faq && <details open>
+        <summary>{industry.faq[0]}</summary>
+        <p>{industry.faq[1]}</p>
+      </details>}
       <details>
         <summary>Does every service need a separate page?</summary>
         <p>No. Start with the services people genuinely search for and the information they need before enquiring. We only separate topics when each page will have a useful job to do. For this industry that might include {industry.pages.slice(0,2).join(' and ').toLowerCase()}.</p>
@@ -178,9 +196,13 @@ const displayGroup = {
       </details>
     </section>
 
+    {related.length > 0 && <nav class="pm-sector__related" aria-label="Related industries">
+      <h2>Related website designs</h2>
+      {related.map(item => <a href={'/industries/' + item.slug + '/'}>{item.label}</a>)}
+    </nav>}
     <aside class="pm-sector__cta" aria-label="Start a Prunus Media project">
       
-      <h2>Get a website designed for your {industry.label.toLowerCase()} business</h2>
+      <h2>Discuss your website with Prunus Media</h2>
       <p>Tell us what you do, what customers ask and where you want to grow. We'll talk through a sensible design and SEO structure.</p>
       <div class="pm-sector__actions">
         <a class="pm-sector__button" href={'/contact/?industry=' + encodeURIComponent(industry.slug)}>Start your project</a>
@@ -191,6 +213,13 @@ const displayGroup = {
 </EditorialLayout>
 
 <style is:global>
+.pm-sector__showcase{display:grid;grid-template-columns:1.15fr 1fr;gap:4%;align-items:center;padding:4%;background:var(--sector-bg)}
+.pm-sector__showcase img{width:100%;height:auto;aspect-ratio:4/3;object-fit:cover}
+.pm-sector__showcase p{font-size:18px;line-height:1.6}
+.pm-sector__showcase a{display:inline-block;margin:12px 18px 12px 0}
+@media(max-width:740px){.pm-sector__showcase{grid-template-columns:1fr;gap:24px;padding:7%}}
+.pm-sector__related{padding:0 4% 3rem}
+.pm-sector__related a{display:inline-block;margin:0 1.3rem .8rem 0;font-size:1.1rem;line-height:1.5}
 .pm-editorial:has(.pm-sector){padding:112px 18px 80px;background:#faf8f4}
 .pm-editorial:has(.pm-sector) .pm-editorial__wrap{max-width:1270px}
 .pm-sector{color:var(--sector-ink);font-family:"Alegreya Sans",Arial,sans-serif}

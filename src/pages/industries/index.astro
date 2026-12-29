@@ -40,7 +40,7 @@ const groups = [
 ];
 const industries = groups.map(group => ({
   ...group,
-  pages: [...group.original, ...industryPages.filter(page => page.group === group.key)]
+  pages: [...group.original, ...industryPages.filter(page => page.group === group.key)].sort((a,b) => a.label.localeCompare(b.label, "en-GB"))
 }));
 const count = industries.reduce((sum,group) => sum + group.pages.length, 0);
 if (count !== industryPages.length + 3) throw new Error('Industry directory route count mismatch; found ' + count);
@@ -79,6 +79,11 @@ if (count !== industryPages.length + 3) throw new Error('Industry directory rout
         <h2>Find your business</h2>
         <p>Choose an industry to see relevant website features, SEO considerations and work examples.</p>
       </div>
+      <div hidden id="industry-finder">
+        <label for="industry-filter">Find an industry</label>
+        <input type="search" id="industry-filter" placeholder="Try plumbers, MOT or hearing" />
+        <span role="status" aria-live="polite"></span>
+      </div>
       {industries.map((group) => (
         <section class="pm-industry-directory__group" aria-labelledby={'group-' + group.key}>
           <header class="pm-industry-directory__group-top">
@@ -89,7 +94,7 @@ if (count !== industryPages.length + 3) throw new Error('Industry directory rout
           </header>
           <div class="pm-industry-directory__links">
             {group.pages.map(page => (
-              <a class="pm-industry-directory__link" href={'/industries/' + page.slug + '/'}>
+              <a class="pm-industry-directory__link" data-terms={[page.label, page.slug, page.seoH1, page.seoDescription].join(" ")} href={'/industries/' + page.slug + '/'}>
                 <span>Websites for {page.label}</span>
                 <span aria-hidden="true">→</span>
               </a>
@@ -166,4 +171,36 @@ if (count !== industryPages.length + 3) throw new Error('Industry directory rout
     .pm-industry-directory__end{flex-direction:column;align-items:stretch;padding:26px 21px;margin-top:35px;gap:18px}
     .pm-industry-directory__end a{width:100%}
   }
+</style>
+
+<script>
+  const finder = document.querySelector<HTMLElement>('#industry-finder')!;
+  const input = finder.querySelector('input')!;
+  const groups = document.querySelectorAll<HTMLElement>('.pm-industry-directory__group');
+  function filterDirectory() {
+    const terms = input.value.trim().toLowerCase().split(/\s+/);
+    let total = 0;
+    groups.forEach(group => {
+      let found = 0;
+      group.querySelectorAll<HTMLElement>('[data-terms]').forEach(link => {
+        const text = (link.dataset.terms || '').toLowerCase();
+        link.hidden = !terms.every(word => text.includes(word));
+        if (!link.hidden) found++;
+      });
+      group.hidden = !found;
+      total += found;
+    });
+    finder.querySelector('span')!.textContent = total ? total + (total === 1 ? ' industry' : ' industries') : 'No matches. Try a shorter word or clear your search.';
+  }
+  finder.hidden = false;
+  input.addEventListener('input', filterDirectory);
+  window.addEventListener('pageshow', filterDirectory);
+  filterDirectory();
+</script>
+<style>
+  .pm-industry-directory [hidden] { display:none!important }
+  #industry-finder {margin:1.4rem 0 2.4rem}
+  #industry-finder label{display:block;font-weight:600;margin-bottom:.55rem}
+  #industry-filter{width:min(100%,32rem);font:inherit;font-size:17px;color:#223932;background:#fff;padding:.9rem 1rem;border-radius:5px;border:1px solid #5f7668}
+  #industry-finder span{display:inline-block;padding:.6rem}
 </style>

@@ -12,7 +12,11 @@
   },
   "dependencies": {
     "astro": "^5.15.0",
-    "sharp": "^0.34.5"
+    "sharp": "^0.34.5",
+    "@fontsource-variable/dm-sans": "6.0.1",
+    "@fontsource-variable/newsreader": "6.0.2",
+    "@fontsource-variable/space-grotesk": "6.0.1",
+    "@fontsource/barlow-condensed": "6.0.1"
   },
   "engines": {
     "node": ">=20.0.0"
