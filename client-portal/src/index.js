@@ -14,6 +14,7 @@ import { marketingStudio } from './marketing-studio.js';
 import { extraRoutes, enqueueWeeklyResearch } from './editorial.js';
 import { gscRoute } from './gsc.js';
 import { ga4Route } from './ga4.js';
+import { clientPerformanceRoute } from './client-performance.js';
 import { keywordStudioRoute,captureKeywordSnapshots } from './seo-keywords.js';
 import { dataForSeoRoute } from './dataforseo.js';
 import { researchDiscoveryRoute, runAutomaticDiscovery } from './research.js';
@@ -610,6 +611,8 @@ export default {
       if(gbp)return gbp;
       const extra=await extraRoutes(request,env,user,url);
       if (extra) return extra;
+      const performance=await clientPerformanceRoute(request,env,user,url);
+      if(performance)return performance;
       const seo=await gscRoute(request,env,user,url);
       if(seo)return seo;
       const analytics=await ga4Route(request,env,user,url);

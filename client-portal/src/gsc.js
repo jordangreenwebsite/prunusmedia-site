@@ -76,12 +76,13 @@ function utcDate(daysBack){
   const d=new Date(Date.now()-daysBack*86400000);
   return d.toISOString().slice(0,10);
 }
-export async function querySearchConsole(accessToken,property,startDate,endDate,dimensions=[],limit=1){
+export async function querySearchConsole(accessToken,property,startDate,endDate,dimensions=[],limit=1,domainFilter=null){
   const url='https://www.googleapis.com/webmasters/v3/sites/'+encodeURIComponent(property)+'/searchAnalytics/query';
   const result=await fetch(url,{
     method:'POST',
     headers:{authorization:'Bearer '+accessToken,'content-type':'application/json'},
-    body:JSON.stringify({startDate,endDate,dimensions,rowLimit:limit,type:'web',dataState:'final'})
+    body:JSON.stringify({startDate,endDate,dimensions,rowLimit:limit,type:'web',dataState:'final',
+      ...(domainFilter?{dimensionFilterGroups:[{filters:[{dimension:'page',operator:'includingRegex',expression:domainFilter}]}]}:{})})
   });
   if(!result.ok){
     if(result.status===403||result.status===404)throw Error('Search Console property not shared with the portal service account.');
@@ -126,7 +127,9 @@ function pageResult(row,domain){
     return {url:url.origin+url.pathname,path:url.pathname.slice(0,220),...summary(row)};
   }catch{return null;}
 }
-export async function getGscMetrics(env,client,days=28){
+export async function getGscMetrics(env,client,days=28,options={}){
+  const host=String(client.domain||'').toLowerCase().replace(/^www\./,'');
+  const domainFilter=options.exactHost?'(?i)^https://(?:www\\.)?'+host.replaceAll('.','\\.')+'(?:/|$)':null;
   if(!env.GSC_SERVICE_ACCOUNT_JSON)return {configured:false,reason:'Connect the separate Google Search Console service account in GitHub secrets.'};
   if(client?.gsc_property&&!validProperty(client.gsc_property,client.domain))
     return {configured:false,reason:'The Search Console property does not match this client website.'};
@@ -136,13 +139,13 @@ export async function getGscMetrics(env,client,days=28){
   if(!property)return {configured:false,reason:'No accessible Search Console property was found for this website. Add the exact property in Business settings, or share it with the Prunus service account.'};
   const from=utcDate(days+2),to=utcDate(3),prevFrom=utcDate(days*2+2),prevTo=utcDate(days+3);
   const [current,previous,queries]=await Promise.all([
-    querySearchConsole(accessToken,property,from,to,[],1),
-    querySearchConsole(accessToken,property,prevFrom,prevTo,[],1),
-    querySearchConsole(accessToken,property,from,to,['query'],25)
+    querySearchConsole(accessToken,property,from,to,[],1,domainFilter),
+    querySearchConsole(accessToken,property,prevFrom,prevTo,[],1,domainFilter),
+    querySearchConsole(accessToken,property,from,to,['query'],25,domainFilter)
   ]);
   const [pagesResult,dailyResult]=await Promise.allSettled([
-    querySearchConsole(accessToken,property,from,to,['page'],100),
-    querySearchConsole(accessToken,property,from,to,['date'],days)
+    querySearchConsole(accessToken,property,from,to,['page'],100,domainFilter),
+    querySearchConsole(accessToken,property,from,to,['date'],days,domainFilter)
   ]);
   const queryRows=(queries.rows||[]).slice(0,25).map(r=>({query:clean(r.keys?.[0],180),...summary(r)}));
   const opportunityQueries=queryRows.filter(r=>r.impressions>=10&&r.position>=5&&r.position<=20)

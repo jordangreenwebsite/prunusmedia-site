@@ -10,16 +10,17 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=20261229-performance">
   <link rel="stylesheet" href="/seo-dashboard.css?v=20261217-73">
-  <script src="/app.js?v=20261229-languages" defer></script>
+  <script src="/app.js?v=20261229-performance" defer></script>
   <script src="/editorial-ui.js" defer></script>
   <script src="/workspace-ui.js" defer></script>
   <script src="/integrations-ui.js?v=20261217-73" defer></script>
   <script src="/seo-keywords-ui.js?v=20261217-73" defer></script>
   <script src="/seo-external-ui.js" defer></script>
   <script src="/seo-dashboard.js?v=20261217-73" defer></script>
-  <script src="/portal-pages.js?v=20261229-languages" defer></script>
+  <script src="/portal-pages.js?v=20261229-performance" defer></script>
+  <script src="/client-performance-ui.js?v=20261229-1" defer></script>
   <script src="/language-stats-ui.js?v=20261229-1" defer></script>
   <script src="/website-sales-ui.js" defer></script>
   <link rel="stylesheet" href="/website-sales.css">
@@ -140,7 +141,8 @@
         <a href="/?view=enquiries" data-portal-route="enquiries" data-context="business" data-permission="own-enquiries" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>Enquiries</span></a>
         <a href="/?view=customers" data-portal-route="customers" data-context="business" data-permission="own-enquiries" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Customers</span></a>
         <a href="/?view=files" data-portal-route="files" data-context="business" data-permission="both" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-files"></use></svg><span>Photos & documents</span></a>
-        <a href="/?view=insights" data-portal-route="insights" data-context="business" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>SEO Dashboard</span></a>
+        <a href="/?view=performance" data-portal-route="performance" data-context="business" data-permission="both" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website performance</span></a>
+          <a href="/?view=insights" data-portal-route="insights" data-context="business" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>SEO Dashboard</span></a>
         <a href="/?view=settings" data-portal-route="settings" data-context="business" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Business settings</span></a>
         <a href="https://audit.prunusmedia.com/" data-private-audit-link hidden class="workspace-nav-link" data-audit-context="business"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website audits</span></a>
         <div class="sidebar-footer"><span>Secure client portal</span><small>Your permissions determine the pages you can access</small></div>
@@ -176,6 +178,7 @@
           <a href="/?view=enquiries" data-portal-route="enquiries" data-context="business" data-permission="own-enquiries" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>Enquiries</span></a>
         <a href="/?view=customers" data-portal-route="customers" data-context="business" data-permission="own-enquiries" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Customers</span></a>
           <a href="/?view=files" data-portal-route="files" data-context="business" data-permission="both" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-files"></use></svg><span>Photos & documents</span></a>
+          <a href="/?view=performance" data-portal-route="performance" data-context="business" data-permission="both" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website performance</span></a>
           <a href="/?view=insights" data-portal-route="insights" data-context="business" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>SEO Dashboard</span></a>
           <a href="/?view=settings" data-portal-route="settings" data-context="business" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Business settings</span></a>
           <a href="https://audit.prunusmedia.com/" data-private-audit-link hidden class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website audits</span></a>
@@ -305,6 +308,12 @@
         </section>
       </section>
       <section id="screen-files" class="portal-screen" hidden><p class="eyebrow">MEDIA LIBRARY</p><h1>Photos &amp; documents</h1><div id="business-files-slot"></div></section>
+      <section id="screen-performance" class="portal-screen" hidden>
+        <h1>Website performance</h1>
+        <p class="subtle">Your website's search visibility, visitors and recorded enquiries, all in one place.</p>
+        <div class="performance-controls"><label for="performance-days">Reporting period</label><select id="performance-days"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option></select><button id="performance-retry" type="button" class="secondary">Reload report</button></div>
+        <p id="performance-status" role="status" class="subtle"></p><div id="performance-results"></div>
+      </section>
       <section id="screen-insights" class="portal-screen" hidden><p class="eyebrow">AGENCY / SEO</p><h1>SEO Dashboard</h1><div id="business-seo-slot"></div></section>
       <section id="screen-settings" class="portal-screen" hidden>
         <p class="eyebrow">AGENCY / BUSINESS</p><h1>Business settings</h1>

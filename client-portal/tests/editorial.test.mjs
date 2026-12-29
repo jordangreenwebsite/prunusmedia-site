@@ -12,7 +12,7 @@ const base='https://portal.prunusmedia.com';
 const A='00000000-0000-4000-8000-00000000000a', B='00000000-0000-4000-8000-00000000000b';
 function harness() {
   const sqlite=new DatabaseSync(':memory:');
-  for(const name of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0018_enquiry_triage.sql','0096_ga4_reporting.sql','0097_seo_keyword_studio.sql','0098_prunus_initial_target_keywords.sql','0099_dataforseo_optional_provider.sql'])
+  for(const name of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0018_enquiry_triage.sql','0096_ga4_reporting.sql','0097_seo_keyword_studio.sql','0098_prunus_initial_target_keywords.sql','0099_dataforseo_optional_provider.sql','0111_client_performance_cache.sql'])
     sqlite.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
   const db={
     prepare(sql) {
@@ -864,5 +864,82 @@ test('Paid DataForSEO request keeps its budget reservation on uncertain external
       'Unknown charges retain conservative reservation until reconciliation');
     assert.equal(status.json.budget.spentCents,0);
     assert.equal(h.sqlite.prepare('SELECT state FROM seo_provider_calls').get().state,'uncertain');
+  }finally{globalThis.fetch=original;}
+});
+
+test('client performance is aggregate, read-only, exact-domain filtered and never crosses tenants',async()=>{
+  const h=harness(),original=globalThis.fetch;
+  const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  h.env.GSC_SERVICE_ACCOUNT_JSON=JSON.stringify({type:'service_account',client_email:'site-reports@prunus-tests.iam.gserviceaccount.com',private_key:privateKey.export({type:'pkcs8',format:'pem'})});
+  h.sqlite.prepare('UPDATE clients SET gsc_property=?,ga4_property=? WHERE id=?').run('sc-domain:roofer.example.co.uk','565830517',A);
+  const today=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  for(const [client,site] of [[A,'site-a'],[B,'site-b']])h.sqlite.prepare('INSERT INTO sites(id,client_id,domain) VALUES(?,?,?)').run(site,client,site+'.example.test');
+  for(const [id,client,site,triage] of [['lead-a',A,'site-a','active'],['spam-a',A,'site-a','spam'],['lead-b',B,'site-b','active']])h.sqlite.prepare('INSERT INTO leads(id,client_id,site_id,external_id,full_name,phone,source_page,created_at,triage) VALUES(?,?,?,?,?,?,?,?,?)').run(id,client,site,id,'Test','000','/',today+' 12:00:00',triage);
+  let calls=0;
+  globalThis.fetch=async(url,opts)=>{
+    calls++;
+    if(String(url)==='https://oauth2.googleapis.com/token')return Response.json({access_token:'test'});
+    const body=JSON.parse(opts.body);
+    if(String(url).includes('analyticsdata.googleapis.com')){
+      assert.match(String(url),/properties\/565830517:runReport$/);
+      assert.deepEqual(body.dimensionFilter.filter.inListFilter.values,['roofer.example.co.uk','www.roofer.example.co.uk']);
+      const dim=body.dimensions[0]?.name;
+      const row=(d,values)=>({dimensionValues:[{value:d}],metricValues:values.map(value=>({value:String(value)}))});
+      if(dim==='sessionDefaultChannelGroup')return Response.json({rows:[row('Direct',[4,0]),row('Organic Search',[7,1])]});
+      if(dim==='landingPage')return Response.json({rows:[row('/roofing/',[7,.5,1]),row('/checkout/private',[9,.5,0]),row('/?email=secret@example.com',[5,1,0])]});
+      if(dim==='date')return Response.json({rows:[row('20261227',[11])]});
+      return Response.json({rows:[row('',[9,11,18,1,.5,30])]});
+    }
+    assert.match(String(url),/sites\/sc-domain%3Aroofer\.example\.co\.uk/);
+    const regex=body.dimensionFilterGroups[0].filters[0].expression;
+    const re=new RegExp(regex.replace('(?i)',''),'i');
+    assert.ok(re.test('https://www.roofer.example.co.uk/roof/'));
+    assert.ok(!re.test('https://other.roofer.example.co.uk/'));
+    assert.ok(!re.test('https://roofer.example.co.uk.evil.test/'));
+    const dimension=body.dimensions[0];
+    if(dimension==='query')return Response.json({rows:[{keys:['roof repairs'],clicks:3,impressions:17,ctr:.17,position:9},{keys:['secret@example.com'],clicks:1,impressions:3,ctr:.33,position:4}]});
+    if(dimension==='date')return Response.json({rows:[{keys:['2026-12-25'],clicks:3,impressions:17,ctr:.17,position:9}]});
+    return Response.json({rows:[{clicks:3,impressions:17,ctr:.17,position:9}]});
+  };
+  try{
+    const own={email:'roofer@example.co.uk'},other={email:'detailer@example.co.uk'};
+    const endpoint='/api/client-performance?client='+A;
+    assert.equal((await h.call(endpoint,{email:'stranger@example.com'})).res.status,401);
+    assert.equal((await h.call(endpoint,other)).res.status,404);
+    assert.equal((await h.call(endpoint,{...own,method:'POST',data:{}})).res.status,405);
+    assert.equal((await h.call(endpoint+'&days=999',own)).res.status,400);
+    assert.equal(calls,0);
+    let r=await h.call(endpoint+'&property=evil',own);
+    assert.equal(r.res.status,200,JSON.stringify(r.json));
+    assert.equal(r.res.headers.get('cache-control'),'private, no-store');
+    assert.equal(r.json.client_id,A);
+    assert.equal(r.json.analytics.current.users,9);
+    assert.equal(r.json.analytics.channels[0].channel,'Direct');
+    assert.deepEqual(r.json.analytics.landingPages.map(x=>x.path),['/roofing/']);
+    assert.equal(r.json.search.current.clicks,3);
+    assert.deepEqual(r.json.search.queries.map(x=>x.query),['roof repairs']);
+    assert.equal(r.json.enquiries.count,1);
+    assert.ok(!JSON.stringify(r.json).includes('lead-a'));
+    assert.equal(r.json.analytics.property,undefined);
+    assert.equal(r.json.search.property,undefined);
+    assert.equal(r.json.analytics.reason,undefined);
+    assert.equal(calls,12);
+    assert.equal((await h.call(endpoint,own)).res.status,200);
+    assert.equal(calls,12,'Fresh cache prevents repeat provider requests');
+    assert.equal((await h.call(endpoint,other)).res.status,404,'Cache cannot bypass membership');
+    r=await h.call('/api/client-performance?client='+B,other);
+    assert.equal(r.json.analytics.status,'not_connected');
+    assert.equal(r.json.search.status,'not_connected');
+    assert.equal(calls,12);
+    for(const path of ['/api/ga4','/api/seo','/api/seo/keywords','/api/seo/manager','/api/seo/external'])
+      assert.equal((await h.call(path+'?client='+A,own)).res.status,403);
+    h.sqlite.prepare('UPDATE client_members SET active=0 WHERE client_id=?').run(A);
+    assert.equal((await h.call(endpoint,own)).res.status,404);
+    h.sqlite.prepare('UPDATE client_members SET active=1 WHERE client_id=?').run(A);
+    h.sqlite.prepare('UPDATE clients SET ga4_property=?,gsc_property=? WHERE id=?').run('','',A);
+    r=await h.call(endpoint,own);
+    assert.equal(r.json.analytics.status,'not_connected');
+    assert.equal(r.json.search.status,'not_connected');
+    assert.equal(calls,12);
   }finally{globalThis.fetch=original;}
 });

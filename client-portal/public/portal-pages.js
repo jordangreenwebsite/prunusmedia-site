@@ -6,8 +6,8 @@
  * of authority. Navigation state never grants server permissions.
  */
 const agencyViews=new Set(['dashboard','businesses','ai','team','sales','my-enquiries','languages']);
-const businessViews=new Set(['overview','calendar','editorial','content','change','submissions','enquiries','customers','files','insights','settings']);
-const clientViews=new Set(['overview','calendar','content','change','submissions','enquiries','customers','files']);
+const businessViews=new Set(['overview','calendar','editorial','content','change','submissions','enquiries','customers','files','performance','insights','settings']);
+const clientViews=new Set(['overview','calendar','content','change','submissions','enquiries','customers','files','performance']);
 let portalMounted=false,portalBusy=false,portalAiLoaded=false,portalGbpClient='',portalPublishingClient='',portalSigninClient='';
 const portalView=()=>new URL(location.href).searchParams.get('view')||'';
 const portalId=()=>new URL(location.href).searchParams.get('client')||'';
@@ -199,6 +199,9 @@ function portalRender(){
   page.hidden=false;
   if(admin&&view==='dashboard')void renderSeoManager();
   if(admin&&view==='insights')openSeoDashboard();
+  if(typeof loadClientPerformance==='function'){
+    if(view==='performance')void loadClientPerformance();else clearClientPerformance();
+  }
   if(view==='sales'&&admin&&typeof loadWebsiteSales==='function')void loadWebsiteSales();
   if(view==='my-enquiries'&&admin)void loadMyEnquiries();
   if(view==='languages'&&admin&&typeof loadLanguageStats==='function')void loadLanguageStats();
@@ -234,7 +237,7 @@ function portalRender(){
   const names={dashboard:'Your businesses',businesses:'All businesses','my-enquiries':'My enquiries',ai:'AI & MCP',team:'Team and alerts',languages:'Learn languages',
     overview:'Overview',calendar:'Calendar',editorial:'Blog planner',content:'Content request',
     change:'Request a change',submissions:'Submissions',enquiries:'Enquiries',customers:'Customers',files:'Photos and documents',
-    insights:'SEO Dashboard',settings:'Business settings'};
+    performance:'Website performance',insights:'SEO Dashboard',settings:'Business settings'};
   document.title=names[view]+' | Client portal';
   if(admin&&agency)renderAgencyHome();
   if(businessViews.has(view))renderBusinessHome();
@@ -396,6 +399,7 @@ function renderBusinessHome(){
   if(String(state.dashboard.client.domain||'').replace(/^www\./,'')==='mysweetpeaflowers.com'){
     const button=add(links,'button','My flower shop','secondary');button.type='button';button.addEventListener('click',()=>void openFlowerShop());
   }
+  businessShortcut(links,'performance','Website performance','See your visitors, search visibility and enquiries');
   businessShortcut(links,'calendar','Calendar','See what is coming up');
   businessShortcut(links,admin?'editorial':'content',admin?'Blog planner':'Request content',admin?'Manage articles and approvals':'Ideas, words and files in one form');
   businessShortcut(links,'submissions','Submissions','Follow the progress of requests');
