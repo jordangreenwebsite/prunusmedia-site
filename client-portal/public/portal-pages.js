@@ -6,8 +6,8 @@
  * of authority. Navigation state never grants server permissions.
  */
 const agencyViews=new Set(['dashboard','businesses','ai','team','sales','my-enquiries','invoices','languages']);
-const businessViews=new Set(['overview','calendar','editorial','content','change','submissions','enquiries','customers','files','performance','reports','insights','settings']);
-const clientViews=new Set(['overview','calendar','content','change','submissions','enquiries','customers','files','performance','reports']);
+const businessViews=new Set(['overview','calendar','editorial','content','change','submissions','enquiries','customers','files','performance','reports','billing','insights','settings']);
+const clientViews=new Set(['overview','calendar','content','change','submissions','enquiries','customers','files','performance','reports','billing']);
 let portalMounted=false,portalBusy=false,portalAiLoaded=false,portalGbpClient='',portalPublishingClient='',portalSigninClient='';
 const portalView=()=>new URL(location.href).searchParams.get('view')||'';
 const portalId=()=>new URL(location.href).searchParams.get('client')||'';
@@ -123,7 +123,7 @@ function ownEnquiryWorkspace(id=state.clientId){
 }
 function allowedView(view,admin,id=state.clientId){
   return admin ? agencyViews.has(view)||businessViews.has(view)&&view!=='change'&&(!['enquiries','customers'].includes(view)||ownEnquiryWorkspace(id))
-    :clientViews.has(view);
+    :clientViews.has(view)&&(view!=='billing'||state.session?.clients?.find(c=>c.id===id)?.role==='owner');
 }
 function portalSyncFromUrl(fromHistory=false){
   if(!state.session)return;
@@ -203,10 +203,11 @@ function portalRender(){
   if(typeof loadClientPerformance==='function'){
     if(view==='performance')void loadClientPerformance();else clearClientPerformance();
   }
+  if(typeof loadClientBilling==='function'){if(view==='billing')void loadClientBilling();else clearClientBilling();}
   if(typeof loadClientReports==='function'){if(view==='reports')void loadClientReports();else clearClientReports();}
   if(view==='sales'&&admin&&typeof loadWebsiteSales==='function')void loadWebsiteSales();
   if(view==='my-enquiries'&&admin)void loadMyEnquiries();
-  if(typeof loadOwnerInvoices==='function'){if(view==='invoices'&&admin)void loadOwnerInvoices();else clearOwnerInvoices();}
+  if(typeof loadOwnerInvoices==='function'){if(view==='invoices'&&admin){void loadOwnerInvoices();void loadBillingRequests();}else clearOwnerInvoices();}
   if(view==='languages'&&admin&&typeof loadLanguageStats==='function')void loadLanguageStats();
   $('overview').hidden=agency;
   $('sidebar-agency-heading').hidden=!agency;
@@ -221,7 +222,7 @@ function portalRender(){
     const permitted=(permission==='both'||(admin&&permission==='admin')||(!admin&&permission==='client')||(permission==='own-enquiries'&&(!admin||ownEnquiryWorkspace()))) &&
       (context==='agency'?admin:true);
     const isCurrent=context===(agency?'agency':'business');
-    item.hidden=!(permitted&&isCurrent);
+    item.hidden=!(permitted&&isCurrent&&(item.dataset.portalRoute!=='billing'||allowedView('billing',admin)));
     item.classList.toggle('is-active',item.dataset.portalRoute===view);
     if(item.dataset.portalRoute===view)item.setAttribute('aria-current','page');
     else item.removeAttribute('aria-current');
@@ -240,7 +241,7 @@ function portalRender(){
   const names={dashboard:'Your businesses',businesses:'All businesses','my-enquiries':'My enquiries',ai:'AI & MCP',team:'Team and alerts',languages:'Learn languages',invoices:'Invoicing',
     overview:'Overview',calendar:'Calendar',editorial:'Blog planner',content:'Content request',
     change:'Request a change',submissions:'Submissions',enquiries:'Enquiries',customers:'Customers',files:'Photos and documents',
-    performance:'Website performance',reports:'Website reports',insights:'SEO Dashboard',settings:'Business settings'};
+    performance:'Website performance',reports:'Website reports',billing:'Billing',insights:'SEO Dashboard',settings:'Business settings'};
   document.title=names[view]+' | Client portal';
   if(admin&&agency)renderAgencyHome();
   if(businessViews.has(view))renderBusinessHome();

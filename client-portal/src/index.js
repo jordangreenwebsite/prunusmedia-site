@@ -16,6 +16,7 @@ import { gscRoute } from './gsc.js';
 import { ga4Route } from './ga4.js';
 import { clientPerformanceRoute } from './client-performance.js';
 import { clientReportsRoute,runClientReports } from './client-reports.js';
+import {clientBillingRoute} from './client-billing.js';
 import {invoiceRoute,runOwnerInvoices} from './owner-invoices.js';
 import { keywordStudioRoute,captureKeywordSnapshots } from './seo-keywords.js';
 import { dataForSeoRoute } from './dataforseo.js';
@@ -626,6 +627,7 @@ export default {
       if(gbp)return gbp;
       const extra=await extraRoutes(request,env,user,url,clientId=>later(context,syncDriveQueue(env,{clientId,limit:1}).catch(()=>{})));
       if (extra) return extra;
+      const billing=await clientBillingRoute(request,env,user,url);if(billing)return billing;
       const clientReports=await clientReportsRoute(request,env,user,url);
       if(clientReports)return clientReports;
       const performance=await clientPerformanceRoute(request,env,user,url);

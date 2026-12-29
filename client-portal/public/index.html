@@ -19,9 +19,10 @@
   <script src="/seo-keywords-ui.js?v=20261217-73" defer></script>
   <script src="/seo-external-ui.js" defer></script>
   <script src="/seo-dashboard.js?v=20261217-73" defer></script>
-  <script src="/portal-pages.js?v=20261229-welcome" defer></script>
+  <script src="/portal-pages.js?v=20261229-billing" defer></script>
   <script src="/client-performance-ui.js?v=20261229-1" defer></script>
   <script src="/client-reports-ui.js?v=20261229-1" defer></script>
+  <script src="/client-billing-ui.js?v=20261229-1" defer></script>
   <script src="/owner-invoices-ui.js?v=20261229-1" defer></script>
   <link rel="stylesheet" href="/owner-invoices.css?v=20261229-1">
   <script src="/language-stats-ui.js?v=20261229-1" defer></script>
@@ -146,6 +147,7 @@
         <a href="/?view=customers" data-portal-route="customers" data-context="business" data-permission="own-enquiries" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Customers</span></a>
         <a href="/?view=files" data-portal-route="files" data-context="business" data-permission="both" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-files"></use></svg><span>Photos & documents</span></a>
         <a href="/?view=reports" data-portal-route="reports" data-context="business" data-permission="both" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Reports</span></a>
+        <a href="/?view=billing" data-portal-route="billing" data-context="business" data-permission="both" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Billing</span></a>
           <a href="/?view=performance" data-portal-route="performance" data-context="business" data-permission="both" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website performance</span></a>
           <a href="/?view=insights" data-portal-route="insights" data-context="business" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>SEO Dashboard</span></a>
         <a href="/?view=settings" data-portal-route="settings" data-context="business" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Business settings</span></a>
@@ -185,6 +187,7 @@
         <a href="/?view=customers" data-portal-route="customers" data-context="business" data-permission="own-enquiries" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Customers</span></a>
           <a href="/?view=files" data-portal-route="files" data-context="business" data-permission="both" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-files"></use></svg><span>Photos & documents</span></a>
           <a href="/?view=reports" data-portal-route="reports" data-context="business" data-permission="both" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Reports</span></a>
+          <a href="/?view=billing" data-portal-route="billing" data-context="business" data-permission="both" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Billing</span></a>
           <a href="/?view=performance" data-portal-route="performance" data-context="business" data-permission="both" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website performance</span></a>
           <a href="/?view=insights" data-portal-route="insights" data-context="business" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>SEO Dashboard</span></a>
           <a href="/?view=settings" data-portal-route="settings" data-context="business" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Business settings</span></a>
@@ -294,6 +297,7 @@
       <section id="screen-invoices" class="portal-screen" hidden>
   <div class="portal-screen-head"><div><h1>Invoicing</h1><p class="subtle">Owner-only monthly invoice drafts. Nothing is emailed automatically.</p></div><button type="button" class="secondary" id="invoice-refresh">Refresh</button></div>
   <p id="invoice-status" role="status" aria-live="polite"></p>
+  <div id="billing-owner-requests" class="panel"></div>
   <div class="portal-stat"><h2>Existing invoice references</h2><p>Response Training, Invoice 1 (£39 monthly, due on the 1st)</p><p>Residential Roofing &amp; Fascias, Invoice 2 (£195 monthly, due on the 11th)</p><p class="subtle">Check your previous invoice numbers before assigning a new one. Direct-debit clients are not included.</p></div>
   <div class="portal-stat">
     <h2 id="invoice-form-title">New monthly draft</h2>
@@ -349,6 +353,7 @@
         </section>
       </section>
       <section id="screen-files" class="portal-screen" hidden><p class="eyebrow">MEDIA LIBRARY</p><h1>Photos &amp; documents</h1><div id="business-files-slot"></div></section>
+      <section id="screen-billing" class="portal-screen" hidden><h1>Billing</h1><p class="subtle">Your package, payment status and invoice history.</p><p id="billing-message" role="status" class="subtle"></p><div id="billing-content"></div></section>
       <section id="screen-reports" class="portal-screen" hidden><h1>Website reports</h1><p class="subtle">Your last 12 months of reports, with original PDFs available to download.</p><p id="reports-message" role="status" class="subtle"></p><div id="report-settings" hidden></div><div id="report-list"></div></section>
       <section id="screen-performance" class="portal-screen" hidden>
         <h1>Website performance</h1>

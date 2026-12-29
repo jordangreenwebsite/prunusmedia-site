@@ -1,0 +1,33 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {DatabaseSync} from 'node:sqlite';
+import {clientBillingRoute} from '../src/client-billing.js';
+test('client billing is owner-scoped, payment records require admin, Stripe verifies website and identity',async()=>{
+const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('../migrations/0001_initial.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('../migrations/0116_client_billing.sql',import.meta.url),'utf8'));
+const a=crypto.randomUUID(),b=crypto.randomUUID();
+for(const [id,slug] of [[a,'a'],[b,'b']])db.prepare('INSERT INTO clients(id,slug,name,domain,contact_email) VALUES(?,?,?,?,?)').run(id,slug,slug,slug+'.example',slug+'@example.test');
+for(const [c,email,role] of [[a,'a@example.test','owner'],[a,'member@example.test','member'],[b,'b@example.test','owner']])db.prepare('INSERT INTO client_members(id,client_id,email,role) VALUES(?,?,?,?)').run(crypto.randomUUID(),c,email,role);
+const photos=new Map(),env={STRIPE_WEBSITES_SECRET_KEY:'mock',DB:{prepare(sql){let args=[];const s=db.prepare(sql);return {bind(...v){args=v;return this},async first(){return s.get(...args)},async all(){return {results:s.all(...args)}},async run(){return {meta:{changes:Number(s.run(...args).changes)}}}}}},UPLOADS:{async put(k,b){photos.set(k,b)},async delete(k){photos.delete(k)},async get(k){return photos.has(k)?{body:photos.get(k)}:null}}};
+const owner={admin:true,email:'admin@example.test'},client={email:'a@example.test'},member={email:'member@example.test'},foreign={email:'b@example.test'},base='https://portal.prunusmedia.com';
+let stripeCalls=[],stripeCustomerEmail='a@example.test';
+const stripe=async(e,path,params,key)=>{assert.equal(key,undefined);stripeCalls.push(path);if(path.startsWith('subscriptions/'))return{id:path.split('/')[1],livemode:true,customer:'cus_ABC',metadata:{integration:'prunus_website_sales'},items:{data:[]},status:'active'};if(path==='customers/cus_ABC')return{id:'cus_ABC',livemode:true,email:stripeCustomerEmail};if(path==='invoices')return{data:[{livemode:true,customer:'cus_ABC',subscription:'sub_ABC',number:'A1',status:'paid',currency:'gbp',created:1700000000,total:3900,amount_paid:3900,amount_remaining:0,hosted_invoice_url:'https://invoice.stripe.com/i/example'},{livemode:true,customer:'cus_FOREIGN',subscription:'sub_ABC',status:'paid',currency:'gbp'}]};throw Error('unexpected')};
+async function call(who,id=a,action='',method='GET',data=null,origin=base){const u=new URL(base+'/api/client-billing/'+id+action),r=await clientBillingRoute(new Request(u,{method,headers:{origin,...(data instanceof FormData?{}:{'content-type':'application/json'})},...(data?{body:data instanceof FormData?data:JSON.stringify(data)}:{})}),env,who,u,stripe);return r.headers.get('content-type')==='application/pdf'?{status:r.status,bytes:await r.arrayBuffer()}:{status:r.status,...await r.json()};}
+assert.equal((await call(null)).status,404);assert.equal((await call(member)).status,404);assert.equal((await call(foreign)).status,404);
+const cfg={plan_name:'Hosting',monthly_pence:3900,payment_method:'stripe',subscription_id:'sub_ABC',confirm:true};
+assert.equal((await call(client,a,'/settings','POST',cfg)).status,403);assert.equal((await call(owner,a,'/settings','POST',cfg,'https://evil.test')).status,403);
+assert.equal((await call(owner,b,'/settings','POST',cfg)).status,400);
+assert.equal((await call(owner,a,'/settings','POST',cfg)).status,200);
+let result=await call(client);assert.equal(result.stripe.invoices.length,1);assert.equal(result.stripe.invoices[0].status,'paid');assert.equal(result.settings.subscription_id,undefined);assert.ok(!JSON.stringify(result).includes('cus_ABC'));
+stripeCustomerEmail='b@example.test';assert.equal((await call(client)).stripe_status,'unavailable');stripeCustomerEmail='a@example.test';
+const fd=new FormData();for(const [k,v] of Object.entries({invoice_number:'10',issue_date:'2026-12-01',amount_pence:'3900',payment_status:'unknown',confirm:'yes'}))fd.set(k,v);fd.set('file',new Blob(['%PDF-1.4\nMock invoice'],{type:'application/pdf'}),'invoice.pdf');
+assert.equal((await call(client,a,'/archive','POST',fd)).status,403);
+const created=await call(owner,a,'/archive','POST',fd);assert.equal(created.status,201);
+const iid=created.id;assert.equal((await call(client,a,'/pdf/'+iid)).status,200);assert.equal((await call(foreign,b,'/pdf/'+iid)).status,404);
+assert.equal((await call(client,a,'/payment/'+iid,'POST',{status:'paid',confirm:true})).status,403);
+assert.equal((await call(owner,b,'/payment/'+iid,'POST',{status:'paid',confirm:true})).status,404);
+assert.equal((await call(owner,a,'/payment/'+iid,'POST',{status:'paid',confirm:true})).status,200);assert.equal((await call(client)).invoices[0].payment_status,'paid');
+assert.equal((await call(client,a,'/request','POST',{kind:'downgrade',note:'Please discuss hosting only'})).status,201);
+assert.equal((await call(client,a,'/request','POST',{kind:'downgrade',note:'Please discuss hosting only'})).status,409);
+assert.equal((await call(client)).requests.length,1);assert.equal((await call(foreign,b)).requests.length,0);assert.equal(db.prepare('SELECT count(*) n FROM work_requests').get().n,0);const rid=(await call(client)).requests[0].id;assert.equal((await call(client,a,'/resolve/'+rid,'POST',{confirm:true})).status,403);assert.equal((await call(owner,a,'/resolve/'+rid,'POST',{confirm:true})).status,200);
+});
