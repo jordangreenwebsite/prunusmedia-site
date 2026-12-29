@@ -128,6 +128,7 @@ function pageResult(row,domain){
   }catch{return null;}
 }
 export async function getGscMetrics(env,client,days=28,options={}){
+  if(String(client.domain||'').startsWith('pending:'))return {configured:false,reason:'Add a website domain first.'};
   const host=String(client.domain||'').toLowerCase().replace(/^www\./,'');
   const domainFilter=options.exactHost?'(?i)^https://(?:www\\.)?'+host.replaceAll('.','\\.')+'(?:/|$)':null;
   if(!env.GSC_SERVICE_ACCOUNT_JSON)return {configured:false,reason:'Connect the separate Google Search Console service account in GitHub secrets.'};

@@ -26,6 +26,8 @@ import { contentRequestRoutes } from './content-requests.js';
 import { workspaceAdminRoutes } from './workspace-admin.js';
 import { gbpRoutes } from './gbp.js';
 import { normalizeWebsiteDomain } from './website-domain.js';
+import {clientDomainRoute,displayDomain} from './client-domain-change.js';
+import {driveSyncRoutes,syncDriveQueue} from './drive-sync.js';
 import { websiteSalesPublic, websiteSalesAdmin, repairWebsiteSales } from './website-sales.js';
 // Prunus Media shared website-client portal.
 // Deploy independently from the marketing site using client-portal/wrangler.jsonc.
@@ -244,8 +246,8 @@ async function verifyCode(request, env) {
   return response({ ok: true }, 200, { 'set-cookie': sessionCookie(raw) });
 }
 async function listClients(env, user) {
-  if (user.admin) return (await env.DB.prepare('SELECT id,slug,name,domain,contact_email,active FROM clients WHERE active=1 ORDER BY name').all()).results.map(c=>({...c,owned:isOwnedDomain(c.domain)}));
-  return await memberships(env, user.email);
+  if (user.admin) return (await env.DB.prepare('SELECT id,slug,name,domain,contact_email,active FROM clients WHERE active=1 ORDER BY name').all()).results.map(c=>({...c,domain:displayDomain(c.domain),owned:isOwnedDomain(c.domain)}));
+  return (await memberships(env,user.email)).map(c=>({...c,domain:displayDomain(c.domain)}));
 }
 async function getDashboard(env, user, url) {
   const clientId = clean(url.searchParams.get('client'), 100);
@@ -269,7 +271,7 @@ async function getDashboard(env, user, url) {
   if(canonicalDomain(client.domain)==='mysweetpeaflowers.com'){
     flower_activity=(await env.DB.prepare("SELECT event_type,COUNT(*) AS total,SUM(CASE WHEN created_at>=datetime('now','-30 days') THEN 1 ELSE 0 END) AS last30,MAX(created_at) AS latest FROM flower_activity WHERE client_id=? GROUP BY event_type").bind(clientId).all()).results;
   }
-  return response({ ok: true, client, leads, customers, requests, sites, calculator_activity, flower_activity, can_manage_enquiries:canManageEnquiries });
+  return response({ ok: true, client:{...client,domain:displayDomain(client.domain)}, leads, customers, requests, sites, calculator_activity, flower_activity, can_manage_enquiries:canManageEnquiries });
 }
 async function ownedRecipient(request,env,user,id){
   if(!user.admin)return error('Forbidden.',403);
@@ -340,6 +342,7 @@ async function createRequest(request, env, user, context, isBlog) {
     console.error('Portal work request database failure');
     return error('Could not save this request.', 500);
   }
+  if(fileKey)later(context,syncDriveQueue(env,{clientId,limit:1}).catch(()=>{}));
   const kind = isBlog ? 'blog draft' : 'website change';
   later(context, notice(env, clientId, kind, 'New Prunus client ' + kind + ': ' + title, 'A client sent a new ' + kind + ' request.\nClient ID: ' + clientId + '\nTitle: ' + title + '\nOpen your Prunus client portal to review.'));
   return response({ ok: true, id, status: 'open', message: 'Received. Prunus will review your request before any website changes are published.' }, 201);
@@ -359,34 +362,36 @@ async function privatePdf(request, env, user, id) {
 async function createClient(request, env, user) {
   if (!user.admin) return error('Forbidden.', 403);
   let d; try { d = await parseJson(request, 2000); } catch { return error('Invalid client details.'); }
-  const name = clean(d.name, 150), slug = clean(d.slug, 80).toLowerCase(),
+  const name=clean(d.name,150), suppliedSlug=clean(d.slug,80).toLowerCase(),slug=suppliedSlug||((name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'client')+'-'+crypto.randomUUID().slice(0,8)),
     owner = normEmail(d.owner_email);
   if (name.length < 3) return error('Enter a business name of at least 3 characters.');
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return error('Use a unique slug with lowercase letters, numbers and hyphens.');
   if (!owner) return error('Enter a valid owner email address.');
   // Accept a pasted website URL, but store only the validated hostname.
-  const parsedDomain = normalizeWebsiteDomain(d.domain);
+  const id=crypto.randomUUID();
+  const pending=d.domain===undefined||d.domain===null||typeof d.domain==='string'&&!d.domain.trim();
+  const parsedDomain=pending?{domain:'pending:'+id}:normalizeWebsiteDomain(d.domain);
   if (parsedDomain.error) return error(parsedDomain.error);
   const domain = parsedDomain.domain;
-  const duplicate = await env.DB.prepare('SELECT id,name,slug,domain FROM clients WHERE slug=? OR domain=? LIMIT 1')
-    .bind(slug,domain).first();
+  const duplicate = await env.DB.prepare('SELECT id,name,slug,domain FROM clients WHERE slug=? OR domain=? OR domain=? LIMIT 1')
+    .bind(slug,domain,pending?domain:domain.startsWith('www.')?domain.slice(4):'www.'+domain).first();
   if (duplicate) return error(duplicate.slug===slug
     ? 'This unique slug is already in use. Choose another slug.'
     : 'This website is already connected as '+duplicate.name+'. Open its business card instead.',409);
-  const id = crypto.randomUUID(), siteId = crypto.randomUUID(), raw = token();
+  const siteId=pending?null:crypto.randomUUID(),raw=pending?null:token();
   try {
     await env.DB.batch([
       env.DB.prepare('INSERT INTO clients (id,slug,name,domain,contact_email) VALUES (?,?,?,?,?)').bind(id,slug,name,domain,owner),
-      env.DB.prepare('INSERT INTO sites (id,client_id,domain) VALUES (?,?,?)').bind(siteId,id,domain),
+      ...(!pending?[env.DB.prepare('INSERT INTO sites (id,client_id,domain) VALUES (?,?,?)').bind(siteId,id,domain)]:[]),
       env.DB.prepare('INSERT INTO client_members (id,client_id,email,role) VALUES (?,?,?,?)').bind(crypto.randomUUID(),id,owner,'owner'),
-      env.DB.prepare('INSERT INTO site_tokens (id,site_id,token_hash) VALUES (?,?,?)').bind(crypto.randomUUID(),siteId,await sha(raw))
+      ...(!pending?[env.DB.prepare('INSERT INTO site_tokens (id,site_id,token_hash) VALUES (?,?,?)').bind(crypto.randomUUID(),siteId,await sha(raw))]:[])
     ]);
     await audit(env, user.email, 'client.created', id, siteId);
   } catch (e) {
     console.error('Client provisioning failed');
     return error('Unable to create the business. Check whether the website domain or slug is already in use.', 409);
   }
-  return response({ ok: true, client_id: id, site_id: siteId, ingest_token: raw, message: 'Copy the site token now. It cannot be retrieved later.' }, 201);
+  return response({ ok: true, client_id: id, site_id: siteId, ingest_token: raw, message: pending?'Client account created. No website connection or billing yet.':'Copy the site token now. It cannot be retrieved later.' }, 201);
 }
 async function addMember(request, env, user) {
   if (!user.admin) return error('Forbidden.',403);
@@ -562,6 +567,8 @@ export default {
       if (path==='/api/auth/password' && method==='POST') return await passwordLogin(request,env);
       const user=await actor(request,env);
       if (!user) return error('Sign in required.',401);
+      const drive=await driveSyncRoutes(request,env,user,url);if(drive)return drive;
+      const domainChange=await clientDomainRoute(request,env,user,url);if(domainChange)return domainChange;
       const invoices=await invoiceRoute(request,env,user,url);if(invoices)return invoices;
       if (path==='/api/admin/languages') {
         if (!user.admin) return error('Forbidden.',403);
@@ -606,13 +613,13 @@ export default {
       if (rotate && method==='POST') return await rotateSiteToken(request,env,user,rotate[1]);
       const ticket=path.match(/^\/api\/admin\/requests\/([a-f0-9-]{36})$/);
       if (ticket && method==='PATCH') return await updateTicket(request,env,user,ticket[1]);
-      const contents=await contentRequestRoutes(request,env,user,url,(clientId,event,title,body)=>notice(env,clientId,event,title,body));
+      const contents=await contentRequestRoutes(request,env,user,url,(clientId,event,title,body)=>notice(env,clientId,event,title,body),clientId=>later(context,syncDriveQueue(env,{clientId,limit:2}).catch(()=>{})));
       if(contents)return contents;
       const workspace=await workspaceAdminRoutes(request,env,user,url);
       if(workspace)return workspace;
       const gbp=await gbpRoutes(request,env,user,url);
       if(gbp)return gbp;
-      const extra=await extraRoutes(request,env,user,url);
+      const extra=await extraRoutes(request,env,user,url,clientId=>later(context,syncDriveQueue(env,{clientId,limit:1}).catch(()=>{})));
       if (extra) return extra;
       const clientReports=await clientReportsRoute(request,env,user,url);
       if(clientReports)return clientReports;
@@ -641,6 +648,7 @@ export default {
   async scheduled(_event,env) {
     if (!env.DB) return;
     if(_event?.cron===MARKETING_CRON){
+      try{await syncDriveQueue(env,{limit:2});}catch{console.error('Private Drive sync unavailable');}
       try{await runOwnerInvoices(env,_event.scheduledTime||Date.now());}catch{console.error('Owner invoice drafts unavailable');}
       try{await runClientReports(env,_event.scheduledTime||Date.now());}catch{console.error('Client reporting unavailable');}
       try{await runMarketingDelivery(env);}catch{console.error('Marketing delivery check unavailable');}

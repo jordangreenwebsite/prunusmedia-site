@@ -20,7 +20,7 @@ async function canAccess(env,user,id){
     .bind(id,user.email).first();
   return member?c:null;
 }
-async function submit(request,env,user,notify){
+async function submit(request,env,user,notify,onStored){
   if(Number(request.headers.get('content-length')||0)>25*1024*1024)return respond({error:'Attachments exceed the 20 MB upload limit.'},413);
   if(!(request.headers.get('content-type')||'').includes('multipart/form-data'))return respond({error:'Use the content request form.'},415);
   let form;
@@ -70,6 +70,7 @@ async function submit(request,env,user,notify){
     for(const file of stored){try{await env.UPLOADS.delete(file.key);}catch{}}
     return respond({error:'Unable to save the request.'},500);
   }
+  if(stored.length)try{onStored?.(clientId);}catch{}
   if(notify) {
     try{await notify(clientId,'content.request','New client content request: '+title,
       'A new content request was submitted.\nBusiness ID: '+clientId+'\nTitle: '+title+'\nOpen the client portal for details.');}
@@ -89,8 +90,8 @@ async function attachment(env,user,id){
     'content-security-policy':"default-src 'none'; sandbox"
   }});
 }
-export async function contentRequestRoutes(request,env,user,url,notify){
-  if(url.pathname==='/api/content-requests'&&request.method==='POST')return submit(request,env,user,notify);
+export async function contentRequestRoutes(request,env,user,url,notify,onStored){
+  if(url.pathname==='/api/content-requests'&&request.method==='POST')return submit(request,env,user,notify,onStored);
   const match=url.pathname.match(/^\/api\/content-attachments\/([a-f0-9-]{36})$/);
   if(match&&request.method==='GET')return attachment(env,user,match[1]);
   return null;

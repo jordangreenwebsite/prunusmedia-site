@@ -45,6 +45,7 @@ function showLoginMethod(method){
   if(method!=='code'){$('code').value='';$('new-owner-password').value='';}
 }
 function openLogin() {
+  const domainToken=$('business-domain-token');if(domainToken){domainToken.textContent='';domainToken.hidden=true;}
   if(typeof clearOwnerInvoices==='function')clearOwnerInvoices();
   if(typeof clearClientReports==='function')clearClientReports();
   if(typeof clearClientPerformance==='function')clearClientPerformance();
@@ -121,7 +122,7 @@ async function loadDashboard() {
     const data=await api('/api/dashboard?client='+encodeURIComponent(state.clientId));
     state.dashboard=data;
     $('business-title').textContent=data.client.name;
-    $('business-subtitle').textContent='Your website: '+data.client.domain;
+    $('business-subtitle').textContent=data.client.domain?'Your website: '+data.client.domain:'Pre-launch workspace · website not connected';
     const back=$('back-to-website');
     // Domain comes from the authorised account record, never from a URL query string.
     const domain=String(data.client.domain||'').toLowerCase();
@@ -352,7 +353,7 @@ function renderRequests(requests) {
 function renderProfile(data) {
   const root=$('profile-details'); root.replaceChildren();
   add(root,'p','Business: '+data.client.name);
-  add(root,'p','Website: '+data.client.domain);
+  add(root,'p','Website: '+(data.client.domain||'Not connected'));
   add(root,'p','Contact email: '+data.client.contact_email);
   if (state.session.admin && data.sites.length) {
     const section=add(root,'div',null);
@@ -448,8 +449,8 @@ $('client-form').addEventListener('submit',async e=>{
     // The server independently validates and normalises the full pasted URL.
     // Keeping the original here means error messages refer to exactly what was entered.
     const result=await jsonPost('/api/admin/clients',data);
-    displayToken(result.ingest_token);form.reset();
-    showMessage('admin-message','Client created. Connect the secret on their website and invite the owner to sign in.');
+    if(result.ingest_token)displayToken(result.ingest_token);else $('integration-token').hidden=true;form.reset();
+    showMessage('admin-message',result.ingest_token?'Client created. The owner can sign in; connect the website secret when ready.':'Client created. They can sign in and upload files now.');
     state.clientId=result.client_id;await loadSession();
   }catch(err){showMessage('admin-message',err.message,true);}finally{busy(btn,false);}
 });

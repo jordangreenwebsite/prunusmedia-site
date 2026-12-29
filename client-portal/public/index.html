@@ -10,16 +10,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles.css?v=20261229-reports">
+  <link rel="stylesheet" href="/styles.css?v=20261229-onboarding">
   <link rel="stylesheet" href="/seo-dashboard.css?v=20261217-73">
-  <script src="/app.js?v=20261229-reports" defer></script>
+  <script src="/app.js?v=20261229-onboarding" defer></script>
   <script src="/editorial-ui.js" defer></script>
   <script src="/workspace-ui.js" defer></script>
   <script src="/integrations-ui.js?v=20261217-73" defer></script>
   <script src="/seo-keywords-ui.js?v=20261217-73" defer></script>
   <script src="/seo-external-ui.js" defer></script>
   <script src="/seo-dashboard.js?v=20261217-73" defer></script>
-  <script src="/portal-pages.js?v=20261229-reports" defer></script>
+  <script src="/portal-pages.js?v=20261229-onboarding" defer></script>
   <script src="/client-performance-ui.js?v=20261229-1" defer></script>
   <script src="/client-reports-ui.js?v=20261229-1" defer></script>
   <script src="/owner-invoices-ui.js?v=20261229-1" defer></script>
@@ -242,6 +242,7 @@
       <section id="screen-team" class="portal-screen" hidden>
         <p class="eyebrow">AGENCY / SETTINGS</p><h1>Team &amp; notifications</h1>
         <section class="panel"><h2>Give a team member access</h2><p class="subtle">Add them to one specific client's workspace. This never grants agency administrator privileges.</p><label class="form-stack">Choose the business<select id="team-business-select"></select></label><div id="team-form-slot"></div></section>
+        <section class="panel"><h2>Client uploads to Google Drive</h2><p class="subtle">Original files stay in the private portal; copies go into private Drive folders for your publishing team. No customer gets a shared Drive link.</p><p id="drive-sync-status" role="status"></p><button type="button" id="drive-sync-connect" class="secondary" disabled>Connect Google Drive</button> <button type="button" id="drive-sync-retry" class="secondary" disabled>Retry blocked uploads</button></section>
         <section class="panel"><h2>Email delivery alerts</h2><div id="team-alerts-slot"></div></section>
       </section>
       <section id="screen-overview" class="portal-screen" hidden>
@@ -359,7 +360,7 @@
       <section id="screen-settings" class="portal-screen" hidden>
         <p class="eyebrow">AGENCY / BUSINESS</p><h1>Business settings</h1>
         <p class="subtle">Only the agency can manage publishing destinations and external connections. A saved repository is not automatically authorised for uploads.</p>
-        <div id="business-settings-slot"></div>
+        <section class="panel"><h2>Website address</h2><p class="subtle">Optional. Changing the domain preserves the account, photos, requests and reports. Old website integrations are disconnected and must be reconnected to the new website.</p><form id="business-domain-form" class="form-stack"><label>Website domain or homepage URL<input name="domain" maxlength="500" placeholder="Leave blank for pre-launch"></label><button type="submit">Save website address</button></form><p id="business-domain-message" role="status" class="message"></p><div id="business-domain-token" class="token-output" hidden></div></section><div id="business-settings-slot"></div>
         <section class="panel" id="owned-recipient-panel" hidden>
           <h2>Website enquiry email</h2>
           <p class="subtle">Change where new website enquiries are emailed. This does not change your sign-in email. Applies to forms connected to the central notification service.</p>
@@ -742,13 +743,13 @@
       </section>
       <section id="admin-panel" class="panel" hidden>
         <p class="eyebrow">AGENCY ADMINISTRATION</p><h2>Connect a new website client</h2>
-        <p class="subtle">An invited client can sign in once created. Copy the generated integration token into that website's Cloudflare server-side secret. Never put it in browser code.</p>
+        <p class="subtle">Create a client account with name and email only. They can sign in immediately. Website connections and billing are separate.</p>
         <form id="client-form" class="form-stack admin-fields">
           <label>Business name<input name="name" required minlength="3" maxlength="150" placeholder="Residential Roofing & Fascias"></label>
-          <label>Unique slug<input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" placeholder="residential-roofing-fascias"></label>
-          <label>Website address<input name="domain" required placeholder="https://www.example.co.uk" maxlength="500" autocomplete="url"><small class="hint">Paste the homepage URL or just the domain. We’ll save the domain automatically.</small></label>
+          <label>Workspace ID (optional)<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" placeholder="Automatically generated if blank"></label>
+          <label>Website address (optional)<input name="domain" placeholder="https://www.example.co.uk" maxlength="500" autocomplete="url"><small class="hint">Leave blank for a pre-launch client. Add or change the website later in Business settings.</small></label>
           <label>Owner email<input name="owner_email" type="email" required placeholder="owner@example.co.uk"></label>
-          <button class="primary" type="submit">Create client &amp; site token</button>
+          <button class="primary" type="submit">Create client account</button>
         </form>
         <p id="admin-message" class="message" role="status"></p>
         <div id="integration-token" class="token-output" hidden></div>

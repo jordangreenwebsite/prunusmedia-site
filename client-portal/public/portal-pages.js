@@ -100,6 +100,7 @@ function mountPortal(){
   $('calendar-new-cancel').addEventListener('click',()=>{$('calendar-new-post').hidden=true;});
   $('portal-ai-form').addEventListener('submit',saveAiSettings);
   $('publishing-settings-form').addEventListener('submit',savePublishingSettings);
+  $('business-domain-form').addEventListener('submit',saveBusinessDomain);
   $('owned-recipient-form').addEventListener('submit',saveOwnedRecipient);
   $('gbp-connect').addEventListener('click',()=>{
     if(!state.session?.admin||!state.clientId)return;
@@ -244,11 +245,12 @@ function portalRender(){
   if(admin&&agency)renderAgencyHome();
   if(businessViews.has(view))renderBusinessHome();
   if(admin&&view==='ai'&&!portalAiLoaded)loadAiSettings();
-  if(admin&&view==='settings'&&portalPublishingClient!==state.clientId)loadPublishingSettings();
+  if(view!=='settings'){$('business-domain-token').textContent='';$('business-domain-token').hidden=true;}
+  if(admin&&view==='settings'&&portalPublishingClient!==state.clientId){$('business-domain-form').elements.domain.value=state.dashboard?.client?.domain||'';$('business-domain-token').textContent='';$('business-domain-token').hidden=true;loadPublishingSettings();}
   if(admin&&view==='settings'&&portalSigninClient!==state.clientId)loadClientSigninMembers();
   $('owned-recipient-panel').hidden=!(admin&&ownEnquiryWorkspace());
   if(admin&&view==='settings'&&ownEnquiryWorkspace()&&recipientClient!==state.clientId)void loadOwnedRecipient();
-  if(admin&&view==='team')renderTeamOptions();
+  if(admin&&view==='team'){renderTeamOptions();void loadDriveSyncStatus();}
   if(view==='calendar'&&admin){
     fillCalendarBusinessOptions();
     const selected=$('calendar-client-filter');
@@ -277,7 +279,7 @@ function agencyCard(client){
   const top=add(card,'span',null,'portal-business-card-head');
   add(top,'strong',client.name);
   add(top,'span','→','portal-card-arrow');
-  add(card,'span',client.domain,'portal-business-domain');
+  add(card,'span',String(client.domain||'').startsWith('pending:')?'Website not connected':client.domain||'Website not connected','portal-business-domain');
   const meta=add(card,'span',null,'portal-business-card-stats');
   add(meta,'span',(client.blog_published||0)+' published');
   add(meta,'span',(client.blog_planned||0)+' planned');
@@ -720,3 +722,25 @@ async function openFlowerShop(){
  form.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const runs=getRuns();if(runs.map(r=>r.text).join('').length>1000){status.textContent='Description must be under 1,000 characters.';return}busy=true;save.disabled=true;try{const data=new FormData(form);data.set('description_rich',JSON.stringify(runs));if(editing){data.set('action','edit');data.set('active',String(!!editing.active));await api(itemUrl(editing.id),{method:'PATCH',body:data});}else await api(endpoint,{method:'POST',body:data});status.textContent=editing?'Changes saved.':'Product published.';reset();await refresh()}catch(e){status.textContent=e.message||'Unable to save.'}finally{busy=false;save.disabled=false}});
  dialog.showModal();await refresh();
 }
+
+async function saveBusinessDomain(event){
+ event.preventDefault();if(!state.session?.admin||!state.clientId)return;
+ const client=state.clientId,domain=event.currentTarget.elements.domain.value.trim(),current=state.dashboard?.client?.domain||'';
+ if(current&&domain!==current&&!confirm('Changing the domain disconnects the previous website forms, Analytics, Search Console and publishing destination. The client account, files and report archive remain. Continue?'))return;
+ try{const result=await jsonPost('/api/admin/clients/'+client+'/domain',{domain,previous_domain:current,confirm:true},'PATCH');
+ if(state.clientId!==client)return;
+ portalPublishingClient='';await loadSession();if(result.ingest_token){displayToken(result.ingest_token);$('business-domain-message').textContent=result.message;const tokenBox=$('business-domain-token');tokenBox.textContent=result.ingest_token;tokenBox.hidden=false;}else $('business-domain-message').textContent=result.message;
+ }catch(e){$('business-domain-message').textContent=e.message;}
+}
+
+async function loadDriveSyncStatus(){
+ if(!state.session?.admin||portalView()!=='team')return;
+ const session=state.session;
+ try{const result=await api('/api/admin/drive-sync');if(state.session!==session||portalView()!=='team')return;
+ const counts=(result.counts||[]).map(x=>x.count+' '+x.status).join(' · ');
+ $('drive-sync-status').textContent=(!result.configured?'Google Drive connection requires a one-time setup. Files already save privately in the portal.':!result.connected?'Google Drive not connected yet.':!result.enabled?'Google connected, syncing disabled until the private destination is verified.':'Private Drive sync active.')+(counts?' '+counts:'');
+ $('drive-sync-connect').disabled=!result.configured;$('drive-sync-retry').disabled=!result.enabled||!result.connected;
+ }catch(e){$('drive-sync-status').textContent=e.message;}
+}
+$('drive-sync-connect').addEventListener('click',async()=>{if(!state.session?.admin)return;try{const result=await jsonPost('/api/admin/drive-sync/connect',{});const u=new URL(result.authorisation_url);if(u.origin==='https://accounts.google.com')location.assign(u.href);}catch(e){$('drive-sync-status').textContent=e.message;}});
+$('drive-sync-retry').addEventListener('click',async()=>{if(!state.session?.admin)return;try{await jsonPost('/api/admin/drive-sync/retry',{});await loadDriveSyncStatus();}catch(e){$('drive-sync-status').textContent=e.message;}});

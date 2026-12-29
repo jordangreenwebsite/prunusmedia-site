@@ -311,7 +311,7 @@ export async function captureKeywordSnapshots(env,time=Date.now()){
   if(!env.DB||!env.GSC_SERVICE_ACCOUNT_JSON)return;
   const slot=Math.floor(time/1800000)%48;
   const {results}=await env.DB.prepare(
-    'SELECT id,name,domain,gsc_property FROM clients WHERE active=1 ORDER BY id LIMIT 4 OFFSET ?'
+    'SELECT id,name,domain,gsc_property FROM clients WHERE active=1 AND domain NOT LIKE \'pending:%\' ORDER BY id LIMIT 4 OFFSET ?'
   ).bind(slot*4).all();
   for(const client of results){
     try{await keywordReport(env,client,28,true);}

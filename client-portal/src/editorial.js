@@ -236,7 +236,7 @@ function fileKind(file,bytes) {
   if (/\.webp$/i.test(file.name) && String.fromCharCode(...a.slice(0,4))==='RIFF' && String.fromCharCode(...a.slice(8,12))==='WEBP')return 'image/webp';
   return '';
 }
-async function addUpload(request,env,user) {
+async function addUpload(request,env,user,onStored) {
   if (!(request.headers.get('content-type')||'').includes('multipart/form-data'))return bad('Use a file upload.');
   if (Number(request.headers.get('content-length')||0)>11500000)return bad('File is too large.',413);
   let form;try{form=await request.formData();}catch{return bad('Invalid file upload.');}
@@ -255,6 +255,7 @@ async function addUpload(request,env,user) {
       .bind(uploadId,clientId,user.email,key,filename,type,file.size,str(form.get('notes'),2000)).run();
     await log(env,user,'upload.created',clientId,uploadId);
   } catch(e){await env.UPLOADS.delete(key);throw e;}
+  try{onStored?.(clientId);}catch{}
   return json({id:uploadId,message:'File uploaded privately for Prunus to review.'},201);
 }
 async function listUploads(env,user,clientId) {
@@ -374,7 +375,7 @@ async function editResearch(request,env,user,jobId) {
   await log(env,user,'research.updated.'+status,job.client_id,jobId);
   return json({status});
 }
-export async function extraRoutes(request,env,user,url) {
+export async function extraRoutes(request,env,user,url,onStored) {
   const path=url.pathname,method=request.method;
   if (path==='/api/calendar' && method==='GET')return getCompactCalendar(env,user,url);
   if (path==='/api/admin/overview' && method==='GET')return overview(env,user);
@@ -393,7 +394,7 @@ export async function extraRoutes(request,env,user,url) {
   const decision=path.match(/^\/api\/editorial\/([a-f0-9-]{36})\/decision$/);
   if (decision && method==='POST')return decideEditorial(request,env,user,decision[1]);
   if (path==='/api/uploads' && method==='GET')return listUploads(env,user,str(url.searchParams.get('client'),100));
-  if (path==='/api/uploads' && method==='POST')return addUpload(request,env,user);
+  if (path==='/api/uploads' && method==='POST')return addUpload(request,env,user,onStored);
   const upload=path.match(/^\/api\/uploads\/([a-f0-9-]{36})$/);
   if (upload && method==='GET')return downloadUpload(env,user,upload[1]);
   return null;
