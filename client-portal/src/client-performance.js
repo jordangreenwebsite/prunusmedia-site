@@ -15,13 +15,13 @@ function safePath(value){
     !/^\/(?:api|admin|account|login|sign-in|checkout|buy-now|portal|private|concept-websites)(?:\/|$)/i.test(value);
 }
 const bounded=(rows,limit)=>Array.isArray(rows)?rows.slice(0,limit):[];
-function publicSearch(report){
+export function publicSearch(report){
   if(!report.configured)return pending();
   return {status:'ready',period:report.period,previousPeriod:report.previousPeriod,current:report.current,previous:report.previous,
     queries:bounded(report.queries,25).filter(row=>safeTerm(row.query)),
     daily:bounded(report.daily,90),warnings:bounded(report.warnings,4)};
 }
-function publicAnalytics(report){
+export function publicAnalytics(report){
   if(!report.configured)return pending();
   return {status:'ready',period:report.period,previousPeriod:report.previousPeriod,current:report.current,previous:report.previous,
     channels:bounded(report.channels,20),landingPages:bounded(report.landingPages,12).filter(row=>safePath(row.path)),

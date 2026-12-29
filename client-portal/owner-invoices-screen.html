@@ -1,0 +1,33 @@
+<section id="screen-invoices" class="portal-screen" hidden>
+  <div class="portal-screen-head"><div><h1>Invoicing</h1><p class="subtle">Owner-only monthly invoice drafts. Nothing is emailed automatically.</p></div><button type="button" class="secondary" id="invoice-refresh">Refresh</button></div>
+  <p id="invoice-status" role="status" aria-live="polite"></p>
+  <div class="portal-stat"><h2>Existing invoice references</h2><p>Response Training, Invoice 1 (£39 monthly, due on the 1st)</p><p>Residential Roofing &amp; Fascias, Invoice 2 (£195 monthly, due on the 11th)</p><p class="subtle">Check your previous invoice numbers before assigning a new one. Direct-debit clients are not included.</p></div>
+  <div class="portal-stat">
+    <h2 id="invoice-form-title">New monthly draft</h2>
+    <form id="invoice-form" class="invoice-form">
+      <label>Client<select id="invoice-client" required></select></label>
+      <label>Billing month<input type="month" id="invoice-month" required></label>
+      <label>Invoice number<input id="invoice-number" required maxlength="40" placeholder="Enter next unused number"></label>
+      <label>Invoice to<input id="invoice-recipient" required maxlength="180"></label>
+      <label>Description<input id="invoice-description" required maxlength="200"></label>
+      <label>Amount (£)<input type="number" id="invoice-amount" min="0.01" step="0.01" max="100000" required></label>
+      <label>Issue date<input type="date" id="invoice-issue" required></label>
+      <label>Payment due<input type="date" id="invoice-due" required></label>
+      <div class="invoice-row-controls"><button type="submit">Save draft</button><button type="button" class="secondary" id="invoice-edit-cancel" hidden>Cancel edit</button></div>
+    </form>
+  </div>
+  <div class="portal-stat"><h2>Private payment settings</h2><p id="invoice-settings-state"></p><p class="subtle">Bank details are encrypted at rest. They are only included in private invoice documents.</p>
+    <form id="invoice-payment-form" class="invoice-form" autocomplete="off">
+      <label>Bank name<input name="bank" required maxlength="80"></label>
+      <label>Account name<input name="account_name" required maxlength="100"></label>
+      <label>Sort code<input name="sort_code" inputmode="numeric" required maxlength="12"></label>
+      <label>Account number<input name="account_number" inputmode="numeric" required maxlength="12"></label>
+      <button type="submit">Save payment details</button>
+    </form>
+  </div>
+  <h2>Invoice history</h2><div id="invoice-records" class="invoice-records"></div>
+  <div id="invoice-document-panel" class="portal-stat" hidden>
+    <article id="invoice-document"></article>
+    <div class="invoice-row-controls"><label id="invoice-confirm-label" hidden><input id="invoice-confirm" type="checkbox"> I reviewed the invoice, recipient and payment details.</label><button id="invoice-approve" type="button" hidden>Approve invoice</button><button type="button" id="invoice-print" hidden>Print / save PDF</button><button class="secondary" type="button" id="invoice-document-close">Close</button></div>
+  </div>
+</section>

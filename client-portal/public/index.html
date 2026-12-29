@@ -10,17 +10,20 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="/styles.css?v=20261229-performance">
+  <link rel="stylesheet" href="/styles.css?v=20261229-reports">
   <link rel="stylesheet" href="/seo-dashboard.css?v=20261217-73">
-  <script src="/app.js?v=20261229-performance" defer></script>
+  <script src="/app.js?v=20261229-reports" defer></script>
   <script src="/editorial-ui.js" defer></script>
   <script src="/workspace-ui.js" defer></script>
   <script src="/integrations-ui.js?v=20261217-73" defer></script>
   <script src="/seo-keywords-ui.js?v=20261217-73" defer></script>
   <script src="/seo-external-ui.js" defer></script>
   <script src="/seo-dashboard.js?v=20261217-73" defer></script>
-  <script src="/portal-pages.js?v=20261229-performance" defer></script>
+  <script src="/portal-pages.js?v=20261229-reports" defer></script>
   <script src="/client-performance-ui.js?v=20261229-1" defer></script>
+  <script src="/client-reports-ui.js?v=20261229-1" defer></script>
+  <script src="/owner-invoices-ui.js?v=20261229-1" defer></script>
+  <link rel="stylesheet" href="/owner-invoices.css?v=20261229-1">
   <script src="/language-stats-ui.js?v=20261229-1" defer></script>
   <script src="/website-sales-ui.js" defer></script>
   <link rel="stylesheet" href="/website-sales.css">
@@ -126,6 +129,7 @@
         <a href="/?view=businesses" data-portal-route="businesses" data-context="agency" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Businesses</span></a>
         <a href="/?view=my-enquiries" data-portal-route="my-enquiries" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>My enquiries</span></a>
         <a href="/?view=languages" data-portal-route="languages" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Learn languages</span></a>
+          <a href="/?view=invoices" data-portal-route="invoices" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Invoicing</span></a>
         <a href="/?view=ai" data-portal-route="ai" data-context="agency" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>AI & MCP</span></a>
         <a href="/?view=team" data-portal-route="team" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Team & alerts</span></a>
         <a href="/?view=sales" data-portal-route="sales" data-context="agency" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>Website sales</span></a>
@@ -141,7 +145,8 @@
         <a href="/?view=enquiries" data-portal-route="enquiries" data-context="business" data-permission="own-enquiries" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>Enquiries</span></a>
         <a href="/?view=customers" data-portal-route="customers" data-context="business" data-permission="own-enquiries" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Customers</span></a>
         <a href="/?view=files" data-portal-route="files" data-context="business" data-permission="both" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-files"></use></svg><span>Photos & documents</span></a>
-        <a href="/?view=performance" data-portal-route="performance" data-context="business" data-permission="both" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website performance</span></a>
+        <a href="/?view=reports" data-portal-route="reports" data-context="business" data-permission="both" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Reports</span></a>
+          <a href="/?view=performance" data-portal-route="performance" data-context="business" data-permission="both" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website performance</span></a>
           <a href="/?view=insights" data-portal-route="insights" data-context="business" data-permission="admin" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>SEO Dashboard</span></a>
         <a href="/?view=settings" data-portal-route="settings" data-context="business" data-permission="admin" data-mobile-tab="1" class="workspace-nav-link"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Business settings</span></a>
         <a href="https://audit.prunusmedia.com/" data-private-audit-link hidden class="workspace-nav-link" data-audit-context="business"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website audits</span></a>
@@ -167,6 +172,7 @@
           <a href="/?view=businesses" data-portal-route="businesses" data-context="agency" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Businesses</span></a>
         <a href="/?view=my-enquiries" data-portal-route="my-enquiries" data-context="agency" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>My enquiries</span></a>
         <a href="/?view=languages" data-portal-route="languages" data-context="agency" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Learn languages</span></a>
+          <a href="/?view=invoices" data-portal-route="invoices" data-context="agency" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Invoicing</span></a>
           <a href="/?view=ai" data-portal-route="ai" data-context="agency" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>AI & MCP</span></a>
           <a href="/?view=team" data-portal-route="team" data-context="agency" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Team & alerts</span></a>
           <a href="/?view=overview" data-portal-route="overview" data-context="business" data-permission="both" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-home"></use></svg><span>Business overview</span></a>
@@ -178,6 +184,7 @@
           <a href="/?view=enquiries" data-portal-route="enquiries" data-context="business" data-permission="own-enquiries" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-inbox"></use></svg><span>Enquiries</span></a>
         <a href="/?view=customers" data-portal-route="customers" data-context="business" data-permission="own-enquiries" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-users"></use></svg><span>Customers</span></a>
           <a href="/?view=files" data-portal-route="files" data-context="business" data-permission="both" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-files"></use></svg><span>Photos & documents</span></a>
+          <a href="/?view=reports" data-portal-route="reports" data-context="business" data-permission="both" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-article"></use></svg><span>Reports</span></a>
           <a href="/?view=performance" data-portal-route="performance" data-context="business" data-permission="both" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>Website performance</span></a>
           <a href="/?view=insights" data-portal-route="insights" data-context="business" data-permission="admin" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-research"></use></svg><span>SEO Dashboard</span></a>
           <a href="/?view=settings" data-portal-route="settings" data-context="business" data-permission="admin" data-mobile-tab="1" class="more-route"><svg class="nav-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#nav-settings"></use></svg><span>Business settings</span></a>
@@ -283,6 +290,39 @@
       </section>
       <section id="screen-change" class="portal-screen" hidden><p class="eyebrow">WEBSITE SUPPORT</p><h1>Request a website change</h1><div id="business-change-slot"></div></section>
       <section id="screen-submissions" class="portal-screen" hidden><p class="eyebrow">REQUEST HISTORY</p><h1>Submissions</h1><p class="subtle">Content requests, website changes, files and progress updates, all in one place.</p><div id="business-submissions-slot"></div><div id="client-approval-slot"></div></section>
+      <section id="screen-invoices" class="portal-screen" hidden>
+  <div class="portal-screen-head"><div><h1>Invoicing</h1><p class="subtle">Owner-only monthly invoice drafts. Nothing is emailed automatically.</p></div><button type="button" class="secondary" id="invoice-refresh">Refresh</button></div>
+  <p id="invoice-status" role="status" aria-live="polite"></p>
+  <div class="portal-stat"><h2>Existing invoice references</h2><p>Response Training, Invoice 1 (£39 monthly, due on the 1st)</p><p>Residential Roofing &amp; Fascias, Invoice 2 (£195 monthly, due on the 11th)</p><p class="subtle">Check your previous invoice numbers before assigning a new one. Direct-debit clients are not included.</p></div>
+  <div class="portal-stat">
+    <h2 id="invoice-form-title">New monthly draft</h2>
+    <form id="invoice-form" class="invoice-form">
+      <label>Client<select id="invoice-client" required></select></label>
+      <label>Billing month<input type="month" id="invoice-month" required></label>
+      <label>Invoice number<input id="invoice-number" required maxlength="40" placeholder="Enter next unused number"></label>
+      <label>Invoice to<input id="invoice-recipient" required maxlength="180"></label>
+      <label>Description<input id="invoice-description" required maxlength="200"></label>
+      <label>Amount (£)<input type="number" id="invoice-amount" min="0.01" step="0.01" max="100000" required></label>
+      <label>Issue date<input type="date" id="invoice-issue" required></label>
+      <label>Payment due<input type="date" id="invoice-due" required></label>
+      <div class="invoice-row-controls"><button type="submit">Save draft</button><button type="button" class="secondary" id="invoice-edit-cancel" hidden>Cancel edit</button></div>
+    </form>
+  </div>
+  <div class="portal-stat"><h2>Private payment settings</h2><p id="invoice-settings-state"></p><p class="subtle">Bank details are encrypted at rest. They are only included in private invoice documents.</p>
+    <form id="invoice-payment-form" class="invoice-form" autocomplete="off">
+      <label>Bank name<input name="bank" required maxlength="80"></label>
+      <label>Account name<input name="account_name" required maxlength="100"></label>
+      <label>Sort code<input name="sort_code" inputmode="numeric" required maxlength="12"></label>
+      <label>Account number<input name="account_number" inputmode="numeric" required maxlength="12"></label>
+      <button type="submit">Save payment details</button>
+    </form>
+  </div>
+  <h2>Invoice history</h2><div id="invoice-records" class="invoice-records"></div>
+  <div id="invoice-document-panel" class="portal-stat" hidden>
+    <article id="invoice-document"></article>
+    <div class="invoice-row-controls"><label id="invoice-confirm-label" hidden><input id="invoice-confirm" type="checkbox"> I reviewed the invoice, recipient and payment details.</label><button id="invoice-approve" type="button" hidden>Approve invoice</button><button type="button" id="invoice-print" hidden>Print / save PDF</button><button class="secondary" type="button" id="invoice-document-close">Close</button></div>
+  </div>
+</section>
       <section id="screen-languages" class="portal-screen" hidden>
         <div class="portal-screen-head"><div><h1>Learn languages</h1><p class="subtle">Private learner overview across Thai, Burmese, Karen and Punjabi.</p></div><button type="button" class="secondary" id="language-stats-refresh">Refresh</button></div>
         <p id="language-stats-state" role="status" aria-live="polite"></p>
@@ -308,6 +348,7 @@
         </section>
       </section>
       <section id="screen-files" class="portal-screen" hidden><p class="eyebrow">MEDIA LIBRARY</p><h1>Photos &amp; documents</h1><div id="business-files-slot"></div></section>
+      <section id="screen-reports" class="portal-screen" hidden><h1>Website reports</h1><p class="subtle">Your last 12 months of reports, with original PDFs available to download.</p><p id="reports-message" role="status" class="subtle"></p><div id="report-settings" hidden></div><div id="report-list"></div></section>
       <section id="screen-performance" class="portal-screen" hidden>
         <h1>Website performance</h1>
         <p class="subtle">Your website's search visibility, visitors and recorded enquiries, all in one place.</p>

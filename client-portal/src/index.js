@@ -15,6 +15,8 @@ import { extraRoutes, enqueueWeeklyResearch } from './editorial.js';
 import { gscRoute } from './gsc.js';
 import { ga4Route } from './ga4.js';
 import { clientPerformanceRoute } from './client-performance.js';
+import { clientReportsRoute,runClientReports } from './client-reports.js';
+import {invoiceRoute,runOwnerInvoices} from './owner-invoices.js';
 import { keywordStudioRoute,captureKeywordSnapshots } from './seo-keywords.js';
 import { dataForSeoRoute } from './dataforseo.js';
 import { researchDiscoveryRoute, runAutomaticDiscovery } from './research.js';
@@ -560,6 +562,7 @@ export default {
       if (path==='/api/auth/password' && method==='POST') return await passwordLogin(request,env);
       const user=await actor(request,env);
       if (!user) return error('Sign in required.',401);
+      const invoices=await invoiceRoute(request,env,user,url);if(invoices)return invoices;
       if (path==='/api/admin/languages') {
         if (!user.admin) return error('Forbidden.',403);
         if (method!=='GET') return error('Method not allowed.',405);
@@ -611,6 +614,8 @@ export default {
       if(gbp)return gbp;
       const extra=await extraRoutes(request,env,user,url);
       if (extra) return extra;
+      const clientReports=await clientReportsRoute(request,env,user,url);
+      if(clientReports)return clientReports;
       const performance=await clientPerformanceRoute(request,env,user,url);
       if(performance)return performance;
       const seo=await gscRoute(request,env,user,url);
@@ -636,6 +641,8 @@ export default {
   async scheduled(_event,env) {
     if (!env.DB) return;
     if(_event?.cron===MARKETING_CRON){
+      try{await runOwnerInvoices(env,_event.scheduledTime||Date.now());}catch{console.error('Owner invoice drafts unavailable');}
+      try{await runClientReports(env,_event.scheduledTime||Date.now());}catch{console.error('Client reporting unavailable');}
       try{await runMarketingDelivery(env);}catch{console.error('Marketing delivery check unavailable');}
       try{await captureKeywordSnapshots(env,_event.scheduledTime);}
       catch{console.error('SEO keyword snapshot runner unavailable.');}

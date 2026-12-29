@@ -45,6 +45,8 @@ function showLoginMethod(method){
   if(method!=='code'){$('code').value='';$('new-owner-password').value='';}
 }
 function openLogin() {
+  if(typeof clearOwnerInvoices==='function')clearOwnerInvoices();
+  if(typeof clearClientReports==='function')clearClientReports();
   if(typeof clearClientPerformance==='function')clearClientPerformance();
   if(typeof clearLanguageStats==='function')clearLanguageStats();
   $('login-panel').hidden = false; $('dashboard-panel').hidden = true; $('logout').hidden = true;

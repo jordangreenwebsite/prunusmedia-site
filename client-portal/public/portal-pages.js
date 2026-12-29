@@ -5,9 +5,9 @@
  * The existing authentication and server-enforced tenant boundaries remain the source
  * of authority. Navigation state never grants server permissions.
  */
-const agencyViews=new Set(['dashboard','businesses','ai','team','sales','my-enquiries','languages']);
-const businessViews=new Set(['overview','calendar','editorial','content','change','submissions','enquiries','customers','files','performance','insights','settings']);
-const clientViews=new Set(['overview','calendar','content','change','submissions','enquiries','customers','files','performance']);
+const agencyViews=new Set(['dashboard','businesses','ai','team','sales','my-enquiries','invoices','languages']);
+const businessViews=new Set(['overview','calendar','editorial','content','change','submissions','enquiries','customers','files','performance','reports','insights','settings']);
+const clientViews=new Set(['overview','calendar','content','change','submissions','enquiries','customers','files','performance','reports']);
 let portalMounted=false,portalBusy=false,portalAiLoaded=false,portalGbpClient='',portalPublishingClient='',portalSigninClient='';
 const portalView=()=>new URL(location.href).searchParams.get('view')||'';
 const portalId=()=>new URL(location.href).searchParams.get('client')||'';
@@ -202,8 +202,10 @@ function portalRender(){
   if(typeof loadClientPerformance==='function'){
     if(view==='performance')void loadClientPerformance();else clearClientPerformance();
   }
+  if(typeof loadClientReports==='function'){if(view==='reports')void loadClientReports();else clearClientReports();}
   if(view==='sales'&&admin&&typeof loadWebsiteSales==='function')void loadWebsiteSales();
   if(view==='my-enquiries'&&admin)void loadMyEnquiries();
+  if(typeof loadOwnerInvoices==='function'){if(view==='invoices'&&admin)void loadOwnerInvoices();else clearOwnerInvoices();}
   if(view==='languages'&&admin&&typeof loadLanguageStats==='function')void loadLanguageStats();
   $('overview').hidden=agency;
   $('sidebar-agency-heading').hidden=!agency;
@@ -234,10 +236,10 @@ function portalRender(){
   const picks=agency?['dashboard','businesses','my-enquiries']:admin?['overview','calendar','editorial','settings']:['overview','calendar','content','submissions'];
   for(const item of tabs)item.hidden=!picks.includes(item.dataset.portalRoute);
   $('sidebar-context').textContent=agency?'Agency workspace':(state.dashboard?.client?.name||'Your business');
-  const names={dashboard:'Your businesses',businesses:'All businesses','my-enquiries':'My enquiries',ai:'AI & MCP',team:'Team and alerts',languages:'Learn languages',
+  const names={dashboard:'Your businesses',businesses:'All businesses','my-enquiries':'My enquiries',ai:'AI & MCP',team:'Team and alerts',languages:'Learn languages',invoices:'Invoicing',
     overview:'Overview',calendar:'Calendar',editorial:'Blog planner',content:'Content request',
     change:'Request a change',submissions:'Submissions',enquiries:'Enquiries',customers:'Customers',files:'Photos and documents',
-    performance:'Website performance',insights:'SEO Dashboard',settings:'Business settings'};
+    performance:'Website performance',reports:'Website reports',insights:'SEO Dashboard',settings:'Business settings'};
   document.title=names[view]+' | Client portal';
   if(admin&&agency)renderAgencyHome();
   if(businessViews.has(view))renderBusinessHome();
@@ -399,6 +401,7 @@ function renderBusinessHome(){
   if(String(state.dashboard.client.domain||'').replace(/^www\./,'')==='mysweetpeaflowers.com'){
     const button=add(links,'button','My flower shop','secondary');button.type='button';button.addEventListener('click',()=>void openFlowerShop());
   }
+  businessShortcut(links,'reports','Website reports','Download previous reports and see the reporting history');
   businessShortcut(links,'performance','Website performance','See your visitors, search visibility and enquiries');
   businessShortcut(links,'calendar','Calendar','See what is coming up');
   businessShortcut(links,admin?'editorial':'content',admin?'Blog planner':'Request content',admin?'Manage articles and approvals':'Ideas, words and files in one form');

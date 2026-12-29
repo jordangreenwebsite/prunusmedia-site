@@ -31,7 +31,7 @@ async function report(token,property,dates,dimensions=[],metrics=['activeUsers',
   const res=await fetch('https://analyticsdata.googleapis.com/v1beta/properties/'+property+':runReport',{
     method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},
     body:JSON.stringify({dateRanges:[dates],dimensions:dimensions.map(name=>({name})),
-      metrics:metrics.map(name=>({name})),orderBys,limit:dimensions.includes('date')?90:50,
+      metrics:metrics.map(name=>({name})),orderBys,limit:dimensions.includes('date')?130:50,
       ...(hostname?{dimensionFilter:{filter:{fieldName:'hostName',inListFilter:{values:[hostname,'www.'+hostname],caseSensitive:false}}}}:{})})
   });
   if(!res.ok){
@@ -49,8 +49,8 @@ export async function getGa4Metrics(env,client,days=28,options={}){
   if(!validGa4Property(property))return {configured:false,reason:'GA4 property ID must be numeric (not a G- measurement ID).'};
   if(!env.GSC_SERVICE_ACCOUNT_JSON)return {configured:false,reason:'Add PRUNUS_GSC_SERVICE_ACCOUNT_JSON to GitHub portal-production environment secrets.'};
   const token=await gscToken(env,'https://www.googleapis.com/auth/analytics.readonly');
-  const currentDates={startDate:days+'daysAgo',endDate:'yesterday'};
-  const previousDates={startDate:(2*days)+'daysAgo',endDate:(days+1)+'daysAgo'};
+  const currentDates=options.period?{startDate:options.period.start,endDate:options.period.end}:{startDate:days+'daysAgo',endDate:'yesterday'};
+  const previousDates=options.previousPeriod?{startDate:options.previousPeriod.start,endDate:options.previousPeriod.end}:{startDate:(2*days)+'daysAgo',endDate:(days+1)+'daysAgo'};
   const [current,previous,channels]=await Promise.all([
     report(token,property,currentDates,undefined,undefined,[],hostname),
     report(token,property,previousDates,undefined,undefined,[],hostname),
@@ -70,8 +70,8 @@ export async function getGa4Metrics(env,client,days=28,options={}){
   if(dailyResult.status!=='fulfilled')warnings.push('Daily traffic trend is temporarily unavailable.');
   return {
     configured:true,property,
-    period:{start:utcDate(days),end:utcDate(1)},
-    previousPeriod:{start:utcDate(2*days),end:utcDate(days+1)},
+    period:options.period||{start:utcDate(days),end:utcDate(1)},
+    previousPeriod:options.previousPeriod||{start:utcDate(2*days),end:utcDate(days+1)},
     current:total(current),previous:total(previous),
     channels:(channels.rows||[]).slice(0,20).map(row=>({
       channel:String(row.dimensionValues?.[0]?.value||'Unassigned').slice(0,85),

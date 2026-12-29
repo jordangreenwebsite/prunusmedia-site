@@ -612,3 +612,10 @@
 .performance-trend{display:flex;align-items:stretch;min-height:120px;gap:3px;overflow:hidden;margin:8px 0}
 .performance-meter{flex:1;min-width:0;width:100%;height:120px;writing-mode:vertical-lr;direction:rtl;accent-color:#826369}
 @media(max-width:600px){.performance-table{font-size:12px}.performance-table th,.performance-table td{padding:8px 4px}.performance-controls label{width:100%}}
+
+.report-download{display:inline-block;margin:8px 0 18px;text-decoration:none}
+#screen-reports .form-stack{max-width:700px}
+#screen-reports input,#screen-reports select,#screen-reports textarea{max-width:100%}
+.report-approval{background:#edf2ea;border:1px solid #b8c6b0;padding:18px;margin-top:18px;border-radius:8px}
+.report-email-preview{white-space:pre-wrap}
+#report-list .panel{overflow-wrap:anywhere}

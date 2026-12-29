@@ -137,7 +137,7 @@ export async function getGscMetrics(env,client,days=28,options={}){
   const autoDetected=!client?.gsc_property;
   const property=client.gsc_property||await discoverGscProperty(accessToken,client.domain);
   if(!property)return {configured:false,reason:'No accessible Search Console property was found for this website. Add the exact property in Business settings, or share it with the Prunus service account.'};
-  const from=utcDate(days+2),to=utcDate(3),prevFrom=utcDate(days*2+2),prevTo=utcDate(days+3);
+  const from=options.period?.start||utcDate(days+2),to=options.period?.end||utcDate(3),prevFrom=options.previousPeriod?.start||utcDate(days*2+2),prevTo=options.previousPeriod?.end||utcDate(days+3);
   const [current,previous,queries]=await Promise.all([
     querySearchConsole(accessToken,property,from,to,[],1,domainFilter),
     querySearchConsole(accessToken,property,prevFrom,prevTo,[],1,domainFilter),
