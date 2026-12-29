@@ -18,7 +18,7 @@ function environment(extraMigrations=[]) {
         bind(...values) { args = values; return query; },
         async first() { return stmt.get(...args) || null; },
         async all() { return { results: stmt.all(...args) }; },
-        async run() { return stmt.run(...args); }
+        async run() { const r=stmt.run(...args);return {...r,meta:{changes:Number(r.changes)}}; }
       };
       return query;
     },
@@ -640,4 +640,15 @@ test('pre-launch client signs in with email only, keeps workspace on domain chan
  v=await h.call('/api/admin/clients/'+id+'/domain',{method:'PATCH',cookie:admin.cookie,data:{domain:'new.example.com',confirm:true}});assert.equal(v.res.status,200,JSON.stringify(v.json));assert.match(v.json.ingest_token,/^[a-f0-9]{64}$/);
  const second=await h.call('/api/admin/clients/'+id+'/domain',{method:'PATCH',cookie:admin.cookie,data:{domain:'changed.example.com',confirm:true,previous_domain:'new.example.com'}});assert.equal(second.res.status,200,JSON.stringify(second.json));
  v=await h.call('/api/dashboard?client='+id,{cookie:newUser.cookie});assert.equal(v.json.client.domain,'changed.example.com');assert.equal(v.json.requests[0].title,'New photos');assert.equal(v.json.requests[0].attachments.length,1);
+});
+
+test('new account welcome is explicit, branded, one-time and does not expose a password or token',async()=>{
+ const env=environment(['0115_client_welcome.sql']),h=harness(env),admin=await h.login('admin@prunusmedia.com');
+ const before=h.outbound.length;
+ let r=await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name:'Visual & Friendly <Studio>',slug:'welcome-test',owner_email:'welcome@example.com',domain:'',send_welcome:'yes'}});
+ assert.equal(r.res.status,201,JSON.stringify(r.json));assert.equal(r.json.welcome_status,'sent');assert.equal(h.outbound.length,before+1);
+ const msg=h.outbound.at(-1);assert.deepEqual(msg.to,['welcome@example.com']);assert.match(msg.html,/UK TRADE/);assert.match(msg.html,/prunus/);assert.match(msg.html,/https:\/\/portal\.prunusmedia\.com\//);assert.match(msg.html,/&lt;Studio&gt;/);assert.ok(!msg.html.includes('<Studio>'));assert.match(msg.text,/one-time sign-in code/);assert.match(msg.text,/Upload original photos/);
+ const {deliverWelcome}=await import('../src/client-welcome.js');
+ assert.equal(await deliverWelcome(env,r.json.client_id),'sent');assert.equal(h.outbound.length,before+1);
+ const other=await h.call('/api/admin/clients',{method:'POST',cookie:admin.cookie,data:{name:'No email client',slug:'no-welcome',owner_email:'no@example.com',domain:''}});assert.equal(other.json.welcome_status,'not_requested');assert.equal(h.outbound.length,before+1);
 });

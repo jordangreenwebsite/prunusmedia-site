@@ -26,6 +26,7 @@ import { contentRequestRoutes } from './content-requests.js';
 import { workspaceAdminRoutes } from './workspace-admin.js';
 import { gbpRoutes } from './gbp.js';
 import { normalizeWebsiteDomain } from './website-domain.js';
+import {deliverWelcome,welcomeStatusRoute} from './client-welcome.js';
 import {clientDomainRoute,displayDomain} from './client-domain-change.js';
 import {driveSyncRoutes,syncDriveQueue} from './drive-sync.js';
 import { websiteSalesPublic, websiteSalesAdmin, repairWebsiteSales } from './website-sales.js';
@@ -379,19 +380,22 @@ async function createClient(request, env, user) {
     ? 'This unique slug is already in use. Choose another slug.'
     : 'This website is already connected as '+duplicate.name+'. Open its business card instead.',409);
   const siteId=pending?null:crypto.randomUUID(),raw=pending?null:token();
+  const sendWelcome=d.send_welcome===true||d.send_welcome==='yes';
   try {
     await env.DB.batch([
       env.DB.prepare('INSERT INTO clients (id,slug,name,domain,contact_email) VALUES (?,?,?,?,?)').bind(id,slug,name,domain,owner),
       ...(!pending?[env.DB.prepare('INSERT INTO sites (id,client_id,domain) VALUES (?,?,?)').bind(siteId,id,domain)]:[]),
       env.DB.prepare('INSERT INTO client_members (id,client_id,email,role) VALUES (?,?,?,?)').bind(crypto.randomUUID(),id,owner,'owner'),
-      ...(!pending?[env.DB.prepare('INSERT INTO site_tokens (id,site_id,token_hash) VALUES (?,?,?)').bind(crypto.randomUUID(),siteId,await sha(raw))]:[])
+      ...(!pending?[env.DB.prepare('INSERT INTO site_tokens (id,site_id,token_hash) VALUES (?,?,?)').bind(crypto.randomUUID(),siteId,await sha(raw))]:[]),
+      ...(sendWelcome?[env.DB.prepare("INSERT INTO client_welcome(client_id,recipient,status) VALUES(?,?,'queued')").bind(id,owner)]:[])
     ]);
     await audit(env, user.email, 'client.created', id, siteId);
   } catch (e) {
     console.error('Client provisioning failed');
     return error('Unable to create the business. Check whether the website domain or slug is already in use.', 409);
   }
-  return response({ ok: true, client_id: id, site_id: siteId, ingest_token: raw, message: pending?'Client account created. No website connection or billing yet.':'Copy the site token now. It cannot be retrieved later.' }, 201);
+  let welcome_status='not_requested';if(sendWelcome){try{welcome_status=await deliverWelcome(env,id);}catch{welcome_status='held';}}
+  return response({ ok: true, client_id: id, site_id: siteId, ingest_token: raw,welcome_status, message: pending?'Client account created. No website connection or billing yet.':'Copy the site token now. It cannot be retrieved later.' }, 201);
 }
 async function addMember(request, env, user) {
   if (!user.admin) return error('Forbidden.',403);
@@ -567,6 +571,7 @@ export default {
       if (path==='/api/auth/password' && method==='POST') return await passwordLogin(request,env);
       const user=await actor(request,env);
       if (!user) return error('Sign in required.',401);
+      const welcome=await welcomeStatusRoute(request,env,user,url);if(welcome)return welcome;
       const drive=await driveSyncRoutes(request,env,user,url);if(drive)return drive;
       const domainChange=await clientDomainRoute(request,env,user,url);if(domainChange)return domainChange;
       const invoices=await invoiceRoute(request,env,user,url);if(invoices)return invoices;

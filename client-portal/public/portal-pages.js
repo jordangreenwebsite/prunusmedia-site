@@ -247,7 +247,7 @@ function portalRender(){
   if(admin&&view==='ai'&&!portalAiLoaded)loadAiSettings();
   if(view!=='settings'){$('business-domain-token').textContent='';$('business-domain-token').hidden=true;}
   if(admin&&view==='settings'&&portalPublishingClient!==state.clientId){$('business-domain-form').elements.domain.value=state.dashboard?.client?.domain||'';$('business-domain-token').textContent='';$('business-domain-token').hidden=true;loadPublishingSettings();}
-  if(admin&&view==='settings'&&portalSigninClient!==state.clientId)loadClientSigninMembers();
+  if(admin&&view==='settings'&&portalSigninClient!==state.clientId){loadClientSigninMembers();void loadWelcomeStatus();}
   $('owned-recipient-panel').hidden=!(admin&&ownEnquiryWorkspace());
   if(admin&&view==='settings'&&ownEnquiryWorkspace()&&recipientClient!==state.clientId)void loadOwnedRecipient();
   if(admin&&view==='team'){renderTeamOptions();void loadDriveSyncStatus();}
@@ -744,3 +744,11 @@ async function loadDriveSyncStatus(){
 }
 $('drive-sync-connect').addEventListener('click',async()=>{if(!state.session?.admin)return;try{const result=await jsonPost('/api/admin/drive-sync/connect',{});const u=new URL(result.authorisation_url);if(u.origin==='https://accounts.google.com')location.assign(u.href);}catch(e){$('drive-sync-status').textContent=e.message;}});
 $('drive-sync-retry').addEventListener('click',async()=>{if(!state.session?.admin)return;try{await jsonPost('/api/admin/drive-sync/retry',{});await loadDriveSyncStatus();}catch(e){$('drive-sync-status').textContent=e.message;}});
+
+async function loadWelcomeStatus(){
+ if(!state.session?.admin||!state.clientId)return;
+ const id=state.clientId,session=state.session;
+ try{const r=await api('/api/admin/clients/'+encodeURIComponent(id)+'/welcome');if(state.session!==session||state.clientId!==id)return;
+ const w=r.welcome;$('client-welcome-status').textContent=!w?'No welcome email recorded.':w.status==='sent'?'Welcome email accepted by provider for '+w.recipient+'.':'Welcome email not confirmed ('+w.status+'). Check delivery before resending.';
+ }catch(e){if(state.clientId===id)$('client-welcome-status').textContent='Welcome email status unavailable.';}
+}

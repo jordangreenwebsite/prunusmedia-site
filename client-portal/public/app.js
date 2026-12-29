@@ -450,7 +450,8 @@ $('client-form').addEventListener('submit',async e=>{
     // Keeping the original here means error messages refer to exactly what was entered.
     const result=await jsonPost('/api/admin/clients',data);
     if(result.ingest_token)displayToken(result.ingest_token);else $('integration-token').hidden=true;form.reset();
-    showMessage('admin-message',result.ingest_token?'Client created. The owner can sign in; connect the website secret when ready.':'Client created. They can sign in and upload files now.');
+    const mailStatus=result.welcome_status==='sent'?' Welcome email accepted by the email provider.':result.welcome_status==='held'||result.welcome_status==='queued'?' Welcome email not confirmed; check delivery before retrying.':'';
+    showMessage('admin-message',(result.ingest_token?'Client created. The owner can sign in; connect the website secret when ready.':'Client created. They can sign in and upload files now.')+mailStatus);
     state.clientId=result.client_id;await loadSession();
   }catch(err){showMessage('admin-message',err.message,true);}finally{busy(btn,false);}
 });
