@@ -19,7 +19,7 @@ Publishing is managed by ChatGPT scheduled automation, not GitHub cron. Publish 
 | 2 | 2026-12-21 | Website strategy | Five Signs Your Business Website Needs a Redesign | published, independently verified 2026-12-24; GitHub commit 4a469e39126ce0492046f5573fd21d7795e6baa5 |
 | 12 | 2026-12-24 | SEO fundamentals | What Is Local SEO and Who Actually Needs It? | published, independently verified 2026-12-24; GitHub commit 4a469e39126ce0492046f5573fd21d7795e6baa5 |
 | 22 | 2026-12-28 | Trades and home services | Local SEO for Electricians: Building Useful Service Pages | published, independently verified 2026-12-28; GitHub commit 4c45b5f7036e57a18653f569c7f08acb78f1c3a8 |
-| 32 | 2026-12-31 | Professional services | How Solicitors Can Make Practice Area Pages Easier to Use | planned |
+| 32 | 2026-12-31 | Professional services | How Solicitors Can Make Practice Area Pages Easier to Use | published, independently verified 2026-12-31; GitHub commit 10af0dc8e257a0c845605136eb647b9e32cae90e; Cloudflare deployment b2fab400-232f-4dbb-992e-37301e33ff92 |
 | 42 | 2027-01-04 | Healthcare and wellbeing | Dental Practice Websites: What New Patients Look For | planned |
 | 52 | 2027-01-07 | Retail, hospitality and events | How Independent Cafes Can Improve Their Website | planned |
 | 62 | 2027-01-11 | Property, care and other sectors | How Care Agency Websites Can Help Families Find Information | planned |
