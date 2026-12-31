@@ -11,7 +11,7 @@ export function validateMirror(raw){
     const domain=domainKey(b.domain);if(!/^[a-z0-9][a-z0-9.-]*\.[a-z]{2,}$/.test(domain)||domain.includes('..')||domains.has(domain)||!Array.isArray(b.articles)||b.articles.length>1000)throw Error('Invalid schedule business');
     domains.add(domain);const ids=new Set();
     const articles=b.articles.map(a=>{
-      if(typeof a.id!=='string'||!(/^[a-zA-Z0-9_-]{1,120}$/).test(a.id)||ids.has(a.id)||typeof a.title!=='string'||!a.title.trim()||a.title.length>300||!/^\d{4}-\d{2}-\d{2}$/.test(a.date)||!Number.isFinite(Date.parse(a.date))||!['planned','awaiting','published'].includes(a.status))throw Error('Invalid schedule article');
+      if(typeof a.id!=='string'||!(/^[a-zA-Z0-9_-]{1,120}$/).test(a.id)||ids.has(a.id)||typeof a.title!=='string'||!a.title.trim()||a.title.length>300||!/^\d{4}-\d{2}-\d{2}$/.test(a.date)||!Number.isFinite(Date.parse(a.date))||!['planned','awaiting','published','skipped'].includes(a.status))throw Error('Invalid schedule article');
       ids.add(a.id);let url='';
       if(a.url){const u=new URL(a.url);if(u.protocol!=='https:'||u.username||u.password||domainKey(u.hostname)!==domain||!(u.pathname.startsWith('/blog/')||(domain==='michalrebekahart.com'&&u.pathname.startsWith('/journal/'))||(domain==='windowcleaningcalculator.co.uk'&&u.pathname.startsWith('/guides/'))||(domain==='mysweetpeaflowers.com'&&u.pathname.startsWith('/flower-journal/'))))throw Error('Invalid article link');url=u.href;}
       if(a.status==='published'&&!url)throw Error('Published article missing verified URL');
@@ -38,7 +38,7 @@ export async function loadBlogMirror(env){
 export function mirrorPosts(mirror,client,native=[]){
   const b=mirror.businesses.find(b=>b.domain===domainKey(client.domain));if(!b)return [];
   const existing=new Set(native.map(p=>titleKey(p.title)));
-  return b.articles.filter(a=>!existing.has(titleKey(a.title))).map(a=>({
+  return b.articles.filter(a=>a.status!=='skipped'&&!existing.has(titleKey(a.title))).map(a=>({
     id:'mirror-'+a.id,client_id:client.id,title:a.title,
     status:a.status==='published'?'published':'scheduled',
     mirror_status:a.status,read_only:true,scheduled_at:a.date,published_url:a.status==='published'?a.url:'',
