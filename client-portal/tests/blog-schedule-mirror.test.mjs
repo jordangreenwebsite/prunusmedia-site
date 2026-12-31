@@ -34,3 +34,11 @@ test('accepts flower journal only within the registered Sweet Pea domain',()=>{
  const foreign=structuredClone(fixture);foreign.businesses[0].articles[0].url='https://other.example.com/flower-journal/example/';assert.throws(()=>validateMirror(foreign));
  const prefix=structuredClone(fixture);prefix.businesses[0].articles[0].url='https://mysweetpeaflowers.com/flower-journal-invalid/example/';assert.throws(()=>validateMirror(prefix));
 });
+
+test('keeps skipped row IDs in the mirror but never renders a scheduled post',()=>{
+ const fixture=structuredClone(data);fixture.businesses[0].articles.push({id:'skipped-guide',title:'Skipped overlapping guide',date:'2026-12-31',status:'skipped'});
+ const mirror=validateMirror(fixture);assert.equal(mirror.businesses[0].articles.length,3);assert.equal(mirror.businesses[0].articles[2].id,'skipped-guide');
+ assert.equal(mirrorPosts(mirror,{domain:'one.example.com'}).length,2);assert.equal(mirrorPosts(mirror,{domain:'other.example.com'}).length,1);
+ const foreign=structuredClone(fixture);foreign.businesses[0].articles[2].url='https://other.example.com/blog/foreign/';assert.throws(()=>validateMirror(foreign));
+ const unknown=structuredClone(fixture);unknown.businesses[0].articles[2].status='unknown';assert.throws(()=>validateMirror(unknown));
+});
