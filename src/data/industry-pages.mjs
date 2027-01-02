@@ -139,6 +139,11 @@ export const industryPages = [
     ],
     "work": [
       {
+        "slug": "response-training",
+        "label": "Live client case study",
+        "description": "A rebuilt training website with clearer public course and group-training routes, branded booking and ongoing SEO."
+      },
+      {
         "slug": "prunus-certificates",
         "label": "Related software",
         "description": "Our own training-management platform, not a training-provider client site."

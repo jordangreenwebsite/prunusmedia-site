@@ -6,6 +6,7 @@ const { entry } = Astro.props;
 const c = caseStudies[entry.id];
 const related = (await getCollection('work', ({ data }) => !data.draft)).filter(p => caseOrder.includes(p.id) && p.id!==entry.id);
 const num=(n)=>n.toLocaleString('en-GB');
+const sectorLink = {'residential-roofing-and-fascias':['roofing','Roofing website design'],'pp-power-detailing':['car-detailing','Car detailing website design'],'response-training':['training-providers','Training provider website design']}[entry.id];
 ---
 <div class:list={['pm-case','pm-case--'+c.tone]}>
   <header class="pm-case-hero">
@@ -40,6 +41,6 @@ const num=(n)=>n.toLocaleString('en-GB');
       <figure><figcaption><strong>After</strong><span>Rebuilt website</span></figcaption><img src={c.desktop} alt="Rebuilt Response Training website with public and group training routes" width="1440" height="668" loading="lazy" decoding="async"/><p>Screenshot of the live public website, 2 January 2027, cropped to the hero.</p></figure>
     </div></section> : <section class="pm-case-compare pm-case-motion"><h2>Explore the rebuilt website</h2><p>The live site is shown above on desktop and mobile. A verified screenshot of the original website is not available.</p><a class="pm-case-text-link" href={entry.data.website} target="_blank" rel="noopener noreferrer">See the current website</a></section>}
   <section class="pm-case-delivered pm-case-motion"><h2>What we delivered</h2><div class="pm-case-delivery-list">{c.delivery.map(([name,copy])=><article><h3>{name}</h3><p>{copy}</p></article>)}</div></section>
-  <section class="pm-case-cta pm-case-motion"><div><h2>Let's make your website work harder.</h2><p>Tell us what your business needs to achieve. We'll help you work out the most useful next step.</p></div><a class="pm-editorial__button" href="/contact/">Discuss your project</a></section>
-  <section class="pm-case-related"><h2>Other client case studies</h2><div>{related.map(p=><a href={'/our-work/'+p.id+'/'}><img loading="lazy" decoding="async" src={caseStudies[p.id].desktop} alt={p.data.imageAlt}/><span>{p.data.title}<small>Read case study</small></span></a>)}</div><a class="pm-case-text-link" href="/our-work/">View all our work</a></section>
+  <section class="pm-case-cta pm-case-motion"><div><h2>Let's make your website work harder.</h2><p>Tell us what your business needs to achieve. Learn more about <a href={'/industries/'+sectorLink[0]+'/'}>{sectorLink[1].toLowerCase()}</a>, <a href="/website-design/website-redesign/">website rebuilds</a> and <a href="/seo-agency-uk/">ongoing SEO</a>.</p></div><a class="pm-editorial__button" href="/contact/">Discuss your project</a></section>
+  <section class="pm-case-related"><h2>Other client case studies</h2><div>{related.map(p=><a href={'/our-work/'+p.id+'/'}><img loading="lazy" decoding="async" src={caseStudies[p.id].desktop} alt={p.data.imageAlt}/><span>{p.data.title}<small>Read case study</small></span></a>)}</div><a class="pm-case-text-link" href="/our-work/#case-studies">View all case studies</a></section>
 </div>

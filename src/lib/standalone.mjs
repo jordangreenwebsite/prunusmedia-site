@@ -391,9 +391,21 @@ export function cleanPageHtml(originalHtml, filename) {
       const label = industryPages.find(page => page.slug === slug).label.replaceAll('&','&amp;');
       return '<a href="/industries/'+slug+'/">'+label+'</a>';
     }).join('');
-    const panel = '<section class="pm-sector-paths"><h2>'+title+'</h2><p>'+copy+'</p><div>'+links+'<a href="/industries/">All industries →</a></div></section>';
+    const evidenceRoutes = {
+      'index.html': ['residential-roofing-and-fascias','pp-power-detailing','response-training'],
+      'website-design/index.html': ['residential-roofing-and-fascias','pp-power-detailing','response-training'],
+      'website-design/website-redesign/index.html': ['residential-roofing-and-fascias','pp-power-detailing','response-training'],
+      'seo-agency-uk/index.html': ['residential-roofing-and-fascias','pp-power-detailing','response-training'],
+      'seo-agency-uk/local-seo/index.html': ['residential-roofing-and-fascias','pp-power-detailing'],
+      'seo-agency-uk/seo-content/index.html': ['pp-power-detailing','response-training'],
+      'website-design/brand-identity/index.html': ['residential-roofing-and-fascias']
+    };
+    const evidenceLabels = {'residential-roofing-and-fascias':'Residential Roofing &amp; Fascias','pp-power-detailing':'PP Power Detailing','response-training':'Response Training'};
+    const proofLinks = evidenceRoutes[filename]?.map(slug=>'<a href="/our-work/'+slug+'/">'+evidenceLabels[slug]+' case study</a>').join('') || '';
+    const proofPanel = proofLinks ? '<div class="pm-sector-evidence-links"><h3>Real client case studies</h3><p>See the completed website rebuilds and how we measure search visibility.</p><div>'+proofLinks+'<a href="/our-work/#case-studies">All case studies</a></div></div>' : '';
+    const panel = '<section class="pm-sector-paths"><h2>'+title+'</h2><p>'+copy+'</p><div>'+links+'<a href="/industries/">All industries →</a></div>'+proofPanel+'</section>';
     html=html.replace('<footer class="pm-site-footer"',panel+'<footer class="pm-site-footer"');
-    html=html.replace('</head>', '<style>.pm-sector-paths{background:#f3f4ef;color:#1a3b31;text-align:center;padding:56px 6%}.pm-sector-paths h2{font:500 clamp(27px,4vw,42px)/1.14 Georgia,serif;margin:0}.pm-sector-paths p{max-width:680px;margin:18px auto;font:17px/1.5 Arial,sans-serif}.pm-sector-paths a{display:inline-block;color:inherit;margin:8px 12px;font:600 15px/1.4 Arial,sans-serif;text-decoration:underline;text-underline-offset:4px}</style></head>');
+    html=html.replace('</head>', '<style>.pm-sector-paths{background:#f3f4ef;color:#1a3b31;text-align:center;padding:56px 6%}.pm-sector-paths h2{font:500 clamp(27px,4vw,42px)/1.14 Georgia,serif;margin:0}.pm-sector-paths p{max-width:680px;margin:18px auto;font:17px/1.5 Arial,sans-serif}.pm-sector-paths a{display:inline-block;color:inherit;margin:8px 12px;font:600 15px/1.4 Arial,sans-serif;text-decoration:underline;text-underline-offset:4px}.pm-sector-evidence-links{max-width:820px;margin:30px auto 0;padding-top:27px;border-top:1px solid #ccd7cd}.pm-sector-evidence-links h3{font:500 clamp(22px,3vw,32px)/1.25 Georgia,serif;margin:0}.pm-sector-evidence-links p{margin:12px auto 4px}</style></head>');
   }
 
   // Publish precise portfolio associations on the three legacy industry pages.

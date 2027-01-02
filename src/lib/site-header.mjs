@@ -22,7 +22,7 @@ const marketing = [
 const work = [
   ['Website portfolio', '/our-work/'],
   ['Concept websites', '/our-work/concepts/'],
-  ['Roofing case study', '/our-work/#prunus-work-roofing']
+  ['Case Studies', '/our-work/#case-studies']
 ];
 const about = [
   ['About Prunus Media', '/about/'],

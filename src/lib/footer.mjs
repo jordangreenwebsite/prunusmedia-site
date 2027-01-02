@@ -47,6 +47,7 @@ export const footerMarkup = String.raw`
       <nav class="pm-footer-links" aria-label="Explore Prunus Media">
         <h3>Explore</h3>
         <a href="/our-work/">Our work</a>
+        <a href="/our-work/#case-studies">Case Studies</a>
         <a href="/our-work/concepts/">Website concepts</a>
         <a href="/blog/">Journal &amp; insights</a>
         <a href="/industries/">Industries we serve</a>

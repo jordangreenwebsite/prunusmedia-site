@@ -12,12 +12,12 @@ const verifiedDated = [...remaining.filter((project) => !!project.data.completed
   .sort((a,b) => b.data.completedAt.getTime()-a.data.completedAt.getTime());
 const other = remaining.filter((project) => !project.data.completedAt);
 ---
-<EditorialLayout title="Websites We Have Built" description="Explore website builds, SEO-led client projects, digital products and selected concept work by Prunus Media." pathname="/our-work/" stylesheet="/assets/prunus-styles/case-studies.css">
+<EditorialLayout title="Website Portfolio and Client Case Studies" description="Explore Prunus Media’s real website redesign and SEO case studies for Residential Roofing, PP Power Detailing and Response Training, with measured search visibility." pathname="/our-work/" stylesheet="/assets/prunus-styles/case-studies.css">
   <p class="pm-editorial__eyebrow">Prunus Media / Selected work</p>
   <h1>Websites with purpose.</h1>
   <p class="pm-editorial__intro">From service-business websites to floral brands and practical tools. A collection of client builds, independent products and a few thoughtfully labelled concepts.</p>
   <p><a class="pm-editorial__button" href="/our-work/concepts/">See our concept builds</a></p>
-  <section class="pm-portfolio-group pm-case-featured" aria-label="Featured case studies"><h2>Websites that make a difference.</h2><p class="pm-portfolio-intro">Explore real client projects, how we rebuilt their websites and the evidence behind their developing search visibility.</p><Fragment set:html={projectCardsHtml(cases)} /></section>
+  <section id="case-studies" class="pm-portfolio-group pm-case-featured" aria-labelledby="case-studies-title" style="scroll-margin-top:120px"><h2 id="case-studies-title">Website and SEO case studies</h2><p class="pm-portfolio-intro">Explore real client projects, how we rebuilt their websites and the evidence behind their developing search visibility.</p><Fragment set:html={projectCardsHtml(cases)} /></section>
   {verifiedDated.length > 0 && <section class="pm-portfolio-group" aria-label="Latest completed builds">
     <h2>Our latest completed builds</h2>
     <p class="pm-portfolio-intro">These are the projects for which we have verified completion dates, newest first.</p>

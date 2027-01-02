@@ -1,6 +1,7 @@
 ---
 import EditorialLayout from '../../layouts/EditorialLayout.astro';
 import { industryPages } from '../../data/industry-pages.mjs';
+import { caseStudies } from '../../lib/evidence-case-studies.mjs';
 import { industryConcepts, additionalIndustryConcepts } from '../../data/industry-concepts.mjs';
 
 export function getStaticPaths() {
@@ -166,7 +167,7 @@ const displayGroup = {
                   <span class="pm-sector__work-tag">{project.label}</span>
                   <h4><a href={'/our-work/' + project.slug + '/'}>{project.slug.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ')}</a></h4>
                   <p>{project.description}</p>
-                  <a href={'/our-work/' + project.slug + '/'} class="pm-sector__work-link">View project details</a>
+                  <a href={'/our-work/' + project.slug + '/'} class="pm-sector__work-link">{caseStudies[project.slug] ? 'Read '+project.slug.split('-').map(w=>w[0].toUpperCase()+w.slice(1)).join(' ')+' case study' : 'View project details'}</a>
                 </article>
               )}
             </div>
