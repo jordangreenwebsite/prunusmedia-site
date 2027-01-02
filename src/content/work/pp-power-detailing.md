@@ -6,6 +6,8 @@ category: "Car detailing"
 status: "live"
 website: "https://pppowerdetailing.com/"
 services: ["Website rebuild","Local SEO","Service pages","Ongoing SEO"]
+image: "/images/website-previews/pp-power-detailing.jpg"
+imageAlt: "Rebuilt PP Power Detailing website homepage"
 priority: 9
 draft: false
 ---

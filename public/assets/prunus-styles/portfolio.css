@@ -71,3 +71,5 @@
 .pm-project-art--gudgeons-groundworks{--c1:#e9e4d8;--c2:#baa27d;--ink:#605040}
 .pm-project-art--coffee-at-odd-socks{--c1:#f0e6d9;--c2:#c5a287;--ink:#684c3b}
 @media(max-width:650px){.pm-project-actions{gap:9px}.pm-project-actions>a{padding:12px;font-size:12px}}
+
+.pm-project-evidence{font:600 17px/1.35 "Space Grotesk",sans-serif;color:#335b43;margin:0 0 18px;display:block}

@@ -1,5 +1,6 @@
 
 /** Render the same editorial project cards on home and /our-work/. */
+import { caseStudies } from './evidence-case-studies.mjs';
 export function escapeHtml(value) {
   return String(value ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;')
     .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -19,6 +20,7 @@ export function projectCard(project) {
   const d=project.data,slug=escapeHtml(project.id),title=escapeHtml(d.title);
   const category=escapeHtml(d.category||'Website design');
   const status=labels[d.status||'showcase']||labels.showcase;
+  const cs=caseStudies[project.id];
   const frame=d.image
     ? '<img class="pm-project-picture" src="'+escapeHtml(d.image)+'" alt="'+escapeHtml(d.imageAlt||d.title+' website')+'" loading="lazy">'
     : '<div class="pm-project-art pm-project-art--'+slug+'" aria-label="Stylised project preview (not an actual screenshot)">'+
@@ -33,8 +35,9 @@ export function projectCard(project) {
     '<span class="pm-project-category">'+category+' <span aria-hidden="true">·</span> '+escapeHtml(status)+'</span>'+
     '<h3><a href="/our-work/'+slug+'/">'+title+'</a></h3>'+
     '<p>'+escapeHtml(d.summary)+'</p>'+
+    (cs ? '<strong class="pm-project-evidence">'+escapeHtml(cs.increase)+' Google search impressions</strong>' : '')+
     '<div class="pm-project-actions">'+
-    '<a class="pm-project-view" href="/our-work/'+slug+'/">Project details <span aria-hidden="true">→</span></a>'+
+    '<a class="pm-project-view" href="/our-work/'+slug+'/">'+(cs?'Read case study':'Project details')+'</a>'+
     (d.website ? '<a class="pm-project-website" href="'+escapeHtml(d.website)+'" target="_blank" rel="noopener noreferrer">Visit website</a>' : '')+
     '</div>'+
     '</div></article>';

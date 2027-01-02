@@ -1,0 +1,45 @@
+---
+import { caseStudies, caseOrder } from '../lib/evidence-case-studies.mjs';
+import { roofingComparisonHtml } from '../lib/roofing-case-study.mjs';
+import { getCollection } from 'astro:content';
+const { entry } = Astro.props;
+const c = caseStudies[entry.id];
+const related = (await getCollection('work', ({ data }) => !data.draft)).filter(p => caseOrder.includes(p.id) && p.id!==entry.id);
+const num=(n)=>n.toLocaleString('en-GB');
+---
+<div class:list={['pm-case','pm-case--'+c.tone]}>
+  <header class="pm-case-hero">
+    <div class="pm-case-heading">
+      <p class="pm-case-sector">{c.sector} <span>{c.location}</span></p>
+      <h1>{entry.data.title} <span>case study.</span></h1>
+      <p class="pm-case-lead">{c.headline}</p>
+      <p class="pm-case-intro">{c.intro}</p>
+      <a class="pm-editorial__button" href={entry.data.website} target="_blank" rel="noopener noreferrer">Visit live website</a>
+    </div>
+    <figure class="pm-case-showcase">
+      <div class="pm-case-browser"><div aria-hidden="true" class="pm-case-browser-top"><i></i><i></i><i></i><span>{new URL(entry.data.website).hostname}</span></div><img src={c.desktop} alt={'Desktop homepage of '+entry.data.title+' after the rebuild'} width="1440" height={entry.id==='response-training'?668:950} decoding="async" fetchpriority="high" /></div>
+      <div class="pm-case-phone"><img src={c.mobile} alt={'Mobile homepage of '+entry.data.title+' after the rebuild'} width="390" height={entry.id==='response-training'?610:844} decoding="async" /></div>
+      <figcaption>Actual website screenshots</figcaption>
+    </figure>
+  </header>
+  <section class="pm-case-evidence" aria-label="Case study results">
+    <div class="pm-case-proof">
+      <p class="pm-case-small">Search visibility</p><p class="pm-case-figure">{c.increase}</p><h2>Google search impressions</h2><p>Across two consecutive 28-day periods.</p>
+      <div class="pm-case-bars" aria-label="Google Search Console impressions comparison">
+        <div><span>5 Nov to 2 Dec 2026</span><strong>{num(c.previous)}</strong><div class="pm-case-track"><span style={'--bar:'+Math.round(c.previous/c.current*100)+'%'}></span></div></div>
+        <div><span>3 to 30 Dec 2026</span><strong>{num(c.current)}</strong><div class="pm-case-track pm-case-track--latest"><span style="--bar:100%"></span></div></div>
+      </div>
+      <p class="pm-case-source">Source: Google Search Console, site-wide data. These figures measure search appearances, not website visits, enquiries or revenue. They compare consecutive reporting periods, not before and after the launch.</p>
+    </div>
+    <div class="pm-case-proof pm-case-proof--outcome"><p class="pm-case-small">Business outcome</p><h2>{c.outcome}</h2><p>{c.outcomeDetail}</p><span class="pm-case-proof-rule" aria-hidden="true"></span><p>{c.next}</p></div>
+  </section>
+  <section class="pm-case-story pm-case-motion"><h2>{c.challengeTitle}</h2><div><h3>The challenge</h3><p>{c.challenge}</p><h3>The approach</h3><p>{c.solution}</p></div></section>
+  {entry.id==='residential-roofing-and-fascias' ? <Fragment set:html={roofingComparisonHtml({id:'prunus-roofing-project-details'})}/> : c.before ? <section class="pm-case-compare pm-case-motion" aria-label="Original and rebuilt website screenshots">
+    <h2>The website transformation</h2><div class="pm-case-compare-grid">
+      <figure><figcaption><strong>Before</strong><span>Original design</span></figcaption><img src={c.before} alt="Previous website reconstructed from saved public webpage files" width="1440" height="580" loading="lazy" decoding="async"/><p>Reconstructed from saved public-page files, November 2026. Original web fonts were unavailable; the archived hero is cropped.</p></figure>
+      <figure><figcaption><strong>After</strong><span>Rebuilt website</span></figcaption><img src={c.desktop} alt="Rebuilt Response Training website with public and group training routes" width="1440" height="668" loading="lazy" decoding="async"/><p>Screenshot of the live public website, 2 January 2027, cropped to the hero.</p></figure>
+    </div></section> : <section class="pm-case-compare pm-case-motion"><h2>Explore the rebuilt website</h2><p>The live site is shown above on desktop and mobile. A verified screenshot of the original website is not available.</p><a class="pm-case-text-link" href={entry.data.website} target="_blank" rel="noopener noreferrer">See the current website</a></section>}
+  <section class="pm-case-delivered pm-case-motion"><h2>What we delivered</h2><div class="pm-case-delivery-list">{c.delivery.map(([name,copy])=><article><h3>{name}</h3><p>{copy}</p></article>)}</div></section>
+  <section class="pm-case-cta pm-case-motion"><div><h2>Let's make your website work harder.</h2><p>Tell us what your business needs to achieve. We'll help you work out the most useful next step.</p></div><a class="pm-editorial__button" href="/contact/">Discuss your project</a></section>
+  <section class="pm-case-related"><h2>Other client case studies</h2><div>{related.map(p=><a href={'/our-work/'+p.id+'/'}><img loading="lazy" decoding="async" src={caseStudies[p.id].desktop} alt={p.data.imageAlt}/><span>{p.data.title}<small>Read case study</small></span></a>)}</div><a class="pm-case-text-link" href="/our-work/">View all our work</a></section>
+</div>
