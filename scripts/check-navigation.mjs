@@ -24,7 +24,7 @@ export function checkNavigation(header, route) {
   for (const url of ['/website-design/', '/seo-agency-uk/technical-seo/', '/seo-agency-uk/free-seo-audit/']) {
     assert.ok(links.services.includes(url), route + ' missing service ' + url);
   }
-  assert.deepEqual(links.work, ['/our-work/', '/our-work/concepts/', '/our-work/#prunus-work-roofing'], route);
+  assert.deepEqual(links.work, ['/our-work/', '/our-work/concepts/', '/our-work/#case-studies'], route);
   assert.ok(links.about.includes('/blog/') && links.about.includes('/about/'), route);
 }
 
