@@ -1,6 +1,6 @@
 'use strict';
 const seoDays=()=>Number($('seo-kw-period').value);
-let seoBusiness='',seoSection='overview',seoGeneration=0,managerGeneration=0;
+let seoBusiness='',seoSection='overview',seoGeneration=0,managerGeneration=0,googleAiGeneration=0;
 function rankColour(el,row){
   if(row?.prior?.position&&row.position&&row.prior.position!==row.position)
     el.classList.add(row.position<row.prior.position?'gain':'loss');
@@ -25,6 +25,7 @@ function showSeoSection(name){
   for(const button of document.querySelectorAll('[data-report]'))
     button.setAttribute('aria-pressed',String(button.dataset.report===name));
   $('seo-controls').hidden=name==='research';
+  $('seo-google-ai').hidden=name!=='google-ai';
   $('search-summary').hidden=!overview&&!pages;
   $('seo-measurements').classList.toggle('show-pages',pages);
   $('ga4-heading').closest('.seo-analytics').hidden=!overview;
@@ -36,17 +37,60 @@ function showSeoSection(name){
   $('seo-kw-csv').hidden=ideas;
   if(ideas)kwTabShow('opportunities');
   if(name==='keywords'&&kwTab==='opportunities')kwTabShow(kwData?.configured===false?'targets':'discovered');
+  if(name==='google-ai')void loadGoogleAiSearch();
 }
+function clearGoogleAiSearch(){
+  ++googleAiGeneration;
+  for(const id of ['status','period','note'])$('seo-google-ai-'+id).textContent='';
+  $('seo-google-ai-metrics').replaceChildren();
+  $('seo-google-ai-rows').replaceChildren();
+  $('seo-google-ai-pages').hidden=true;
+}
+async function loadGoogleAiSearch(){
+  clearGoogleAiSearch();
+  const generation=googleAiGeneration,client=state.clientId,days=seoDays(),session=state.session;
+  if(!client||!session?.admin)return;
+  const valid=()=>generation===googleAiGeneration&&state.clientId===client&&state.session===session&&seoSection==='google-ai';
+  const status=$('seo-google-ai-status');
+  status.textContent='Reading Google AI search performance…';
+  status.classList.remove('error');
+  try{
+    const data=await api('/api/seo/google-ai?client='+encodeURIComponent(client)+'&days='+days);
+    if(!valid()||data.client_id!==client)return;
+    if(data.status==='not_connected'||data.status==='unavailable'){
+      status.textContent=data.reason;
+      status.classList.toggle('error',data.status==='unavailable');return;
+    }
+    $('seo-google-ai-period').textContent=data.period.start+' to '+data.period.end+' · Finalised Google data';
+    $('seo-google-ai-note').textContent='Website: '+data.host+' · '+(data.cached?'Saved report':'Fetched report')+
+      ' · '+date(data.fetchedAt)+ (data.warnings?.length?' · '+data.warnings.join(' '):'');
+    if(data.status==='no_data'){status.textContent='Google returned no AI search impressions for this period. This is not a ranking estimate.';return;}
+    status.textContent='';
+    const grid=$('seo-google-ai-metrics'),previous=data.previous;
+    for(const [key,label] of [['clicks','AI search clicks'],['impressions','AI search impressions']])
+      measure(grid,label,number(data.current[key]),previous?seoDelta(data.current[key],previous[key]):'No previous comparison');
+    measure(grid,'AI search CTR',seoPercent(data.current.ctr),'Clicks per AI search impression');
+    const rows=$('seo-google-ai-rows');
+    for(const page of data.pages||[])seoRow(rows,[page.path,number(page.clicks),number(page.impressions),seoPercent(page.ctr)]);
+    if(!rows.children.length)seoEmptyRow(rows,'No page breakdown reported.',4);
+    $('seo-google-ai-pages').hidden=false;
+  }catch{
+    if(valid()){status.textContent='Google AI search data is temporarily unavailable.';status.classList.add('error');}
+  }
+}
+
 async function refreshSeoDashboard(force=false){
   const generation=++seoGeneration;
   const button=$('seo-refresh');
   button.disabled=true;button.textContent='Updating…';
-  try{await Promise.all([loadSeoInsights(),loadGa4Insights(),loadKeywordStudio(force)]);}
+  try{if(seoSection==='google-ai')await loadGoogleAiSearch();
+    else await Promise.all([loadSeoInsights(),loadGa4Insights(),loadKeywordStudio(force)]);}
   finally{if(generation===seoGeneration){button.disabled=false;button.textContent='Refresh Google data';}}
 }
 function openSeoDashboard(){
   if(seoBusiness!==state.clientId){
     seoBusiness=state.clientId;
+    clearGoogleAiSearch();
     kwResetTarget();kwTabShow('discovered');kwGet('filter').value='';
     $('seo-kw-period').value='28';
     $('seo-kw-target-message').textContent='';

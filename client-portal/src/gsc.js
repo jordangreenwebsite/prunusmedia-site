@@ -76,12 +76,13 @@ function utcDate(daysBack){
   const d=new Date(Date.now()-daysBack*86400000);
   return d.toISOString().slice(0,10);
 }
-export async function querySearchConsole(accessToken,property,startDate,endDate,dimensions=[],limit=1,domainFilter=null){
+export async function querySearchConsole(accessToken,property,startDate,endDate,dimensions=[],limit=1,domainFilter=null,scope=null){
   const url='https://www.googleapis.com/webmasters/v3/sites/'+encodeURIComponent(property)+'/searchAnalytics/query';
   const result=await fetch(url,{
     method:'POST',
     headers:{authorization:'Bearer '+accessToken,'content-type':'application/json'},
     body:JSON.stringify({startDate,endDate,dimensions,rowLimit:limit,type:'web',dataState:'final',
+      ...(scope==='generativeAi'?{scope}:{}),
       ...(domainFilter?{dimensionFilterGroups:[{filters:[{dimension:'page',operator:'includingRegex',expression:domainFilter}]}]}:{})})
   });
   if(!result.ok){

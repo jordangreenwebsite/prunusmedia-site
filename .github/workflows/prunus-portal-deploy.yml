@@ -85,6 +85,10 @@ jobs:
       - name: Validate account settings and prepare secrets without logging them
         run: node scripts/prepare-deploy.mjs
 
+      - name: Verify existing Google service-account AI read (opt-in)
+        if: contains(github.event.head_commit.message, '[verify-google-ai]')
+        run: node scripts/verify-google-ai-read.mjs
+
       - name: Apply production D1 migrations with Cloudflare backups
         run: npx wrangler d1 migrations apply prunus-website-clients --remote
 

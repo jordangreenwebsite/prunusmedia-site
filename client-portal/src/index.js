@@ -13,6 +13,7 @@ import { marketingDraft } from './marketing-drafts.js';
 import { marketingStudio } from './marketing-studio.js';
 import { extraRoutes, enqueueWeeklyResearch } from './editorial.js';
 import { gscRoute } from './gsc.js';
+import { googleAiSearchRoute } from './google-ai-search.js';
 import { ga4Route } from './ga4.js';
 import { clientPerformanceRoute } from './client-performance.js';
 import { clientReportsRoute,runClientReports } from './client-reports.js';
@@ -632,6 +633,8 @@ export default {
       if(clientReports)return clientReports;
       const performance=await clientPerformanceRoute(request,env,user,url);
       if(performance)return performance;
+      const aiSearch=await googleAiSearchRoute(request,env,user,url);
+      if(aiSearch)return aiSearch;
       const seo=await gscRoute(request,env,user,url);
       if(seo)return seo;
       const analytics=await ga4Route(request,env,user,url);

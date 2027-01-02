@@ -18,7 +18,7 @@
   <script src="/integrations-ui.js?v=20261217-73" defer></script>
   <script src="/seo-keywords-ui.js?v=20261217-73" defer></script>
   <script src="/seo-external-ui.js" defer></script>
-  <script src="/seo-dashboard.js?v=20261217-73" defer></script>
+  <script src="/seo-dashboard.js?v=20270102-ai" defer></script>
   <script src="/portal-pages.js?v=20261229-billing" defer></script>
   <script src="/client-performance-ui.js?v=20261229-1" defer></script>
   <script src="/client-reports-ui.js?v=20261229-1" defer></script>
@@ -444,7 +444,7 @@
       </section>
       
       <section id="seo" class="panel seo-panel" aria-labelledby="seo-heading">
-        <nav class="report-nav" aria-label="SEO reports"><button type="button" data-report="overview" aria-pressed="true">Overview</button><button type="button" data-report="keywords" aria-pressed="false">Keywords</button><button type="button" data-report="opportunities" aria-pressed="false">Opportunities</button><button type="button" data-report="pages" aria-pressed="false">Pages</button><button type="button" data-report="research" aria-pressed="false">Research</button></nav>
+        <nav class="report-nav" aria-label="SEO reports"><button type="button" data-report="overview" aria-pressed="true">Overview</button><button type="button" data-report="google-ai" aria-pressed="false">AI Search</button><button type="button" data-report="keywords" aria-pressed="false">Keywords</button><button type="button" data-report="opportunities" aria-pressed="false">Opportunities</button><button type="button" data-report="pages" aria-pressed="false">Pages</button><button type="button" data-report="research" aria-pressed="false">Research</button></nav>
         <div id="seo-controls">
           <label>Reporting period <select id="seo-kw-period"><option value="7">Last 7 days</option><option value="28" selected>Last 28 days</option><option value="90">Last 90 days</option></select></label>
           <button id="seo-refresh" class="secondary" type="button">Refresh Google data</button>
@@ -478,7 +478,23 @@
             </div>
           </section>
         </div>
-        </div><section hidden id="seo-studio" class="seo-studio seo-analytics" aria-labelledby="seo-studio-heading">
+        </div>
+        <section hidden id="seo-google-ai" class="seo-analytics" aria-labelledby="seo-google-ai-heading">
+          <h2 id="seo-google-ai-heading">Google AI Search</h2>
+          <p class="subtle">Google AI Overviews and AI Mode only. These figures are part of overall Google Search and are not additional traffic. They do not measure ChatGPT recommendations or rankings.</p>
+          <p id="seo-google-ai-status" class="message" role="status" aria-live="polite">Select an approved website.</p>
+          <p id="seo-google-ai-period" class="meta"></p>
+          <div id="seo-google-ai-metrics" class="seo-metric-grid"></div>
+          <p id="seo-google-ai-note" class="subtle"></p>
+          <section id="seo-google-ai-pages" class="seo-subsection" hidden aria-labelledby="seo-google-ai-pages-title">
+            <h3 id="seo-google-ai-pages-title">Pages appearing in Google AI answers</h3>
+            <p class="subtle">Google's reported top pages for this website (up to 50). No keyword-level results or average position.</p>
+            <div class="seo-table-wrap"><table class="seo-query-table">
+              <thead><tr><th>Page</th><th>Clicks</th><th>Impressions</th><th>CTR</th></tr></thead>
+              <tbody id="seo-google-ai-rows"></tbody>
+            </table></div>
+          </section>
+        </section><section hidden id="seo-studio" class="seo-studio seo-analytics" aria-labelledby="seo-studio-heading">
           <div class="panel-heading">
             <div>
               <p class="eyebrow">ORGANIC SEARCH INTELLIGENCE</p>

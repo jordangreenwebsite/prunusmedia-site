@@ -12,7 +12,7 @@ const base='https://portal.prunusmedia.com';
 const A='00000000-0000-4000-8000-00000000000a', B='00000000-0000-4000-8000-00000000000b';
 function harness() {
   const sqlite=new DatabaseSync(':memory:');
-  for(const name of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0018_enquiry_triage.sql','0096_ga4_reporting.sql','0097_seo_keyword_studio.sql','0098_prunus_initial_target_keywords.sql','0099_dataforseo_optional_provider.sql','0111_client_performance_cache.sql'])
+  for(const name of ['0001_initial.sql','0002_editorial.sql','0003_integrations.sql','0004_workspaces.sql','0005_lead_customers.sql','0018_enquiry_triage.sql','0096_ga4_reporting.sql','0097_seo_keyword_studio.sql','0098_prunus_initial_target_keywords.sql','0099_dataforseo_optional_provider.sql','0111_client_performance_cache.sql','0118_google_ai_search_cache.sql'])
     sqlite.exec(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
   const db={
     prepare(sql) {
@@ -941,5 +941,51 @@ test('client performance is aggregate, read-only, exact-domain filtered and neve
     assert.equal(r.json.analytics.status,'not_connected');
     assert.equal(r.json.search.status,'not_connected');
     assert.equal(calls,12);
+  }finally{globalThis.fetch=original;}
+});
+
+test('Google AI Search route is owner-only, host-scoped, cached and uses only measured AI data',async()=>{
+  const h=harness(),original=globalThis.fetch;
+  const {privateKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+  h.env.GSC_SERVICE_ACCOUNT_JSON=JSON.stringify({type:'service_account',
+    client_email:'site-reports@prunus-tests.iam.gserviceaccount.com',
+    private_key:privateKey.export({type:'pkcs8',format:'pem'})});
+  h.sqlite.prepare('UPDATE clients SET gsc_property=? WHERE id=?').run('sc-domain:roofer.example.co.uk',A);
+  const route='/api/seo/google-ai?client='+A;
+  let calls=0,mode='ready';
+  globalThis.fetch=async(url,options)=>{
+    if(String(url)==='https://oauth2.googleapis.com/token')return Response.json({access_token:'test-token'});
+    calls++;
+    assert.match(String(url),/sc-domain%3Aroofer\.example\.co\.uk\/searchAnalytics\/query$/);
+    const body=JSON.parse(options.body);
+    assert.equal(body.scope,'generativeAi');assert.equal(body.type,'web');
+    assert.ok(!body.dimensions.includes('query'));
+    const filter=body.dimensionFilterGroups[0].filters[0];
+    assert.equal(filter.dimension,'page');assert.equal(filter.operator,'includingRegex');
+    assert.match(filter.expression,/roofer/);
+    if(mode==='error')return new Response('provider denied',{status:403});
+    if(mode==='empty')return Response.json({responseAggregationType:'byPage'});
+    if(mode==='overall')return Response.json({rows:[{clicks:4,impressions:70,ctr:4/70,position:7}]});
+    if(body.dimensions[0]==='page')return Response.json({rows:[
+      {keys:['https://roofer.example.co.uk/roof-repairs/'],clicks:3,impressions:50,ctr:.06},
+      {keys:['https://other.roofer.example.co.uk/private'],clicks:5,impressions:300,ctr:.02},
+      {keys:['https://roofer.example.co.uk/checkout/'],clicks:1,impressions:10,ctr:.1}]});
+    return Response.json({rows:[{clicks:4,impressions:70,ctr:4/70}]});
+  };
+  try{
+    let r=await h.call(route,{email:'roofer@example.co.uk'});assert.equal(r.res.status,403);
+    assert.equal(calls,0);
+    r=await h.call(route);assert.equal(r.res.status,200,JSON.stringify(r.json));assert.equal(r.json.status,'ready');
+    assert.deepEqual(r.json.current,{clicks:4,impressions:70,ctr:4/70});assert.equal(calls,3);
+    assert.deepEqual(r.json.pages.map(p=>p.path),['/roof-repairs/']);assert.ok(!('position' in r.json.current));
+    assert.match(r.res.headers.get('cache-control'),/no-store/);
+    r=await h.call(route);assert.equal(r.json.cached,true);assert.equal(calls,3);
+    mode='empty';r=await h.call(route+'&days=7');assert.equal(r.json.status,'no_data');assert.equal(r.json.current,null);
+    mode='error';r=await h.call(route+'&days=90');assert.equal(r.json.status,'unavailable');assert.ok(!r.json.current);
+    mode='overall';r=await h.call(route+'&days=90');assert.equal(r.json.status,'unavailable');
+    r=await h.call(route+'&days=999');assert.equal(r.res.status,400);
+    r=await h.call('/api/seo/google-ai?client='+B);assert.equal(r.json.status,'not_connected');
+    h.sqlite.prepare('UPDATE clients SET gsc_property=? WHERE id=?').run('sc-domain:other.example.co.uk',A);
+    r=await h.call(route);assert.equal(r.json.status,'not_connected');
   }finally{globalThis.fetch=original;}
 });
